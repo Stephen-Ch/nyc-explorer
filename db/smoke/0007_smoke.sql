@@ -1,6 +1,6 @@
--- Smoke test for 0007 (plan 47 finish S2: api.tonight shows a later STOPPED or FAIL). Run only on a local database or
--- a throwaway Neon branch, never on production. psql -v ON_ERROR_STOP=1 -d <db> -f db/smoke/0007_smoke.sql (as the owner
--- of schema research). Catalog checks only (the owner cannot call api.tonight; the behaviour is tested in db/test/0007).
+-- Smoke test for 0007 (plan 47 finish S2: api.tonight shows a later STOPPED or FAIL). Local database or Neon branch:
+-- psql -v ON_ERROR_STOP=1 -d <db> -f db/smoke/0007_smoke.sql (as the owner of schema research). Production (plan 47
+-- finish S5): only the DO block below, as one Neon run_sql call after the error probe (see 0006_smoke.sql); pass = no error. Catalog checks only (the owner cannot call api.tonight; the behaviour is tested in db/test/0007).
 -- Ends with 'ALL PASS'; ROLLBACK leaves nothing behind.
 BEGIN;
 DO $$DECLARE r record;

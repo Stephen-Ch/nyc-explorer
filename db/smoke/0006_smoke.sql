@@ -1,5 +1,6 @@
--- Smoke test for 0006 (plan 47 nightly door). Run only on a local database or a throwaway Neon branch, never on production.
--- psql -v ON_ERROR_STOP=1 -d <db> -f db/smoke/0006_smoke.sql   (as the owner of schema research)
+-- Smoke test for 0006 (plan 47 nightly door). Local database or Neon branch: psql -v ON_ERROR_STOP=1 -d <db> -f db/smoke/0006_smoke.sql
+-- (as the owner of schema research). Production (plan 47 finish S5): only the DO block below, sent as one Neon run_sql call
+-- after a probe `DO $$BEGIN RAISE EXCEPTION 'probe'; END$$` has returned an error; pass = no error. Read-only.
 -- Catalog checks only; calls through the Data API are test 13g (step 4). Ends with 'ALL PASS'; ROLLBACK leaves nothing behind.
 BEGIN;
 DO $$DECLARE r record; n int;
@@ -18,7 +19,11 @@ BEGIN
                  AND NOT inherit_option AND set_option AND NOT admin_option) THEN
     RAISE EXCEPTION 'nyc_loader is not granted to authenticator WITH INHERIT FALSE, SET TRUE';
   END IF;
-  IF EXISTS (SELECT 1 FROM pg_auth_members WHERE roleid = 'nyc_loader'::regrole AND member <> 'authenticator'::regrole) THEN
+  -- allow-list: authenticator (set only), and the owner of schema research with the ADMIN-only row PostgreSQL 16 gives
+  -- a non-superuser creator (Neon's neondb_owner). Anything else, incl. a second authenticator row, fails.
+  IF EXISTS (SELECT 1 FROM pg_auth_members WHERE roleid = 'nyc_loader'::regrole AND NOT (
+       (member = 'authenticator'::regrole AND set_option AND NOT inherit_option AND NOT admin_option)
+    OR (member = (SELECT nspowner FROM pg_namespace WHERE nspname = 'research') AND admin_option AND NOT inherit_option AND NOT set_option))) THEN
     RAISE EXCEPTION 'nyc_loader is granted to someone else';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_auth_members WHERE roleid = 'nyc_door'::regrole AND (inherit_option OR set_option)) THEN
