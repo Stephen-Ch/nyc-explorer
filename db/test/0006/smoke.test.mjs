@@ -88,8 +88,9 @@ for (const [name, grant] of [
   ['S5-T4: granted to another role with SET', `GRANT nyc_loader TO smoke_x WITH INHERIT FALSE, SET TRUE`],
   ['S5-T5: granted to another role with ADMIN only', `GRANT nyc_loader TO smoke_x WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`],
   ['S5-T5b: granted to another role with no options', `GRANT nyc_loader TO smoke_x WITH ADMIN FALSE, INHERIT FALSE, SET FALSE`],
-  ['S5-T7: a second authenticator row with ADMIN (another granter)', `GRANT nyc_loader TO authenticator WITH ADMIN TRUE, INHERIT FALSE, SET FALSE GRANTED BY ${SUPER}`],
+  ['S5-T7: a second authenticator row with ADMIN and SET (another granter)', `GRANT nyc_loader TO authenticator WITH ADMIN TRUE, INHERIT FALSE, SET TRUE GRANTED BY ${SUPER}`],
   ['S5-T8: the owner given SET (another granter)', `GRANT nyc_loader TO owner47 WITH INHERIT FALSE, SET TRUE GRANTED BY ${SUPER}`],
+  ['S5-T8b: the owner given ADMIN and INHERIT (another granter)', `GRANT nyc_loader TO owner47 WITH ADMIN TRUE, INHERIT TRUE, SET FALSE GRANTED BY ${SUPER}`],
 ]) {
   test(`${name}: smoke fails "granted to someone else" (must-fail)`, async () => {
     await build('owner47');

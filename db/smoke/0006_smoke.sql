@@ -1,6 +1,6 @@
 -- Smoke test for 0006 (plan 47 nightly door). Local database or Neon branch: psql -v ON_ERROR_STOP=1 -d <db> -f db/smoke/0006_smoke.sql
 -- (as the owner of schema research). Production (plan 47 finish S5): only the DO block below, sent as one Neon run_sql call
--- after a probe `DO $$BEGIN RAISE EXCEPTION 'probe'; END$$` has returned an error; pass = no error. It reads only the catalog.
+-- after a probe `DO $$BEGIN RAISE EXCEPTION 'probe'; END$$` has returned an error; pass = no error. Read-only.
 -- Catalog checks only; calls through the Data API are test 13g (step 4). Ends with 'ALL PASS'; ROLLBACK leaves nothing behind.
 BEGIN;
 DO $$DECLARE r record; n int;

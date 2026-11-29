@@ -24,7 +24,7 @@ PostgreSQL + PostGIS on Neon (project `explorerwalks`, branch `production`, data
 ## Applying a migration
 1. Rehearse on a throwaway Neon branch: run the migration, then its own smoke test in `db/smoke/` right after it (each smoke test checks only its own migration). It must end with `ALL PASS`. Let the branch expire.
 2. Create a restore branch (`pre-NNNN`) from `production`.
-3. Run the migration on `production`. Never run smoke tests there, with one exception: after 0006 and 0007 (plan 47 finish S5), the DO block of `0006_smoke.sql` and of `0007_smoke.sql`, each sent alone as one Neon run_sql call (catalog reads only), after a probe `DO $$BEGIN RAISE EXCEPTION 'probe'; END$$` has returned an error. Pass = no error. `0004_smoke.sql` logs in as the importer and stays banned on production.
+3. Run the migration on `production`. Never run smoke tests there, with one exception: after 0006 and 0007 (plan 47 finish S5), the DO block of `0006_smoke.sql` and of `0007_smoke.sql` may be run, each sent alone as one Neon run_sql call (read-only), after a probe `DO $$BEGIN RAISE EXCEPTION 'probe'; END$$` has returned an error. Pass = no error. `0004_smoke.sql` logs in as the importer and stays banned on production.
    On Neon the owner (neondb_owner) also keeps an ADMIN-only membership in each role it creates (`importer`, `nyc_door`, `nyc_loader`); accepted, and allowed by the 0006 smoke for nyc_loader only in that exact form.
 4. Each migration file is all-or-nothing (BEGIN/COMMIT) and adds its row to `schema_migrations`.
 
