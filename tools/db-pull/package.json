@@ -1,0 +1,15 @@
+{
+  "name": "nyc-explorer-db-pull",
+  "version": "1.0.0",
+  "description": "Plan 60: read-only pull of the last good nightly copy (role nyc_reader) into sheet-shaped CSVs for the stories exporter.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/unit.test.mjs",
+    "test:db": "node --test --test-concurrency=1 test/pull.test.mjs"
+  },
+  "dependencies": {
+    "pg": "8.13.1"
+  }
+}

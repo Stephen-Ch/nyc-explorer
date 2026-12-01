@@ -16,6 +16,8 @@ export const M6 = '0006_nightly_api.sql';
 export const M6_DOWN = '0006_nightly_api.down.sql';
 export const M7 = '0007_tonight_latest_bad.sql';
 export const M7_DOWN = '0007_tonight_latest_bad.down.sql';
+export const M8 = '0008_area_tabs_reader.sql';
+export const M8_DOWN = '0008_area_tabs_reader.down.sql';
 export const readMigration = mig;
 
 export function requireIsolated() {
@@ -33,7 +35,7 @@ let n = 0;
 const made = [];
 export async function dropAll() {
   for (const d of made.splice(0)) await q('postgres', `DROP DATABASE IF EXISTS ${ident(d)} WITH (FORCE)`);
-  for (const r of ['nyc_loader', 'nyc_door', 'importer']) await q('postgres', `DROP ROLE IF EXISTS ${r}`);
+  for (const r of ['nyc_reader', 'nyc_loader', 'nyc_door', 'importer']) await q('postgres', `DROP ROLE IF EXISTS ${r}`);
 }
 // Neon's Data API roles, made once per server (never dropped: Neon owns them, 0006 must not create them)
 async function dataApiRoles() {
@@ -45,8 +47,8 @@ async function dataApiRoles() {
   END$$`);
 }
 
-// A fresh database with 0001-0005, and 0006 unless with6 is false; 0007 too when with7 is true.
-export async function freshDb({ with6 = true, with7 = false } = {}) {
+// A fresh database with 0001-0005, and 0006 unless with6 is false; 0007 too when with7 is true; 0008 (plan 60) when with8.
+export async function freshDb({ with6 = true, with7 = false, with8 = false } = {}) {
   await dropAll();
   await dataApiRoles();
   const name = `door_t_${process.pid}_${++n}`;
@@ -57,7 +59,8 @@ export async function freshDb({ with6 = true, with7 = false } = {}) {
   try {
     for (const f of BASE) await c.query(mig(f));
     if (with6) await c.query(mig(M6));
-    if (with6 && with7) await c.query(mig(M7));
+    if (with6 && (with7 || with8)) await c.query(mig(M7));
+    if (with6 && with8) await c.query(mig(M8));
   } finally { await c.end(); }
   return name;
 }

@@ -1,0 +1,107 @@
+// Plan 60 test 7 (the parts with no database): column order and __urls dropping, row order, the refusal checks,
+// the hashes. buildPull() is pure: it gets what the views returned and either refuses or returns the CSVs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { csvColumns, sortRows, rowHash, combinedHash, keysetHash, buildPull, toCsv } from '../lib.mjs';
+
+const sha = s => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
+
+test('7: csvColumns keeps sheet order and drops X__urls only straight after X', () => {
+  assert.deepEqual(csvColumns(['id', 'link', 'link__urls', 'note']), ['id', 'link', 'note']);
+  assert.deepEqual(csvColumns(['id', 'a', 'b__urls', 'b', 'a__urls']), ['id', 'a', 'b__urls', 'b', 'a__urls'], 'not after its column: kept');
+  assert.deepEqual(csvColumns(['x', 'x__urls', 'y__urls']), ['x', 'y__urls'], 'only the one straight after its own column');
+});
+
+test('7: rows are ordered by key, byte-wise, id then run_id (never by sheet_row)', () => {
+  const rows = [{ row_key: 'ST001@run-20261116T141651Z', sheet_row: 2 }, { row_key: 'ST0010@run-20261101T000000Z', sheet_row: 3 },
+    { row_key: 'ST001@run-20261101T000000Z', sheet_row: 9 }, { row_key: 'Zz', sheet_row: 1 }, { row_key: 'a', sheet_row: 4 }];
+  assert.deepEqual(sortRows(rows).map(r => r.row_key),
+    ['ST001@run-20261101T000000Z', 'ST001@run-20261116T141651Z', 'ST0010@run-20261101T000000Z', 'Zz', 'a']);
+});
+
+test('7: rowHash is <utf8 bytes>:<text> per cell in header order; combinedHash sorts whole lines byte-wise; keysetHash sorts keys', () => {
+  assert.equal(rowHash(['ab', 'é', '']), sha('2:ab2:é0:'));
+  assert.equal(combinedHash([['ST001', 'b'], ['ST0010', 'a']]), sha('ST0010:a\nST001:b\n'));
+  assert.equal(keysetHash(['b', 'B', 'a']), sha('B\na\nb'));
+  assert.equal(keysetHash([]), sha(''));
+});
+
+test('7: toCsv quotes every cell, doubles quotes, keeps newlines and leading = or \' as stored', () => {
+  assert.equal(toCsv(['a', 'b'], [['x,y', 'say "hi"'], ['line1\nline2', "=1+1"], ["'kept", '']]),
+    '"a","b"\n"x,y","say ""hi"""\n"line1\nline2","=1+1"\n"\'kept",""\n');
+});
+
+// a minimal good snapshot of one tab, as the views return it
+function snap(over = {}) {
+  const headers = ['story_id', 'run_id', 'story_text', 'link', 'link__urls'];
+  const raws = [{ story_id: 'ST001', run_id: 'run-20261116T141651Z', story_text: 't1', link: 'l', link__urls: '["https://x"]' },
+    { story_id: 'ST001', run_id: 'run-20261101T000000Z', story_text: 't0', link: '', link__urls: '[]' }];
+  const rows = raws.map((r, i) => ({ tab: 'STORY_TEXT', row_key: `${r.story_id}@${r.run_id}`, sheet_row: i + 2, row_raw: r }));
+  const keys = rows.map(r => r.row_key);
+  return {
+    lastCopy: [{ tab: 'STORY_TEXT', status: 'PASS', export_group: '2026-12-01', copy_id: 'c-1', copy_utc: '2026-12-01T06:05:00Z',
+      row_count: 2, keyset_sha256: keysetHash(keys), base_batch_id: '7' }],
+    tabBatch: [{ tab: 'STORY_TEXT', newest_applied_batch_id: '7' }],
+    header: [{ tab: 'STORY_TEXT', headers, schema_version: '0008' }],
+    rows, ...over,
+  };
+}
+
+test('7: buildPull on a good snapshot: CSV in header order without __urls, rows by key, hashes over ALL columns', () => {
+  const b = buildPull(snap(), { expectedTabs: ['STORY_TEXT'] });
+  const t = b.tabs.STORY_TEXT;
+  assert.equal(t.csv.split('\n')[0], '"story_id","run_id","story_text","link"');
+  assert.match(t.csv.split('\n')[1], /^"ST001","run-20261101T000000Z","t0"/, 'older run first (key order)');
+  const hashes = snap().rows.map(r => [r.row_key, rowHash(['story_id', 'run_id', 'story_text', 'link', 'link__urls'].map(h => r.row_raw[h]))]);
+  assert.equal(t.combined_sha256, combinedHash(hashes), '__urls is in the hash');
+  assert.equal(t.rows, 2); assert.equal(t.base_batch_id, '7'); assert.equal(t.copy_id, 'c-1');
+  assert.equal(t.header_sha256, sha(['story_id', 'run_id', 'story_text', 'link', 'link__urls'].join('\n')));
+  assert.equal(b.schema_version, '0008');
+});
+
+test('7 must-fail: buildPull refuses: tab not good tonight, tab missing, row count differs, key set differs, a later batch, an extra tab', () => {
+  const s = snap();
+  const cases = [
+    [{ lastCopy: [{ ...s.lastCopy[0], status: 'STOPPED' }] }, /STORY_TEXT is not good tonight \(STOPPED\)/],
+    [{ lastCopy: [{ ...s.lastCopy[0], status: 'UNDONE' }] }, /not good tonight \(UNDONE\)/],
+    [{ lastCopy: [] }, /STORY_TEXT is not in tonight's list/],
+    [{ lastCopy: [{ ...s.lastCopy[0], row_count: 3 }] }, /STORY_TEXT: 2 rows but the copy had 3/],
+    [{ lastCopy: [{ ...s.lastCopy[0], keyset_sha256: '0'.repeat(64) }] }, /STORY_TEXT: key set differs from the copy/],
+    [{ tabBatch: [{ tab: 'STORY_TEXT', newest_applied_batch_id: '8' }] }, /STORY_TEXT: newest applied batch 8 is not the copy's batch 7/],
+    [{ tabBatch: [] }, /STORY_TEXT: newest applied batch none is not the copy's batch 7/],
+    [{ lastCopy: [...s.lastCopy, { ...s.lastCopy[0], tab: 'AREAS' }] }, /AREAS is enabled tonight but not expected/],
+    [{ header: [] }, /STORY_TEXT: no header list/],
+  ];
+  for (const [over, re] of cases) assert.throws(() => buildPull({ ...snap(), ...over }, { expectedTabs: ['STORY_TEXT'] }), re, String(re));
+  // a NOTHING_NEW tab that never had a batch: base none and newest none agree
+  const empty = { lastCopy: [{ ...s.lastCopy[0], status: 'NOTHING_NEW', row_count: 0, keyset_sha256: keysetHash([]), base_batch_id: null }],
+    tabBatch: [{ tab: 'STORY_TEXT', newest_applied_batch_id: null }], rows: [] };
+  assert.equal(buildPull({ ...snap(), ...empty }, { expectedTabs: ['STORY_TEXT'] }).tabs.STORY_TEXT.rows, 0);
+});
+
+test('7 must-fail: a stored row missing a header column refuses (no silent blank)', () => {
+  const s = snap();
+  delete s.rows[0].row_raw.link__urls;
+  assert.throws(() => buildPull(s, { expectedTabs: ['STORY_TEXT'] }), /STORY_TEXT ST001@run-20261116T141651Z: no column link__urls/);
+});
+
+import { connectionFor, outFolder } from '../lib.mjs';
+test('pull.mjs settings: only nyc_reader, only the pinned production endpoint, try never production; password required', () => {
+  const cfg = { user: 'nyc_reader', targets: { try: { host: 'ep-ancient-mode-b4mlcp2h.c-6.us-east-2.aws.neon.tech', database: 'neondb' },
+    prod: { host: 'ep-morning-hill-b4nfx1pk.c-6.us-east-2.aws.neon.tech', database: 'neondb' } } };
+  const c = connectionFor(cfg, 'prod', 'pw');
+  assert.equal(c.user, 'nyc_reader'); assert.deepEqual(c.ssl, { rejectUnauthorized: true }); assert.equal(c.host, cfg.targets.prod.host);
+  assert.throws(() => connectionFor({ ...cfg, user: 'importer' }, 'prod', 'pw'), /nyc_reader/);
+  assert.throws(() => connectionFor(cfg, 'prod', ''), /NYC_READER_PW/);
+  assert.throws(() => connectionFor(cfg, 'staging', 'pw'), /try or prod/);
+  assert.throws(() => connectionFor({ ...cfg, targets: { ...cfg.targets, try: cfg.targets.prod } }, 'try', 'pw'), /try host is the production endpoint/);
+  assert.throws(() => connectionFor({ ...cfg, targets: { ...cfg.targets, prod: cfg.targets.try } }, 'prod', 'pw'), /not the production endpoint/);
+  assert.throws(() => connectionFor({ ...cfg, targets: { ...cfg.targets, try: { ...cfg.targets.try, ssl: false } } }, 'try', 'pw'), /ssl/);
+  assert.equal(outFolder('/r', 'prod', new Date('2026-12-06T15:04:05.123Z')), '/r/prod-20261206T150405Z');
+});
+
+test('review m6: the manifest facts say which copies were used and whether tabs came from different copies', () => {
+  const one = buildPull(snap(), { expectedTabs: ['STORY_TEXT'] });
+  assert.deepEqual(one.copies, ['c-1']); assert.equal(one.mixed_copies, false);
+});

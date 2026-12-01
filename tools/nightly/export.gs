@@ -39,12 +39,19 @@ var LINK_COLUMNS = {
   STORIES: ['original_link', 'pointer_source (modern, credit only)'],
   DELIGHTS: ['loc_link'],
   PEOPLE: ['wikipedia_url'],
+  AREA_HOOKS: ['source_file', 'link'],          // plan 60 step 0: cell links in these two columns; AREAS has none
 };
 // key columns, for the verify rows only (the database builds its own keys from research.tab_schema)
 var KEY_COLUMNS = {
   STORIES: ['story_id'], DELIGHTS: ['delight_id'], INDEX: ['candidate_id'], STORY_TEXT: ['story_id', 'run_id'],
   PLACE_HOOKS: ['hook_id', 'run_id'], PEOPLE: ['person_id'], NAME_LINKS: ['link_id'], NUMBER_MAP: ['map_id'],
+  AREAS: ['area_id', 'run_id'], AREA_HOOKS: ['area_hook_id', 'run_id'],
 };
+// plan 60: the 8 proven tabs, and the tabs not yet proven. selfTest accepts exactly the 8 or exactly all of them
+// (the new tabs are switched on in the database by one attended UPDATE); the new tabs are always sent LAST, whatever
+// order tonight() gives, so a failure in them never leaves an old tab waiting.
+var OLD_TABS = ['STORIES', 'DELIGHTS', 'INDEX', 'STORY_TEXT', 'PLACE_HOOKS', 'PEOPLE', 'NAME_LINKS', 'NUMBER_MAP'];
+var LAST_TABS = ['AREAS', 'AREA_HOOKS'];
 var TOKEN = { role: 'nyc_loader', sub: 'nightly-export', aud: 'nyc-explorer-nightly', kid: 'export-1', lifetime: 300 };
 // plan 47 finish S2: the only DB_URL drillStop accepts (exact match, not a substring)
 var IMPORT_TRY_URL = 'https://ep-ancient-mode-b4mlcp2h.apirest.c-6.us-east-2.aws.neon.tech/neondb/rest/v1';
@@ -211,9 +218,9 @@ function selfTest() {
     check('tonight', function () {
       var a = callDb_(cfg, 'tonight', {});
       var got = (a.tabs || []).map(function (t) { return t.tab; }).sort();
-      var want = Object.keys(KEY_COLUMNS).sort();
-      var ok = got.join(',') === want.join(',');
-      return { ok: ok, detail: 'tabs ' + got.join(',') + (ok ? '' : ' (expected ' + want.join(',') + ')') +
+      var eight = OLD_TABS.slice().sort(), all = OLD_TABS.concat(LAST_TABS).sort();
+      var ok = got.join(',') === eight.join(',') || got.join(',') === all.join(',');
+      return { ok: ok, detail: 'tabs ' + got.join(',') + (ok ? '' : ' (expected exactly ' + eight.join(',') + ' or exactly ' + all.join(',') + ')') +
         '; statement_timeout ' + a.statement_timeout + '; export_group ' + a.export_group };
     });
     check('put_tab', function () {
@@ -277,6 +284,8 @@ function runExport_(opts) {
     catch (e) { st.notes.push('database unreachable (first tonight): ' + e.message); return; }
     // verifyNow sends every enabled tab from a fresh copy, so the proof compares against a new snapshot (ChatGPT 2)
     st.todo = first.tabs.filter(function (t) { return opts.allTabs || GOOD.indexOf(t.status) < 0; }).map(function (t) { return t.tab; });
+    st.todo = st.todo.filter(function (t) { return LAST_TABS.indexOf(t) < 0; })
+      .concat(LAST_TABS.filter(function (t) { return st.todo.indexOf(t) >= 0; }));      // plan 60: unproven tabs last
     var tracker = SpreadsheetApp.openById(cfg.trackerId);
     var busy = isBusy_(tracker, st);              // also lists stuck claims for the status row on a done night
     if (!st.todo.length) return;
@@ -585,8 +594,19 @@ function verifyRows_(copyName, cfg, answer) {
   var end = clock();
   var detail = 'tonight=' + tonightMs + ' read ' + readMs.join(',') + ' hash=' + hashMs + ' write=' + (end - w0) +
                ' total=' + (end - t0) + ' rows=' + lines.length;
+  // plan 60: one combined hash per tab, worked out only after #complete, so it can never stop the verify itself (a tab
+  // with a non-ASCII key gets a note instead); logged first, so a failed selftest write never loses them
+  var combined = answer.tabs.map(function (t) {
+    try { return [t.tab, combinedHash_(lines.filter(function (l) { return l[1] === t.tab; }).map(function (l) { return [l[2], l[3]]; }))]; }
+    catch (e) { return [t.tab, 'n/a: non-ASCII key']; }
+  });
+  var stamp = new Date().toISOString();
+  console.log('verify-combined ' + run + ' ' + combined.map(function (c) { return c[0] + '=' + c[1]; }).join(' '));
   // a failed timing write never turns a good verify into a failure (parent S5 step 11 treats a throw as one)
-  try { writeSelftest_(cfg.statusId, [[new Date().toISOString(), 'verify-timing', run, detail]]); }
+  try {
+    writeSelftest_(cfg.statusId, [[stamp, 'verify-timing', run, detail]]
+      .concat(combined.map(function (c) { return [stamp, 'verify-combined ' + c[0], run, c[1]]; })));
+  }
   catch (e) { console.log('verify-timing row not written: ' + e.message + ' (' + run + ' ' + detail + ')'); }
 }
 
@@ -595,6 +615,20 @@ function verifyRows_(copyName, cfg, answer) {
 function canonicalHash_(cells) {
   // amendment 1: utf8Len_ in plain JavaScript, not one Utilities.newBlob service call per cell; same numbers, same hash
   var s = cells.map(function (c) { return utf8Len_(c) + ':' + c; }).join('');
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+}
+
+/** Plan 60: one number per tab. sha256 hex of the lines "<row_key>:<row hash>\n" (every line ends with a newline),
+ *  ordered by the whole line, byte-wise. Keys are ASCII (the database key patterns), so JavaScript's default sort (UTF-16
+ *  code units) is byte order; a non-ASCII key throws rather than risk a different order. verify-combined.sql and the
+ *  pull compute the same from the database. */
+function combinedHash_(pairs) {
+  var lines = pairs.map(function (p) {
+    if (/[^\x00-\x7F]/.test(p[0])) throw new Error('combinedHash_: key ' + p[0] + ' is not ASCII');
+    return p[0] + ':' + p[1];
+  }).sort();
+  var s = lines.map(function (l) { return l + '\n'; }).join('');
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
     .map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
 }
