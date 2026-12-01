@@ -1,12 +1,18 @@
 // Plan 41 step 3: export the frozen story list to content/stories.v1.json.
 // Reads only the snapshot folder files and the fit. Never re-picks stories.
+// Plan 60 (All-eras data feed): the same rules read the CSVs pulled from the database (tools/db-pull); the newest story
+// text is now the row with the HIGHEST run_id (was: the last row in sheet order). exportAll() builds the all-era file
+// stories-all.v1.json (not served). Every input and output is hashed (inputHashes).
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { parse } from 'csv-parse/sync';
 
 const HOOK = 'hook (fresh wording)';
 const NEED = {
   stories: ['story_id', HOOK, 'original_source', 'original_link', 'notes'],
-  text: ['story_id', 'story_text', 'style_check'],
+  text: ['story_id', 'run_id', 'story_text', 'style_check'],
+  areas: ['area_id', 'era', 'name_shown', 'kind', 'first_year', 'last_year', 'area_ok', 'app_ok', 'checked_utc', 'run_id'],
+  hooks: ['area_hook_id', 'area_id', 'row_kind', 'era', 'story_date', 'hook', 'story_status', 'hook_ok', 'checked_utc', 'run_id'],
   points: ['kind', 'id', 'place_id', 'name', 'confidence', 'in_box'],
   latlon: ['kind', 'id', 'place_id', 'lat', 'lon', 'confidence'],
   names: ['place_id', 'era', 'name', 'evidence'],
@@ -85,11 +91,24 @@ function readEraNames(file, era, points) {
   return out;
 }
 
+// Plan 60: the newest STORY_TEXT row per story is the one with the highest run_id, compared byte-wise (run ids are
+// run-YYYYMMDDTHHMMSSZ, so this is time order). Two rows of one story with the same run_id stop the export.
+export function newestTexts(rows) {
+  const out = new Map();
+  for (const r of rows) {
+    const cur = out.get(r.story_id);
+    if (!cur) { out.set(r.story_id, r); continue; }
+    const c = Buffer.compare(Buffer.from(r.run_id, 'utf8'), Buffer.from(cur.run_id, 'utf8'));
+    if (c === 0) throw new Error(`${r.story_id}: two STORY_TEXT rows with run_id ${r.run_id}`);
+    if (c > 0) out.set(r.story_id, r);
+  }
+  return out;
+}
+
 export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, latlonCsv, eraNamesCsv }) {
   const { era, ids } = readList(storyList);
   const stories = uniqueBy(readCsv(storiesCsv, 'stories'), 'story_id', 'stories');
-  const newestText = new Map();
-  for (const r of readCsv(storyTextCsv, 'text')) newestText.set(r.story_id, r); // last row in sheet order wins
+  const newestText = newestTexts(readCsv(storyTextCsv, 'text'));
   const key = r => r.kind + '|' + r.id;
   const points = uniqueBy(readCsv(pointsCsv, 'points').map(r => ({ ...r, k: key(r) })), 'k', 'points');
   const latlon = uniqueBy(readCsv(latlonCsv, 'latlon').map(r => ({ ...r, k: key(r) })), 'k', 'latlon');
@@ -135,4 +154,76 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
   const sorted = [...groups.values()].sort((a, b) => a.id.localeCompare(b.id));
   for (const g of sorted) g.stories.sort((a, b) => a.id.localeCompare(b.id));
   return { version: 1, era, groups: sorted, dropped, linksDropped, namesReplaced };
+}
+
+// ---------------------------------------------------------------- plan 60: hashes and the all-era file
+
+export const sha256File = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+/** SHA-256 of every input file given (name -> path); missing optional inputs are left out. */
+export function inputHashes(files) {
+  return Object.fromEntries(Object.entries(files).filter(([, f]) => f).map(([k, f]) => [k, sha256File(f)]));
+}
+
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+// plan 48 phase B: one id = one area (or hook) in one era; every new row for an id is a full copy with changes, so the
+// row with the latest checked_utc is the current one and older rows are history. Any other time format, a tie, or one
+// id in two eras stops the export.
+function latestById(rows, idCol, label) {
+  const out = new Map();
+  for (const r of rows) {
+    const id = r[idCol].trim();
+    if (!ISO_UTC.test(r.checked_utc.trim())) throw new Error(`${label} ${id}: checked_utc "${r.checked_utc}" is not YYYY-MM-DDTHH:MM:SSZ`);
+    const cur = out.get(id);
+    if (!cur) { out.set(id, r); continue; }
+    if (cur.era.trim() !== r.era.trim()) throw new Error(`${label} ${id}: one id in two eras (${cur.era}, ${r.era})`);
+    if (cur.checked_utc.trim() === r.checked_utc.trim()) throw new Error(`${label} ${id}: two rows with checked_utc ${r.checked_utc}`);
+    if (r.checked_utc.trim() > cur.checked_utc.trim()) out.set(id, r);
+  }
+  return out;
+}
+
+/**
+ * The all-era file (plan 60, not served): every STORIES row, and one item per area id and per area-hook id. No filtering:
+ * items with app_ok no are kept and marked (Stephen, Dec 1). `placed` is true only where the points file has a point
+ * (today the 1877 stories only). STORIES has no app_ok column, so a story's app_ok is null; an area hook takes its
+ * area's app_ok (null if the area is missing).
+ */
+export function exportAll({ storiesCsv, storyTextCsv, areasCsv, areaHooksCsv, pointsCsv, latlonCsv }) {
+  const stories = readCsv(storiesCsv, 'stories');
+  uniqueBy(stories, 'story_id', 'stories');
+  const texts = newestTexts(readCsv(storyTextCsv, 'text'));
+  const key = r => r.kind + '|' + r.id;
+  const points = uniqueBy(readCsv(pointsCsv, 'points').map(r => ({ ...r, k: key(r) })), 'k', 'points');
+  const latlon = uniqueBy(readCsv(latlonCsv, 'latlon').map(r => ({ ...r, k: key(r) })), 'k', 'latlon');
+  const areas = latestById(readCsv(areasCsv, 'areas'), 'area_id', 'AREAS');
+  const hooks = latestById(readCsv(areaHooksCsv, 'hooks'), 'area_hook_id', 'AREA_HOOKS');
+  const pointFor = id => {
+    const sp = points.get('story|' + id);
+    if (!sp) return null;
+    const gl = latlon.get(sp.place_id.trim() ? 'place|' + sp.place_id.trim() : 'story|' + id);
+    if (!gl || gl.lat.trim() === '' || gl.lon.trim() === '') return null;
+    return { lat: Number(gl.lat), lng: Number(gl.lon), group: sp.place_id.trim() || id };
+  };
+  const textStatus = t => (!t ? 'none' : /^ok\b/i.test(t.style_check.trim()) && t.story_text.trim() ? 'ok' : 'not ok');
+  const items = [];
+  for (const s of stories) {
+    const p = pointFor(s.story_id);
+    items.push({ type: 'story', id: s.story_id, era: { story_date: s.story_date ?? '', map_years: s['map_years (standing confirmed)'] ?? '' },
+      hook: s[HOOK], hook_ok: lastHookOk(s.notes), app_ok: null, text_status: textStatus(texts.get(s.story_id)),
+      placed: !!p, ...(p ? { point: p } : {}) });
+  }
+  for (const [id, a] of areas) {
+    items.push({ type: 'area', id, era: { era: a.era, first_year: a.first_year, last_year: a.last_year }, name: a.name_shown, kind: a.kind,
+      area_ok: a.area_ok, hook_ok: null, app_ok: a.app_ok, text_status: null, placed: false, checked_utc: a.checked_utc, run_id: a.run_id });
+  }
+  for (const [id, h] of hooks) {
+    const a = areas.get(h.area_id.trim());
+    items.push({ type: 'area_hook', id, area_id: h.area_id, row_kind: h.row_kind, era: { era: h.era, story_date: h.story_date }, hook: h.hook,
+      hook_ok: h.hook_ok, app_ok: a ? a.app_ok : null, text_status: h.story_status, placed: false, checked_utc: h.checked_utc, run_id: h.run_id });
+  }
+  const order = { story: 0, area: 1, area_hook: 2 };
+  items.sort((x, y) => order[x.type] - order[y.type] || Buffer.compare(Buffer.from(x.id), Buffer.from(y.id)));
+  const report = { items: items.length, stories: stories.length, areas: areas.size, area_hooks: hooks.size,
+    placed: items.filter(i => i.placed).length, app_ok_no: items.filter(i => String(i.app_ok).trim().toLowerCase() === 'no').length };
+  return { version: 1, kind: 'all-eras', items, report };
 }

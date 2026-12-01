@@ -92,3 +92,20 @@ jobs:
       - name: Nightly script tests
         run: npm test
         working-directory: tools/nightly
+
+  data-tools:
+    # plan 60: the stories exporter and the database pull (pure parts; the database tests need a local PostgreSQL)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stories exporter tests
+        run: npm ci && npm test
+        working-directory: tools/stories-export
+      - name: Database pull tests (no database)
+        run: npm ci && npm test
+        working-directory: tools/db-pull

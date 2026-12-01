@@ -1,0 +1,8 @@
+{
+  "pullsRoot": "C:\\Users\\schur\\OneDrive\\Documents\\_Projects\\NYC-Explorer\\planning\\pulls",
+  "user": "nyc_reader",
+  "targets": {
+    "try":  { "host": "ep-ancient-mode-b4mlcp2h.c-6.us-east-2.aws.neon.tech", "database": "neondb", "note": "import-try branch, direct (not pooled)" },
+    "prod": { "host": "ep-morning-hill-b4nfx1pk.c-6.us-east-2.aws.neon.tech", "database": "neondb", "note": "production branch, direct (not pooled)" }
+  }
+}

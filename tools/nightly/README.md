@@ -8,6 +8,7 @@ migration 0006). Two standalone Apps Script projects, both owned by schurchville
 | `export.gs` + `appsscript.json` | NYC nightly export | 1-5am: copy the tracker, send each tab to `api.put_tab`, write one status row per run |
 | `alarm.gs` + `alarm.appsscript.json` (paste as `appsscript.json`) | NYC nightly alarm | 7:00am: email if the newest status row is not all good; Mondays a still-alive email. No key, no database |
 | `verify.sql` | (attended SQL) | Done-proof: row hashes from the database, to compare with `verifyNow()` |
+| `verify-combined.sql` | (attended SQL) | Plan 60: one combined hash per tab, to compare with the `verify-combined <TAB>` rows and the pull |
 | `../keys/keygen.mjs` | (Stephen's PC) | Makes the one signing key; writes `db/jwks/nyc-nightly.json`, prints the private key once |
 
 ## Install (plan 47 step 4 with amendment A3, attended, about 10 minutes)
@@ -42,11 +43,23 @@ Session start (NYC): Claude reads both tabs of the status sheet (`status`, `alar
   Delete both properties after the drills.
 - Migration 0007 (`db/migrations`): `tonight()` shows a STOPPED or FAIL that comes after the day's good row.
 
+## Plan 60: AREAS and AREA_HOOKS (All-eras data feed)
+- `export.gs` knows both tabs (keys `area_id@run_id`, `area_hook_id@run_id`; AREA_HOOKS link columns `source_file` and
+  `link`). They are sent LAST in every run, whatever order `tonight()` gives, so a failure in them never leaves an old tab
+  waiting. `selfTest` accepts exactly the 8 old tabs or exactly all 10. With the two tabs disabled in the database the
+  script behaves as before (8 tabs).
+- `verifyRows_` also writes one `verify-combined <TAB>` row per tab to `selftest` (after the timing row) and logs them:
+  sha256 of the lines `<row_key>:<row hash>\n`, ordered by the whole line, byte-wise. `verify-combined.sql` gives the same.
+- Switch-on day (plan 60 step 3): the alarm project's Script Property `EXPECTED_TABS` becomes
+  `STORIES,DELIGHTS,INDEX,STORY_TEXT,PLACE_HOOKS,PEOPLE,NAME_LINKS,NUMBER_MAP,AREAS,AREA_HOOKS`, and the session-check
+  `expected` list the same, in the same hour the tabs are enabled. Until then both stay at 8.
+
 To pause: Script Property `paused` = yes in the export project (stops `nightly`, `verifyNow`, `selfTest` and `drillStop`). `verifyNow` writes verify rows only after a fresh copy came back good for every tab. To shut the door at once: `REVOKE nyc_loader FROM authenticator` (attended).
 
 ## Tests
 - `npm test` here: export, alarm and keygen under fake Apps Script services and a fake clock (no database).
-- `DB_TEST_ISOLATED=1 npm run test:db`: the exported payload through the real door and the verify hashes (needs the
+- `DB_TEST_ISOLATED=1 npm run test:db`: the exported payload through the real door and the verify hashes, plan 60's two
+  tabs and combined hashes (`test/db60.test.mjs`) (needs the
   throwaway local PostgreSQL 16 server that `db/test` uses, with `cd db/test && npm ci` done first).
 
 Not proven by these tests (checked live in step 4 and the done-proof): Google's real `getRuns()` / Sheets API link
