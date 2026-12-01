@@ -533,7 +533,7 @@ function verifyRows_(copyName, cfg, answer) {
   var out = SpreadsheetApp.openById(cfg.statusId).getSheetByName('verify');
   // the run id names the copy the database was just filled from (ChatGPT r2-1)
   var run = 'v-' + Utilities.formatDate(new Date(), 'UTC', "yyyyMMdd'T'HHmmss'Z'") + '-' + Utilities.getUuid().slice(0, 8) + '@' + copyName;
-  var lines = [], combined = [];
+  var lines = [];
   answer.tabs.forEach(function (t) {
     var r0 = clock();
     var res = Sheets.Spreadsheets.get(cfg.trackerId, { ranges: [t.tab], includeGridData: true,
@@ -578,8 +578,6 @@ function verifyRows_(copyName, cfg, answer) {
       }
       lines.push([run, t.tab, key, hash]);
     }
-    // plan 60: one combined hash per tab over this tab's lines, matched later with verify-combined.sql and the pull
-    combined.push([t.tab, combinedHash_(lines.filter(function (l) { return l[1] === t.tab; }).map(function (l) { return [l[2], l[3]]; }))]);
     hashMs += clock() - h0;
   });
   var w0 = clock();
@@ -596,7 +594,12 @@ function verifyRows_(copyName, cfg, answer) {
   var end = clock();
   var detail = 'tonight=' + tonightMs + ' read ' + readMs.join(',') + ' hash=' + hashMs + ' write=' + (end - w0) +
                ' total=' + (end - t0) + ' rows=' + lines.length;
-  // plan 60: the combined hashes go to the execution log first, so a failed selftest write never loses them
+  // plan 60: one combined hash per tab, worked out only after #complete, so it can never stop the verify itself (a tab
+  // with a non-ASCII key gets a note instead); logged first, so a failed selftest write never loses them
+  var combined = answer.tabs.map(function (t) {
+    try { return [t.tab, combinedHash_(lines.filter(function (l) { return l[1] === t.tab; }).map(function (l) { return [l[2], l[3]]; }))]; }
+    catch (e) { return [t.tab, 'n/a: non-ASCII key']; }
+  });
   var stamp = new Date().toISOString();
   console.log('verify-combined ' + run + ' ' + combined.map(function (c) { return c[0] + '=' + c[1]; }).join(' '));
   // a failed timing write never turns a good verify into a failure (parent S5 step 11 treats a throw as one)

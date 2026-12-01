@@ -65,7 +65,10 @@ export function buildPull(snapshot, { expectedTabs = ALL_TABS, keepRowHashes = f
     }
     if (!hd.get(t)) throw new Error(`refused: ${t}: no header list`);
   }
-  const out = { schema_version: snapshot.header[0]?.schema_version ?? null, tabs: {}, rowHashes: keepRowHashes ? {} : undefined };
+  // review m6: tabs may come from different hourly copies of the same night (accepted by the plan); the manifest says so
+  const copies = [...new Set(expectedTabs.map(t => lc.get(t).copy_id ?? 'none'))].sort();
+  const out = { schema_version: snapshot.header[0]?.schema_version ?? null, copies, mixed_copies: copies.length > 1, tabs: {},
+    rowHashes: keepRowHashes ? {} : undefined };
   for (const t of expectedTabs) {
     const c = lc.get(t), headers = hd.get(t), cols = csvColumns(headers);
     const rows = sortRows(snapshot.rows.filter(r => r.tab === t));
@@ -111,6 +114,7 @@ export async function runPull({ client, outDir, expectedTabs = ALL_TABS, meta = 
   const b = buildPull(snap, { expectedTabs, keepRowHashes });
   fs.mkdirSync(outDir, { recursive: true });
   const manifest = { kind: 'nyc-db-pull', plan: 60, pulled_utc: now.toISOString(), ...meta, schema_version: b.schema_version,
+    copies: b.copies, mixed_copies: b.mixed_copies,
     hash_rules: { row: 'sha256 of cells in header order (all columns, __urls included), each <utf8 bytes>:<text>',
       combined: 'sha256 of lines "<row_key>:<row hash>\\n" ordered by whole line, byte-wise', keyset: 'sha256 of keys byte-wise, joined by \\n' },
     tabs: {} };

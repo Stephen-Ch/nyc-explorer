@@ -15,16 +15,20 @@ sheet-shaped CSV per tab plus `manifest.json` into a new folder under `pullsRoot
 It reads the four views in one read-only REPEATABLE READ transaction. Rows are ordered by key, byte-wise (id, then
 run_id), never by sheet row. `X__urls` columns are dropped from the CSV only where they follow X, AFTER hashing.
 
-`manifest.json`: host, database, time, git commits of this folder and the exporter, newest applied migration, and per
+`manifest.json`: host, database, time, git HEAD and whether this folder or the exporter has uncommitted edits, newest
+applied migration, the copy ids used, and per
 tab: copy id and time, base batch, row count, key-set hash, header-list hash, combined hash (same rule as `export.gs`
 `combinedHash_` and `tools/nightly/verify-combined.sql`) and the CSV's SHA-256.
 
 ## Running it (attended)
-1. Stephen, once: in the Neon SQL Editor, `ALTER ROLE nyc_reader PASSWORD '...';` (Claude never sees it), and the
-   Windows user environment variable `NYC_READER_PW` with the same value.
+1. Stephen, once: in the Neon SQL Editor, `ALTER ROLE nyc_reader PASSWORD '...';` on EACH branch the pull reads
+   (import-try and production: a branch does not pick up a password set on another later), and the Windows user
+   environment variable `NYC_READER_PW` with the same value. Claude never sees it.
 2. Claude turns the login on: `ALTER ROLE nyc_reader LOGIN;`
 3. Stephen double-clicks `pull-try.cmd` (import-try branch) or `pull-prod.cmd` (production). By day only: between
-   midnight and 1am there is no good copy for the new date, so it refuses.
+   midnight and 1am there is no good copy for the new date, so it refuses. It expects all 10 tabs, so it refuses until
+   AREAS and AREA_HOOKS are enabled (plan 60 step 3). The manifest says when tabs came from different hourly copies
+   (`mixed_copies`).
 4. Claude turns the login off, ends any leftover reader session, and reads `rolcanlogin` back.
 
 ### If a session crashes or is interrupted

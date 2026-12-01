@@ -179,3 +179,16 @@ test('5a: combinedHash_ orders by the whole line, byte-wise (ST0010 before ST001
   assert.equal(s.ctx.combinedHash_(pairs), want);
   assert.equal(s.ctx.combinedHash_([]), crypto.createHash('sha256').update('').digest('hex'));
 });
+
+test('review M1: a non-ASCII key in a sheet row never stops verify: all lines and #complete are written, that tab gets "n/a: non-ASCII key"', () => {
+  const s = setup({ now: '2026-12-01T15:00:00Z', enabled: byteSort(OLD), trackerTabs: OLD });
+  const t = s.tr.sheets.INDEX;
+  t[1][0] = cell('us-1877-x1 ');                     // a pasted non-breaking space in a key
+  s.ctx.verifyNow();
+  const done = s.verify().filter(r => r[1] === '#complete');
+  assert.equal(done.length, 1, 'verify completed');
+  assert.equal(done[0][2], String(OLD.length * 2), 'every line written');
+  const comb = Object.fromEntries(s.selftest().filter(r => r[1].startsWith('verify-combined ')).map(r => [r[1].slice(16), r[3]]));
+  assert.equal(comb.INDEX, 'n/a: non-ASCII key');
+  assert.match(comb.STORIES, /^[0-9a-f]{64}$/);
+});

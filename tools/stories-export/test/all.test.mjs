@@ -105,3 +105,7 @@ test('CLI: --all-out writes stories-all.v1.json and a manifest with the SHA-256 
   assert.equal(m.outputs['stories.v1.json'], inputHashes({ x: out }).x);
   assert.equal(JSON.parse(fs.readFileSync(all, 'utf8')).report.items, 6);
 });
+
+test('review m8: a STORY_TEXT row with a blank run_id stops with a clear message', () => {
+  assert.throws(() => newestTexts([{ story_id: 'ST001', run_id: '', story_text: 'x' }]), /ST001: a STORY_TEXT row has no run_id/);
+});

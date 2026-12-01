@@ -90,7 +90,9 @@ CREATE VIEW research.raw_row AS
   JOIN research.tab_schema s ON s.tab = t.tab
   WHERE t.live AND t.city_id = 'nyc';
 
--- header order per tab (row_raw lost it, 0006:258), and the newest applied migration for the pull manifest
+-- header order per tab (row_raw lost it, 0006:258), and the newest applied migration for the pull manifest (accepted
+-- deviation from plan 60 text: one value read from core.schema_migrations through the view; nyc_reader still has no
+-- right on core itself)
 CREATE VIEW research.raw_header AS
   SELECT s.tab, s.headers, (SELECT max(m.version) FROM core.schema_migrations m) AS schema_version
   FROM research.tab_schema s;
@@ -101,15 +103,17 @@ CREATE VIEW research.raw_header AS
 -- api.tonight() is SECURITY DEFINER; EXECUTE on it is checked against the querying role, so nyc_reader holds EXECUTE.
 CREATE VIEW research.raw_last_copy AS
   WITH tn AS (SELECT api.tonight() AS j),
-  tabs AS (SELECT x->>'tab' AS tab, x->>'status' AS status, x->>'copy_id' AS copy_id, (tn.j->>'export_group')::date AS export_group
-           FROM tn, jsonb_array_elements(tn.j->'tabs') AS x)
-  SELECT tabs.tab, tabs.status, tabs.export_group, n.copy_id, n.copy_utc, n.row_count, n.keyset_sha256, n.base_batch_id
+  tabs AS (SELECT x->>'tab' AS tab, x->>'status' AS status, x->>'copy_id' AS copy_id, (tn.j->>'export_group')::date AS export_group, x_ord
+           FROM tn, jsonb_array_elements(tn.j->'tabs') WITH ORDINALITY AS e(x, x_ord))
+  SELECT tabs.tab, tabs.status, tabs.export_group, n.copy_id, n.copy_utc, n.row_count, n.keyset_sha256, n.base_batch_id,
+         tabs.x_ord AS tonight_order
   FROM tabs
   LEFT JOIN LATERAL (SELECT n1.copy_id, n1.copy_utc, n1.row_count, n1.keyset_sha256, n1.base_batch_id
                      FROM research.nightly_run n1
                      WHERE n1.tab = tabs.tab AND n1.copy_id = tabs.copy_id AND n1.export_group = tabs.export_group
                        AND n1.status IN ('PASS','ALREADY','NOTHING_NEW')
-                     ORDER BY n1.copy_utc DESC, n1.run_row_id DESC LIMIT 1) n ON true;
+                     ORDER BY n1.copy_utc DESC, n1.run_row_id DESC LIMIT 1) n ON true
+  ORDER BY tabs.x_ord;
 
 -- newest applied batch per tab on the list (NULL if none)
 CREATE VIEW research.raw_tab_batch AS

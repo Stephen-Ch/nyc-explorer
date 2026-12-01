@@ -9,12 +9,19 @@ import path from 'node:path';
 import pg from 'pg';
 import { requireIsolated, freshDb, cleanup, q, withLoader, putTab, nyDate, ago, HOST, SHEET_HEADERS, headersFor } from '../../../db/test/0006/helpers.mjs';
 import { runPull, toCsv, csvColumns } from '../lib.mjs';
-import { exportStories } from '../../stories-export/lib.mjs';
+import { exportStories, exportAll } from '../../stories-export/lib.mjs';
+import { AREA_SHEET_HEADERS, areaHeaders } from '../../../db/test/0008/helpers8.mjs';
 
 before(requireIsolated);
 after(cleanup);
 const VERIFY_SQL = fs.readFileSync(path.resolve(import.meta.dirname, '../../nightly/verify.sql'), 'utf8');
-const TABS = ['STORIES', 'STORY_TEXT'];
+const TABS = ['STORIES', 'STORY_TEXT', 'AREAS', 'AREA_HOOKS'];
+const COMBINED_SQL = fs.readFileSync(path.resolve(import.meta.dirname, '../../nightly/verify-combined.sql'), 'utf8');
+const HDR = { ...SHEET_HEADERS, ...AREA_SHEET_HEADERS };
+// review m2: the "sheet" CSVs are written by an independent writer in Google's export style (quote only when needed),
+// not by the pull's own toCsv, so a quoting bug in toCsv cannot hide in test 6
+const gq = v => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+const gcsv = (h, rows) => [h, ...rows].map(r => r.map(v => gq(String(v ?? ''))).join(',')).join('\r\n') + '\r\n';
 
 // ---- fixture: STORIES and STORY_TEXT as the sheet holds them (sheet rows in order), links per cell ----
 const RUN = n => `run-202611${String(n).padStart(2, '0')}T120000Z`;
@@ -34,6 +41,24 @@ function storiesSheet(variant = 1) {
   }
   return rows;
 }
+// review m3: the earlier-era tabs too, through door, views, pull and exportAll
+function areasSheet(variant = 1) {
+  const a = (id, run, checked, over = {}) => ({ ...Object.fromEntries(AREA_SHEET_HEADERS.AREAS.map(h => [h, `${h} of ${id}`])),
+    area_id: id, run_id: run, checked_utc: checked, era: '1819', app_ok: 'no', ...over });
+  const rows = [a('AR0001', 'plan48B-B2-20261119-a1', '2026-11-19T17:12:00Z', { shape_geojson: '{"type":"Polygon","coordinates":[[[-73.99,40.73]]]}' }),
+    a('AR0002', 'plan48B-B2-20261119-a1', '2026-11-19T17:12:00Z', { name_shown: 'Burling farm, "two strips"' })];
+  if (variant === 2) rows.push(a('AR0001', 'plan48B-B3a-20261119-a1', '2026-11-19T23:50:00Z', { name_shown: 'Spingler farm (newer)' }));
+  return rows;
+}
+function hooksSheet(variant = 1) {
+  const h = (id, area, run, checked, over = {}) => ({ ...Object.fromEntries(AREA_SHEET_HEADERS.AREA_HOOKS.map(x => [x, `${x} of ${id}`])),
+    area_hook_id: id, area_id: area, run_id: run, checked_utc: checked, era: '1819', hook_ok: 'yes', ...over });
+  const rows = [h('AH0001', 'AR0001', 'plan48B-B2-20261119-a1', '2026-11-19T17:12:00Z',
+    { source_file: 'https://archive.org/download/x.txt', link: 'https://archive.org/details/x', __links: { source_file: ['https://archive.org/download/x.txt'], link: ['https://archive.org/details/x'] } })];
+  if (variant === 2) rows.unshift(h('AH0001', 'AR0001', 'plan48L1-L5-20261129', '2026-11-29T12:00:00Z', { hook: 'newer hook\nline 2' }));
+  return rows;
+}
+const sheets = night => ({ STORIES: storiesSheet(night), STORY_TEXT: textSheet(night), AREAS: areasSheet(night), AREA_HOOKS: hooksSheet(night) });
 function textSheet(variant = 1) {
   const r = (id, n, text, style = 'ok') => ({ story_id: id, run_id: RUN(n), lead_id: `L${n}`, story_text: text, date_note: '', style_check: style, followup_status: '' });
   const rows = [r('ST001', 16, 'Newer text for ST001'), r('ST0010', 10, 'Text for ST0010, "quoted"'), r('ST001', 3, 'Older text for ST001'),
@@ -43,13 +68,12 @@ function textSheet(variant = 1) {
 }
 // the payload put_tab gets: headers with __urls, each X__urls straight after X
 function payload(tab, rows) {
-  const h = headersFor(tab);
+  const h = SHEET_HEADERS[tab] ? headersFor(tab) : areaHeaders(tab);
   return { headers: h, rows: rows.map((o, k) => ({ r: k + 2, c: h.map(x => x.endsWith('__urls') ? JSON.stringify((o.__links || {})[x.slice(0, -6)] || []) : o[x] ?? '') })) };
 }
-function writeWorld(dir, stories, texts) {
+function writeWorld(dir, all) {
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'STORIES.csv'), toCsv(SHEET_HEADERS.STORIES, stories.map(o => SHEET_HEADERS.STORIES.map(h => o[h]))));
-  fs.writeFileSync(path.join(dir, 'STORY_TEXT.csv'), toCsv(SHEET_HEADERS.STORY_TEXT, texts.map(o => SHEET_HEADERS.STORY_TEXT.map(h => o[h]))));
+  for (const [tab, rows] of Object.entries(all)) fs.writeFileSync(path.join(dir, `${tab}.csv`), gcsv(HDR[tab], rows.map(o => HDR[tab].map(h => o[h]))));
 }
 function fixedFiles(dir, ids) {
   fs.writeFileSync(path.join(dir, 'story-list.txt'), `1877 ${ids.length} ${ids.join(' ')}\n`);
@@ -58,6 +82,8 @@ function fixedFiles(dir, ids) {
   const ll = ids.map((id, i) => `story,${id},,40.73${i},-73.99${i},high`).join('\n');
   fs.writeFileSync(path.join(dir, 'latlon.csv'), `kind,id,place_id,lat,lon,confidence\n${ll}\n`);
 }
+const expAll = (dir, csvDir) => exportAll({ storiesCsv: path.join(csvDir, 'STORIES.csv'), storyTextCsv: path.join(csvDir, 'STORY_TEXT.csv'),
+  areasCsv: path.join(csvDir, 'AREAS.csv'), areaHooksCsv: path.join(csvDir, 'AREA_HOOKS.csv'), pointsCsv: path.join(dir, 'points.csv'), latlonCsv: path.join(dir, 'latlon.csv') });
 const exp = (dir, csvDir) => exportStories({ storyList: path.join(dir, 'story-list.txt'), storiesCsv: path.join(csvDir, 'STORIES.csv'),
   storyTextCsv: path.join(csvDir, 'STORY_TEXT.csv'), pointsCsv: path.join(dir, 'points.csv'), latlonCsv: path.join(dir, 'latlon.csv') });
 
@@ -80,18 +106,24 @@ test('6: night 1 and night 2 (re-sorted, edited, inserted, backfilled older text
   await onlyTabs(db, TABS);
   const ids = ['ST001', 'ST0010', 'ST002'];
   for (const [night, utc] of [[1, ago(60)], [2, ago(30)]]) {
-    const st = storiesSheet(night), tx = textSheet(night);
+    const all = sheets(night);
     const allIds = night === 1 ? ids : [...ids, 'ST003'];
-    for (const [tab, rows] of [['STORIES', st], ['STORY_TEXT', tx]]) { const r = await send(db, g, tab, rows, utc); assert.equal(r.status, 'PASS', `${night} ${tab} ${r.reason}`); }
+    for (const [tab, rows] of Object.entries(all)) { const r = await send(db, g, tab, rows, utc); assert.equal(r.status, 'PASS', `${night} ${tab} ${r.reason}`); }
     const dir = tmp(), sheetDir = path.join(dir, 'sheet'), pullDir = path.join(dir, 'pull');
-    writeWorld(sheetDir, st, tx); fixedFiles(dir, allIds);
+    writeWorld(sheetDir, all); fixedFiles(dir, allIds);
     const m = await pullAsReader(db, pullDir);
-    assert.deepEqual(Object.keys(m.tabs).sort(), TABS);
+    assert.deepEqual(Object.keys(m.tabs).sort(), [...TABS].sort());
     const direct = exp(dir, sheetDir), pulled = exp(dir, pullDir);
     assert.deepEqual(pulled, direct, `night ${night}: same JSON`);
     const st1 = pulled.groups.flatMap(x => x.stories).find(s => s.id === 'ST001');
     assert.equal(st1.text, 'Newer text for ST001', 'highest run_id text, not the backfill at the bottom');
     assert.equal(pulled.groups.flatMap(x => x.stories).find(s => s.id === 'ST002').text, null, 'newest text failed style: hook only');
+    const allDirect = expAll(dir, sheetDir), allPulled = expAll(dir, pullDir);
+    assert.deepEqual(allPulled, allDirect, `night ${night}: same all-era JSON`);
+    if (night === 2) {
+      assert.equal(allPulled.items.find(i => i.id === 'AR0001').name, 'Spingler farm (newer)');
+      assert.equal(allPulled.items.find(i => i.id === 'AH0001').hook, 'newer hook\nline 2');
+    }
     // the pulled STORIES columns are the sheet's, in sheet order, no __urls
     assert.equal(fs.readFileSync(path.join(pullDir, 'STORIES.csv'), 'utf8').split('\n')[0], toCsv(SHEET_HEADERS.STORIES, []).trimEnd());
     // the manifest file and its per-tab facts
@@ -104,14 +136,19 @@ test('6: night 1 and night 2 (re-sorted, edited, inserted, backfilled older text
 test('7: the pull per-row hashes equal verify.sql on the fixture; column order is the sheet order; refuses a tab not good tonight', async () => {
   const db = await freshDb({ with8: true }); const g = await nyDate(db);
   await onlyTabs(db, TABS);
-  for (const [tab, rows] of [['STORIES', storiesSheet()], ['STORY_TEXT', textSheet()]]) await send(db, g, tab, rows, ago(30));
+  for (const [tab, rows] of Object.entries(sheets(1))) await send(db, g, tab, rows, ago(30));
   const m = await pullAsReader(db, tmp(), { keepRowHashes: true });
+  // review m1: the pull's combined hash per tab equals verify-combined.sql (and so export.gs, test 7c)
+  const comb = Object.fromEntries((await q(db, COMBINED_SQL)).rows.map(r => [r.tab, r.combined_sha256]));
+  for (const t of TABS) assert.equal(m.tabs[t].combined_sha256, comb[t], t);
+  assert.equal(m.mixed_copies, true, 'each tab was sent with its own copy id here');
   const fromPull = Object.entries(m.rowHashes).flatMap(([tab, list]) => list.map(([k, h]) => `${tab}|${k}|${h}`)).sort();
   const fromDb = (await q(db, VERIFY_SQL)).rows.map(r => `${r.tab}|${r.row_key}|${r.sha256}`).sort();
   assert.deepEqual(fromPull, fromDb);
   assert.deepEqual(csvColumns(headersFor('STORIES')), SHEET_HEADERS.STORIES);
   // a later STOPPED for STORY_TEXT makes tonight() show STOPPED: the pull refuses, writes nothing
   await withLoader(db, c => putTab(c, { group: g, tab: 'STORY_TEXT', headers: payload('STORY_TEXT', []).headers, rows: [], utc: ago(10) }));
+  assert.equal((await q(db, `SELECT status FROM research.raw_last_copy WHERE tab = 'STORY_TEXT'`)).rows[0].status, 'STOPPED');
   const out = tmp();
   await assert.rejects(pullAsReader(db, out), /STORY_TEXT is not good tonight \(STOPPED\)/);
   assert.deepEqual(fs.readdirSync(out), [], 'nothing written');
@@ -137,7 +174,7 @@ test('7d: the pull refuses after (a) a later import that changes a cell, (b) a l
   const setupDb = async () => {
     const db = await freshDb({ with8: true }); const g = await nyDate(db);
     await onlyTabs(db, TABS);
-    for (const [tab, rows] of [['STORIES', storiesSheet()], ['STORY_TEXT', textSheet()]]) assert.equal((await send(db, g, tab, rows, ago(30))).status, 'PASS');
+    for (const [tab, rows] of Object.entries(sheets(1))) assert.equal((await send(db, g, tab, rows, ago(30))).status, 'PASS');
     return db;
   };
   // (a)
@@ -168,7 +205,7 @@ test('7d: the pull refuses after (a) a later import that changes a cell, (b) a l
 test('7b + pull: the pull needs only nyc_reader rights (runs as nyc_reader; the session is read-only)', async () => {
   const db = await freshDb({ with8: true }); const g = await nyDate(db);
   await onlyTabs(db, TABS);
-  for (const [tab, rows] of [['STORIES', storiesSheet()], ['STORY_TEXT', textSheet()]]) await send(db, g, tab, rows, ago(30));
+  for (const [tab, rows] of Object.entries(sheets(1))) await send(db, g, tab, rows, ago(30));
   await q(db, `ALTER ROLE nyc_reader LOGIN`);
   const c = new pg.Client({ host: HOST, user: 'nyc_reader', database: db });
   await c.connect();

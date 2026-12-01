@@ -100,3 +100,8 @@ test('pull.mjs settings: only nyc_reader, only the pinned production endpoint, t
   assert.throws(() => connectionFor({ ...cfg, targets: { ...cfg.targets, try: { ...cfg.targets.try, ssl: false } } }, 'try', 'pw'), /ssl/);
   assert.equal(outFolder('/r', 'prod', new Date('2026-12-06T15:04:05.123Z')), '/r/prod-20261206T150405Z');
 });
+
+test('review m6: the manifest facts say which copies were used and whether tabs came from different copies', () => {
+  const one = buildPull(snap(), { expectedTabs: ['STORY_TEXT'] });
+  assert.deepEqual(one.copies, ['c-1']); assert.equal(one.mixed_copies, false);
+});

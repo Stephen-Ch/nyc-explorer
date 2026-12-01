@@ -12,7 +12,10 @@ import { connectionFor, outFolder, runPull, ALL_TABS } from './lib.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const target = process.argv[2];
 const config = JSON.parse(fs.readFileSync(path.join(here, 'config.json'), 'utf8'));
-const commit = rel => { try { return execFileSync('git', ['log', '-1', '--format=%H', '--', rel], { cwd: path.join(here, '..', '..'), encoding: 'utf8' }).trim() || 'unknown'; } catch { return 'unknown'; } };
+// review m9: the commit that ran (HEAD) and whether this folder or the exporter has edits not committed
+const git = (...a) => { try { return execFileSync('git', a, { cwd: path.join(here, '..', '..'), encoding: 'utf8' }).trim(); } catch { return null; } };
+const head = git('rev-parse', 'HEAD') ?? 'unknown';
+const dirty = git('status', '--porcelain', '--', 'tools/db-pull', 'tools/stories-export');
 let client;
 try {
   const conn = connectionFor(config, target, process.env.NYC_READER_PW ?? '');
@@ -22,7 +25,7 @@ try {
   await client.query(`SET statement_timeout = 120000; SET idle_in_transaction_session_timeout = 120000`);
   const m = await runPull({ client, outDir, expectedTabs: ALL_TABS,
     meta: { target, host: conn.host, database: conn.database, node: process.version,
-            commits: { 'tools/db-pull': commit('tools/db-pull'), 'tools/stories-export': commit('tools/stories-export') } } });
+            git: { head, uncommitted_changes: dirty === null ? 'unknown' : dirty !== '' } } });
   console.log('');
   for (const [t, x] of Object.entries(m.tabs)) console.log(`  ${t.padEnd(12)} ${String(x.rows).padStart(5)} rows  copy ${x.copy_id}  combined ${x.combined_sha256.slice(0, 12)}`);
   console.log(`\n  DONE: ${outDir}`);

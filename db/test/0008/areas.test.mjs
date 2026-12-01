@@ -212,6 +212,10 @@ test('7a: raw_last_copy agrees with tonight() on every case (PASS, PASS then ALR
   await q(db, `SELECT research.undo_import($1)`, [peopleBatch]);
   const t = (await q(db, `SELECT api.tonight() t`)).rows[0].t;
   const v = (await q(db, `SELECT * FROM research.raw_last_copy ORDER BY tab`)).rows;
+  // review m4: with no ORDER BY the view gives tonight()'s order, and says so in tonight_order
+  const plain = (await q(db, `SELECT tab, tonight_order FROM research.raw_last_copy`)).rows;
+  assert.deepEqual(plain.map(r => r.tab), t.tabs.map(x => x.tab));
+  assert.deepEqual(plain.map(r => Number(r.tonight_order)), t.tabs.map((x, i) => i + 1));
   assert.deepEqual(v.map(r => r.tab), t.tabs.map(x => x.tab), 'one row per enabled tab, nothing else');
   const want = { STORIES: 'PASS', DELIGHTS: 'ALREADY', INDEX: 'STOPPED', STORY_TEXT: 'NOTHING_NEW', PEOPLE: 'UNDONE', PLACE_HOOKS: 'FAIL',
     NUMBER_MAP: 'WAIT', NAME_LINKS: 'MISSING', AREAS: 'PASS', AREA_HOOKS: 'PASS' };

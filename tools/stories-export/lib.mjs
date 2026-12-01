@@ -96,6 +96,7 @@ function readEraNames(file, era, points) {
 export function newestTexts(rows) {
   const out = new Map();
   for (const r of rows) {
+    if (!String(r.run_id).trim()) throw new Error(`${r.story_id}: a STORY_TEXT row has no run_id (the newest text is picked by run_id)`);
     const cur = out.get(r.story_id);
     if (!cur) { out.set(r.story_id, r); continue; }
     const c = Buffer.compare(Buffer.from(r.run_id, 'utf8'), Buffer.from(cur.run_id, 'utf8'));
