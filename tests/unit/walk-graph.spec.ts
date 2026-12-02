@@ -240,7 +240,8 @@ test('dropped pieces name a street and a point so they can be looked at', () => 
     way(10, [1, 2, 3], { highway: 'residential' }),
   ]);
   const g = lib.buildGraph(osm, { box: BOX });
-  expect(g.dropped.list).toEqual([{ size: 2, sampleNodeId: 7, lat: 40.735, lng: -73.98, street: 'Island Road' }]);
+  expect(g.dropped.list).toEqual([{ size: 2, sampleNodeId: 7 }]);
+  expect(g.dropped.where).toEqual([{ sampleNodeId: 7, lat: 40.735, lng: -73.98, street: 'Island Road' }]);
 });
 
 // Allow-list: tools/walk-graph/far-places.csv (place_id, reason, approach_lat, approach_lng, approach_source, max_offset_m).

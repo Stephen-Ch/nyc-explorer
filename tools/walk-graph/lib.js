@@ -11,6 +11,13 @@ const DEFAULT_BOX = { minLat: 40.729, maxLat: 40.745, minLng: -73.9995, maxLng: 
 // Build stops if any story place is farther than this from a street (plan 41 slice 1b).
 const MAX_PLACE_M = 150;
 
+// Plan 61 step 3: a place on the approved allow-list (far-places.csv) may be farther, but its pin must be within this of its
+// approach point (a public gate, path end or corner a person can use today), and the walk starts and ends there.
+const MAX_ALLOW_M = 300;
+
+// Same point-in-outline test as the address tool (GeoJSON Polygon or MultiPolygon, holes respected).
+const { inOutline, parseCsv } = require('../place-points/lib.js');
+
 const R = 6371008.8;
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -25,8 +32,19 @@ function inBox(n, box) {
   return n.lat >= box.minLat && n.lat <= box.maxLat && n.lng >= box.minLng && n.lng <= box.maxLng;
 }
 
+// Plan 61 step 3: bridges are dropped (river crossings, and in-island bridges are reported so they can be looked at).
+const isBridge = (tags) => Boolean(tags.bridge) && tags.bridge !== 'no';
+
 function buildGraph(osm, opts) {
   const box = (opts && opts.box) || DEFAULT_BOX;
+  const outline = opts && opts.outline;
+  // The outline (plan 61 step 3: all of Manhattan) wins over the box; box alone keeps plan 41's launch-area build.
+  const insideCache = new Map();
+  const inside = (n) => {
+    if (!outline) return inBox(n, box);
+    if (!insideCache.has(n.id)) insideCache.set(n.id, inOutline(n.lat, n.lng, outline));
+    return insideCache.get(n.id);
+  };
   const elements = Array.isArray(osm && osm.elements) ? osm.elements : [];
   const coords = new Map();
   for (const el of elements) {
@@ -36,20 +54,37 @@ function buildGraph(osm, opts) {
   }
 
   const edgeMap = new Map();
+  const nodeStreet = new Map();
+  const bridgeWays = new Map();
   for (const el of elements) {
     if (!el || el.type !== 'way' || !Array.isArray(el.nodes)) continue;
     const tags = el.tags || {};
     if (!KINDS.has(tags.highway)) continue;
     if (tags.area === 'yes') continue;
+    const pairs = [];
     for (let i = 0; i + 1 < el.nodes.length; i += 1) {
       const p = coords.get(el.nodes[i]);
       const q = coords.get(el.nodes[i + 1]);
       if (!p || !q || p.id === q.id) continue;
-      if (!inBox(p, box) || !inBox(q, box)) continue;
+      if (!inside(p) || !inside(q)) continue;
+      pairs.push([p, q]);
+    }
+    if (!pairs.length) continue;
+    if (isBridge(tags)) {
+      const name = tags.name || '(no name)';
+      if (!bridgeWays.has(name)) bridgeWays.set(name, []);
+      bridgeWays.get(name).push(el.id);
+      continue;
+    }
+    for (const [p, q] of pairs) {
       const a = Math.min(p.id, q.id);
       const b = Math.max(p.id, q.id);
       const key = `${a}-${b}`;
       if (!edgeMap.has(key)) edgeMap.set(key, { a, b, m: haversine(p.lat, p.lng, q.lat, q.lng) });
+      if (tags.name) {
+        if (!nodeStreet.has(p.id)) nodeStreet.set(p.id, tags.name);
+        if (!nodeStreet.has(q.id)) nodeStreet.set(q.id, tags.name);
+      }
     }
   }
 
@@ -92,13 +127,58 @@ function buildGraph(osm, opts) {
   }
   const list = [...sizes]
     .filter(([r]) => r !== best)
-    .map(([r, size]) => ({ size, sampleNodeId: firstNode.get(r) }))
+    .map(([r, size]) => {
+      const id = firstNode.get(r);
+      const c = coords.get(id);
+      // Plan 61 step 3: a street name and a point, so each dropped piece can be looked at (island, park cluster, cut bridge).
+      let street = nodeStreet.get(id) || '';
+      if (!street) {
+        for (const n of parent.keys()) if (find(n) === r && nodeStreet.has(n)) { street = nodeStreet.get(n); break; }
+      }
+      return { size, sampleNodeId: id, where: { lat: c.lat, lng: c.lng, street: street || '(no name)' } };
+    })
     .sort((x, y) => y.size - x.size || x.sampleNodeId - y.sampleNodeId);
+  // `list` keeps plan 41's shape; `where` (same order) adds the point and street for the step 3 report.
+  const where = list.map((d) => ({ sampleNodeId: d.sampleNodeId, ...d.where }));
+  for (const d of list) delete d.where;
+  const bridges = [...bridgeWays]
+    .map(([name, ids]) => ({ name, ways: ids.length, wayIds: ids.slice().sort((x, y) => x - y) }))
+    .sort((x, y) => y.ways - x.ways || x.wayIds[0] - y.wayIds[0]);
   return {
     nodes,
     edges,
-    dropped: { pieces: list.length, nodes: parent.size - keepIds.size, list },
+    dropped: { pieces: list.length, nodes: parent.size - keepIds.size, list, where },
+    bridges,
   };
+}
+
+const ALLOW_COLUMNS = ['place_id', 'reason', 'approach_lat', 'approach_lng', 'approach_source', 'max_offset_m'];
+
+// Plan 61 step 3: the allow-list Stephen approves. Every entry needs a reason, an approach point with its source,
+// and a maximum offset of at most 300 m; anything missing stops the build.
+function parseAllowList(text) {
+  const rows = parseCsv(String(text || ''));
+  const head = rows.length ? Object.keys(rows[0]) : String(text || '').split(/\r?\n/)[0].split(',').map((c) => c.trim());
+  if (ALLOW_COLUMNS.some((c) => !head.includes(c))) {
+    throw new Error(`far-places.csv columns must be: ${ALLOW_COLUMNS.join(',')}`);
+  }
+  const seen = new Set();
+  return rows.filter((r) => String(r.place_id || '').trim()).map((r) => {
+    const id = String(r.place_id).trim();
+    if (seen.has(id)) throw new Error(`far-places.csv: ${id}: listed twice`);
+    seen.add(id);
+    const num = (v) => (String(v == null ? '' : v).trim() === '' ? NaN : Number(v));
+    const lat = num(r.approach_lat);
+    const lng = num(r.approach_lng);
+    const maxM = num(r.max_offset_m);
+    if (!String(r.reason || '').trim()) throw new Error(`far-places.csv: ${id}: no reason`);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error(`far-places.csv: ${id}: no approach point`);
+    if (!String(r.approach_source || '').trim()) throw new Error(`far-places.csv: ${id}: no approach source`);
+    if (!Number.isFinite(maxM) || maxM <= 0 || maxM > MAX_ALLOW_M) {
+      throw new Error(`far-places.csv: ${id}: max offset must be above 0 and at most ${MAX_ALLOW_M} m`);
+    }
+    return { place_id: id, reason: String(r.reason).trim(), lat, lng, source: String(r.approach_source).trim(), maxM };
+  });
 }
 
 // Distance in metres from a point to the nearest point on any edge (local flat projection).
@@ -126,25 +206,54 @@ function distanceToGraph(graph, lat, lng) {
 }
 
 // Each place's distance to the network. Throws (naming the places) if any is over maxM.
-function checkPlaces(graph, places, maxM = MAX_PLACE_M) {
-  const rows = places.map((p) => ({ id: p.id, name: p.name, m: distanceToGraph(graph, p.lat, p.lng) }));
-  const tooFar = rows.filter((r) => !(r.m <= maxM));
-  if (tooFar.length) {
-    throw new Error(`Places over ${maxM} m from any street: ${tooFar.map((r) => `${r.id} (${Math.round(r.m)} m)`).join(', ')}`);
+// Plan 61 step 3: a place on the allow-list is measured from its approach point (which must be within maxM of a street),
+// and its pin must be within the entry's max offset of that point. Returns the approaches the walk file carries.
+function checkPlaces(graph, places, maxM = MAX_PLACE_M, allow = []) {
+  const byId = new Map((allow || []).map((a) => [a.place_id, a]));
+  const problems = [];
+  const approaches = [];
+  const rows = places.map((p) => {
+    const m = distanceToGraph(graph, p.lat, p.lng);
+    const entry = byId.get(p.id);
+    if (!entry) {
+      if (!(m <= maxM)) problems.push(`${p.id} (${Math.round(m)} m)`);
+      return { id: p.id, name: p.name, m };
+    }
+    const offset = haversine(p.lat, p.lng, entry.lat, entry.lng);
+    const approachM = distanceToGraph(graph, entry.lat, entry.lng);
+    if (!(offset <= entry.maxM)) {
+      problems.push(`${p.id}: pin ${Math.round(offset)} m from its approach point (limit ${entry.maxM} m)`);
+    }
+    if (!(approachM <= maxM)) problems.push(`${p.id}: approach point ${Math.round(approachM)} m from any street`);
+    approaches.push({ place_id: p.id, lat: entry.lat, lng: entry.lng });
+    return { id: p.id, name: p.name, m, approachM, allowed: true };
+  });
+  if (problems.length) {
+    throw new Error(`Places over ${maxM} m from any street: ${problems.join(', ')}`);
   }
-  const worst = rows.reduce((w, r) => (w === null || r.m > w.m ? r : w), null);
-  return { rows, worst };
+  const placeIds = new Set(places.map((p) => p.id));
+  const unusedAllow = [...byId.keys()].filter((id) => !placeIds.has(id)).sort();
+  const worst = rows.filter((r) => !r.allowed).reduce((w, r) => (w === null || r.m > w.m ? r : w), null);
+  return { rows, worst, approaches, unusedAllow };
 }
 
 const round6 = (x) => Math.round(x * 1e6) / 1e6;
 
-function toOutput(graph, downloadDate) {
-  return {
+function toOutput(graph, downloadDate, approaches) {
+  const out = {
     version: 1,
     attribution: `Street network from OpenStreetMap data (downloaded ${downloadDate}), (c) OpenStreetMap contributors (ODbL).`,
     nodes: graph.nodes.map((n) => [n.id, round6(n.lat), round6(n.lng)]),
     edges: graph.edges.map((e) => [e.a, e.b, Math.round(e.m * 10) / 10]),
   };
+  // Plan 61 step 3: approach points for allow-list places (walk-core snaps from these; the story pin stays put).
+  // Left out when empty so a launch-area build is byte-identical to plan 41's file.
+  if (Array.isArray(approaches) && approaches.length) {
+    out.approaches = approaches
+      .map((a) => ({ place_id: a.place_id, lat: round6(a.lat), lng: round6(a.lng) }))
+      .sort((x, y) => (x.place_id < y.place_id ? -1 : x.place_id > y.place_id ? 1 : 0));
+  }
+  return out;
 }
 
 // Plan 61 step 4: the plain walk file plus a precompressed copy (<out>.gz) that the server sends to browsers accepting gzip.
@@ -157,4 +266,7 @@ function writeWalkFiles(outPath, output) {
   fs.writeFileSync(`${outPath}.gz`, zlib.gzipSync(text, { level: 9 }));
 }
 
-module.exports = { KINDS, MAX_PLACE_M, DEFAULT_BOX, haversine, buildGraph, distanceToGraph, checkPlaces, toOutput, writeWalkFiles };
+module.exports = {
+  KINDS, MAX_PLACE_M, MAX_ALLOW_M, DEFAULT_BOX, haversine, inOutline, buildGraph, distanceToGraph, checkPlaces,
+  parseAllowList, toOutput, writeWalkFiles,
+};
