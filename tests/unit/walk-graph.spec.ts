@@ -209,7 +209,7 @@ test('outline wins over the box when both are given; box alone still clips as be
   expect(lib.buildGraph(osm, { box: tiny, outline: OUTLINE }).edges.length).toBe(1);
 });
 
-test('bridge ways are dropped (yes, movable, viaduct) and reported by name; bridge=no is kept', () => {
+test('outline build: bridge ways are dropped (yes, movable, viaduct) and reported by name; bridge=no is kept', () => {
   const osm = fixture([
     node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733), node(5, 40.734),
     way(10, [1, 2], { highway: 'primary', bridge: 'yes', name: 'Broadway Bridge' }),
@@ -217,8 +217,11 @@ test('bridge ways are dropped (yes, movable, viaduct) and reported by name; brid
     way(12, [3, 4], { highway: 'residential', bridge: 'viaduct' }),
     way(13, [4, 5], { highway: 'residential', bridge: 'no' }),
   ]);
-  const g = lib.buildGraph(osm, { box: BOX });
+  const g = lib.buildGraph(osm, { outline: OUTLINE });
   expect(g.edges.map((e: { a: number; b: number }) => [e.a, e.b])).toEqual([[4, 5]]);
+  // Launch-box build (plan 41) keeps bridges, so its output is unchanged.
+  expect(lib.buildGraph(osm, { box: BOX }).edges.length).toBe(4);
+  expect(lib.buildGraph(osm, { box: BOX }).bridges).toEqual([]);
   expect(g.bridges).toEqual([
     { name: 'Broadway Bridge', ways: 2, wayIds: [10, 11] },
     { name: '(no name)', ways: 1, wayIds: [12] },
@@ -319,6 +322,60 @@ test('Overpass query: the 7 street kinds, bridge tags kept, Manhattan box, a Use
   const q = pull.overpassQuery();
   for (const k of lib.KINDS) expect(q).toContain(k);
   expect(q).toMatch(/out body/);
-  expect(q).toMatch(/40\.6\d*,-74\.0\d*,40\.8\d*,-73\.9\d*/);
+  expect(q).toContain(`(${pull.BBOX.join(',')})`);
+  expect(pull.BBOX).toEqual([40.679, -74.048, 40.883, -73.906]);
+  expect(q).toContain('(._;>;);');
+  expect(q).not.toMatch(/bridge/);
   expect(pull.USER_AGENT).toMatch(/nyc-explorer/);
+  expect(pull.attributionDate(new Date(Date.UTC(2026, 10, 16, 15, 11, 26)))).toBe('Mon Nov 16 15:11:26 UTC 2026');
+});
+
+test('outline build: an island joined only by a bridge (Marble Hill) is dropped as its own piece', () => {
+  const osm = fixture([
+    node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733),
+    node(5, 40.734), node(6, 40.735), node(7, 40.736),
+    way(10, [1, 2, 3, 4], { highway: 'residential', name: 'Broadway' }),
+    way(11, [4, 5], { highway: 'primary', bridge: 'movable', name: 'Broadway Bridge' }),
+    way(12, [5, 6, 7], { highway: 'residential', name: 'Terrace View Avenue' }),
+  ]);
+  const g = lib.buildGraph(osm, { outline: OUTLINE });
+  expect(g.nodes.map((n: { id: number }) => n.id)).toEqual([1, 2, 3, 4]);
+  expect(g.dropped.where).toEqual([{ sampleNodeId: 5, lat: 40.734, lng: LNG, street: 'Terrace View Avenue' }]);
+});
+
+test('checkPlaces stops on a place listed twice; allow-list header with spaces and a BOM still reads', () => {
+  const g = street();
+  const p = { id: 'p', name: 'p', lat: 40.731, lng: east(10) };
+  expect(() => lib.checkPlaces(g, [p, p], lib.MAX_PLACE_M, [])).toThrow(/listed twice: p/);
+  const spaced = `\uFEFFplace_id, reason, approach_lat, approach_lng, approach_source, max_offset_m\np,fence,40.731,${east(5)},gate,100\n`;
+  expect(lib.parseAllowList(spaced).map((a: { place_id: string }) => a.place_id)).toEqual(['p']);
+});
+
+test('build.js: --outline and --allow are used; an unused allow-list entry stops before any file is written', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { spawnSync } = require('child_process');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const os = require('os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wgb-'));
+  const w = (n: string, t: string) => { fs.writeFileSync(path.join(dir, n), t); return path.join(dir, n); };
+  const osmF = w('osm.json', JSON.stringify(fixture([node(1, 40.728), node(2, 40.734), way(10, [1, 2], { highway: 'residential' })])));
+  const dateF = w('date.txt', 'Mon Nov 16 15:11:26 UTC 2026\n');
+  const storiesF = w('stories.json', JSON.stringify({ groups: [{ id: 'far', name: 'far', lat: 40.731, lng: east(220) }] }));
+  const outlineF = w('outline.json', JSON.stringify(OUTLINE));
+  const okAllow = w('ok.csv', `${ALLOW_HEAD}\nfar,park,40.731,${east(40)},gate,300\n`);
+  const badAllow = w('bad.csv', `${ALLOW_HEAD}\nfar,park,40.731,${east(40)},gate,300\nfra,typo,40.731,${east(40)},gate,300\n`);
+  const build = path.join(__dirname, '..', '..', 'tools', 'walk-graph', 'build.js');
+  const out = path.join(dir, 'walk.json');
+  const ok = spawnSync(process.execPath, [build, osmF, dateF, storiesF, out, '--outline', outlineF, '--allow', okAllow], { encoding: 'utf8' });
+  expect(ok.status, ok.stderr).toBe(0);
+  expect(ok.stdout).toMatch(/area outline/);
+  expect(JSON.parse(fs.readFileSync(out, 'utf8')).approaches).toEqual([{ place_id: 'far', lat: 40.731, lng: Math.round(east(40) * 1e6) / 1e6 }]);
+  fs.unlinkSync(out);
+  const bad = spawnSync(process.execPath, [build, osmF, dateF, storiesF, out, '--outline', outlineF, '--allow', badAllow], { encoding: 'utf8' });
+  expect(bad.status).toBe(1);
+  expect(bad.stderr).toMatch(/STOP: allow-list entries with no place in the stories file: fra/);
+  expect(fs.existsSync(out)).toBe(false);
+  const off = spawnSync(process.execPath, [build, osmF, dateF, storiesF, out, '--outline', outlineF], { encoding: 'utf8' });
+  expect(off.status).toBe(1);
+  expect(off.stderr).toMatch(/far \(220 m\)/);
 });

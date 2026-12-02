@@ -32,7 +32,8 @@ function inBox(n, box) {
   return n.lat >= box.minLat && n.lat <= box.maxLat && n.lng >= box.minLng && n.lng <= box.maxLng;
 }
 
-// Plan 61 step 3: bridges are dropped (river crossings, and in-island bridges are reported so they can be looked at).
+// Plan 61 step 3 (outline builds only, so the launch-box build is unchanged): bridges are dropped; every dropped bridge
+// is reported by name so in-island ones (viaducts, trench crossings) can be looked at against the dropped pieces.
 const isBridge = (tags) => Boolean(tags.bridge) && tags.bridge !== 'no';
 
 function buildGraph(osm, opts) {
@@ -70,7 +71,7 @@ function buildGraph(osm, opts) {
       pairs.push([p, q]);
     }
     if (!pairs.length) continue;
-    if (isBridge(tags)) {
+    if (outline && isBridge(tags)) {
       const name = tags.name || '(no name)';
       if (!bridgeWays.has(name)) bridgeWays.set(name, []);
       bridgeWays.get(name).push(el.id);
@@ -125,16 +126,18 @@ function buildGraph(osm, opts) {
     const r = find(id);
     if (!firstNode.has(r)) firstNode.set(r, id);
   }
+  const pieceStreet = new Map();
+  for (const id of [...parent.keys()].sort((x, y) => x - y)) {
+    const r = find(id);
+    if (!pieceStreet.has(r) && nodeStreet.has(id)) pieceStreet.set(r, nodeStreet.get(id));
+  }
   const list = [...sizes]
     .filter(([r]) => r !== best)
     .map(([r, size]) => {
       const id = firstNode.get(r);
       const c = coords.get(id);
       // Plan 61 step 3: a street name and a point, so each dropped piece can be looked at (island, park cluster, cut bridge).
-      let street = nodeStreet.get(id) || '';
-      if (!street) {
-        for (const n of parent.keys()) if (find(n) === r && nodeStreet.has(n)) { street = nodeStreet.get(n); break; }
-      }
+      const street = nodeStreet.get(id) || pieceStreet.get(r) || '';
       return { size, sampleNodeId: id, where: { lat: c.lat, lng: c.lng, street: street || '(no name)' } };
     })
     .sort((x, y) => y.size - x.size || x.sampleNodeId - y.sampleNodeId);
@@ -157,8 +160,8 @@ const ALLOW_COLUMNS = ['place_id', 'reason', 'approach_lat', 'approach_lng', 'ap
 // Plan 61 step 3: the allow-list Stephen approves. Every entry needs a reason, an approach point with its source,
 // and a maximum offset of at most 300 m; anything missing stops the build.
 function parseAllowList(text) {
-  const rows = parseCsv(String(text || ''));
-  const head = rows.length ? Object.keys(rows[0]) : String(text || '').split(/\r?\n/)[0].split(',').map((c) => c.trim());
+  const rows = parseCsv(String(text || '')).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.trim(), v])));
+  const head = rows.length ? Object.keys(rows[0]) : String(text || '').split(/\r?\n/)[0].split(',').map((c) => c.replace(/^\uFEFF/, '').trim());
   if (ALLOW_COLUMNS.some((c) => !head.includes(c))) {
     throw new Error(`far-places.csv columns must be: ${ALLOW_COLUMNS.join(',')}`);
   }
@@ -182,8 +185,10 @@ function parseAllowList(text) {
 }
 
 // Distance in metres from a point to the nearest point on any edge (local flat projection).
+const nodeLookup = new WeakMap();
 function distanceToGraph(graph, lat, lng) {
-  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  if (!nodeLookup.has(graph)) nodeLookup.set(graph, new Map(graph.nodes.map((n) => [n.id, n])));
+  const byId = nodeLookup.get(graph);
   const kx = Math.cos(rad(lat)) * (Math.PI / 180) * R;
   const ky = (Math.PI / 180) * R;
   let best = Infinity;
@@ -212,6 +217,9 @@ function checkPlaces(graph, places, maxM = MAX_PLACE_M, allow = []) {
   const byId = new Map((allow || []).map((a) => [a.place_id, a]));
   const problems = [];
   const approaches = [];
+  const ids = places.map((p) => p.id);
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  if (dup.length) throw new Error(`Place listed twice: ${[...new Set(dup)].join(', ')}`);
   const rows = places.map((p) => {
     const m = distanceToGraph(graph, p.lat, p.lng);
     const entry = byId.get(p.id);

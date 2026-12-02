@@ -33,6 +33,11 @@ const allow = allowPath ? lib.parseAllowList(fs.readFileSync(allowPath, 'utf8'))
 const graph = lib.buildGraph(osm, outline ? { outline } : { box: lib.DEFAULT_BOX });
 const { rows, worst, approaches, unusedAllow } = lib.checkPlaces(graph, stories.groups, lib.MAX_PLACE_M, allow);
 
+// A misspelled or stale entry would ship without its approach point: stop before writing anything.
+if (unusedAllow.length) {
+  console.error(`STOP: allow-list entries with no place in the stories file: ${unusedAllow.join(', ')}`);
+  process.exit(1);
+}
 lib.writeWalkFiles(outPath, lib.toOutput(graph, downloadDate, approaches));
 console.log(`area ${outline ? `outline ${outlinePath}` : 'launch box'}`);
 console.log(`nodes ${graph.nodes.length}, edges ${graph.edges.length}`);
@@ -49,4 +54,4 @@ for (const r of rows.sort((a, b) => b.m - a.m)) {
   console.log(`  ${Math.round(r.m)} m  ${r.id}${r.allowed ? `  (allow-list; approach point ${Math.round(r.approachM)} m from a street)` : ''}`);
 }
 console.log(`approach points in the walk file ${approaches.length}`);
-if (unusedAllow.length) console.log(`allow-list entries with no place in the stories file: ${unusedAllow.join(', ')}`);
+
