@@ -3,7 +3,8 @@
 // Usage: node tools/walk-graph/build.js <osm-streets.json> <osm-download-date.txt> <stories.v1.json> <out.json>
 //          [--outline tools/walk-graph/manhattan-outline.geojson] [--allow tools/walk-graph/far-places.csv] [--deck-report-only]
 // Plan 61 step 3: with --outline the map covers the outline (all of Manhattan) instead of plan 41's launch box;
-// bridges are dropped; places on the --allow list may be farther than 150 m and are walked to from their approach point.
+// bridges are kept, but decks closed to walkers (foot=no/private) and the Broadway Bridge link to Marble Hill are dropped,
+// and dead-end bridge and foot=no stubs are pruned; places on the --allow list may be farther than 150 m and are walked to from their approach point.
 const fs = require('fs');
 const lib = require('./lib.js');
 

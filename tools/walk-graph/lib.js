@@ -308,7 +308,7 @@ function checkPlaces(graph, places, maxM = MAX_PLACE_M, allow = [], opts = {}) {
     const m = near.m;
     const entry = byId.get(p.id);
     if (!entry) {
-      if (!(m <= maxM)) problems.push(`${p.id} (${Math.round(m)} m)`);
+      if (!(m <= maxM)) problems.push(`${p.id} (${Math.round(m)} m) is over ${maxM} m from any street`);
       if (near.edge && near.edge.bridge) {
         onDeck.push({ id: p.id, what: 'place', street: near.edge.name });
         if (deckStop) problems.push(`${p.id}: nearest street is a bridge deck (${near.edge.name})`);
@@ -330,7 +330,7 @@ function checkPlaces(graph, places, maxM = MAX_PLACE_M, allow = [], opts = {}) {
     return { id: p.id, name: p.name, m, approachM, allowed: true };
   });
   if (problems.length) {
-    throw new Error(`Places over ${maxM} m from any street: ${problems.join(', ')}`);
+    throw new Error(`Place check failed: ${problems.join(', ')}`);
   }
   const placeIds = new Set(places.map((p) => p.id));
   const unusedAllow = [...byId.keys()].filter((id) => !placeIds.has(id)).sort();
