@@ -3,6 +3,7 @@
   const NEAR_METRES = 50;
   const TIE_METRES = 1;
   const EPSILON = 1e-9;
+  const SAME_POINT_METRES = 0.01;
 
   const toRadians = (value) => value * Math.PI / 180;
   const toDegrees = (value) => value * 180 / Math.PI;
@@ -139,9 +140,20 @@
       adjacency.get(b).push({ to: a, metres, edgeIndex });
     });
 
+    // Plan 61 step 4: places with an approach point (a gate, path end or corner) are walked to and from it, not their pin.
+    const approaches = new Map();
+    (Array.isArray(json && json.approaches) ? json.approaches : []).forEach((entry) => {
+      const lat = Number(entry && entry.lat);
+      const lng = Number(entry && entry.lng);
+      if (entry && typeof entry.place_id === 'string' && Number.isFinite(lat) && Number.isFinite(lng)) {
+        approaches.set(entry.place_id, { lat, lng });
+      }
+    });
+
     return {
       lat0,
       projector,
+      approaches,
       nodeMap,
       edges,
       edgeMetresByKey,
@@ -188,41 +200,92 @@
     };
   };
 
-  const dijkstra = (graph, sourceCosts) => {
+  // Binary heap ordered by cost, then node id (plan 61 step 4: ties broken by node id, so equal routes draw the same way).
+  const heapBefore = (p, q) => (Math.abs(p.cost - q.cost) > EPSILON ? p.cost < q.cost : p.nodeId < q.nodeId);
+  const heapPush = (heap, item) => {
+    heap.push(item);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (!heapBefore(heap[i], heap[parent])) {
+        break;
+      }
+      [heap[i], heap[parent]] = [heap[parent], heap[i]];
+      i = parent;
+    }
+  };
+  const heapPop = (heap) => {
+    const top = heap[0];
+    const last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let best = i;
+        if (l < heap.length && heapBefore(heap[l], heap[best])) {
+          best = l;
+        }
+        if (r < heap.length && heapBefore(heap[r], heap[best])) {
+          best = r;
+        }
+        if (best === i) {
+          break;
+        }
+        [heap[i], heap[best]] = [heap[best], heap[i]];
+        i = best;
+      }
+    }
+    return top;
+  };
+
+  // Stops once every target node is settled (both ends of the destination street), when targets are given.
+  const dijkstra = (graph, sourceCosts, targets) => {
     const dist = new Map();
     const prev = new Map();
-    const queue = [];
+    const settled = new Set();
+    const heap = [];
+    const waiting = new Set(targets || []);
 
     sourceCosts.forEach((cost, nodeId) => {
-      dist.set(nodeId, cost);
-      queue.push({ nodeId, cost });
+      const known = dist.get(nodeId);
+      if (known === undefined || cost < known - EPSILON) {
+        dist.set(nodeId, cost);
+        heapPush(heap, { nodeId, cost });
+      }
     });
 
-    while (queue.length) {
-      let bestIndex = 0;
-      for (let i = 1; i < queue.length; i += 1) {
-        if (queue[i].cost < queue[bestIndex].cost) {
-          bestIndex = i;
-        }
+    while (heap.length) {
+      const current = heapPop(heap);
+      if (settled.has(current.nodeId)) {
+        continue;
       }
-      const current = queue.splice(bestIndex, 1)[0];
       const known = dist.get(current.nodeId);
       if (known === undefined || current.cost > known + EPSILON) {
         continue;
       }
+      settled.add(current.nodeId);
+      waiting.delete(current.nodeId);
+      if (targets && !waiting.size) {
+        break;
+      }
       const neighbors = graph.adjacency.get(current.nodeId) || [];
       neighbors.forEach((neighbor) => {
+        if (settled.has(neighbor.to)) {
+          return;
+        }
         const nextCost = current.cost + neighbor.metres;
         const oldCost = dist.get(neighbor.to);
         if (oldCost === undefined || nextCost < oldCost - EPSILON) {
           dist.set(neighbor.to, nextCost);
           prev.set(neighbor.to, current.nodeId);
-          queue.push({ nodeId: neighbor.to, cost: nextCost });
+          heapPush(heap, { nodeId: neighbor.to, cost: nextCost });
         }
       });
     }
 
-    return { dist, prev };
+    return { dist, prev, settled: settled.size };
   };
 
   const buildNodePath = (prev, start, end) => {
@@ -266,8 +329,17 @@
       return { ok: false, reason: 'no-walk' };
     }
 
-    const fromSnap = snap(graph, fromGroup.lat, fromGroup.lng);
-    const toSnap = snap(graph, toGroup.lat, toGroup.lng);
+    const snapPlace = (group) => {
+      const approach = graph.approaches && graph.approaches.get(group.id);
+      return approach ? snap(graph, approach.lat, approach.lng) : snap(graph, group.lat, group.lng);
+    };
+    const fromSnap = snapPlace(fromGroup);
+    const toSnap = snapPlace(toGroup);
+    const fromXY = graph.projector.toXY(fromSnap.lat, fromSnap.lng);
+    const toXY = graph.projector.toXY(toSnap.lat, toSnap.lng);
+    if (Math.hypot(fromXY.x - toXY.x, fromXY.y - toXY.y) < SAME_POINT_METRES) {
+      return { ok: false, reason: 'same-point' };
+    }
 
     const fromEdgeMetres = graph.edgeMetresByKey.get(keyForPair(fromSnap.a, fromSnap.b));
     const toEdgeMetres = graph.edgeMetresByKey.get(keyForPair(toSnap.a, toSnap.b));
@@ -278,7 +350,7 @@
     const sourceCosts = new Map();
     sourceCosts.set(fromSnap.a, fromSnap.t * fromEdgeMetres);
     sourceCosts.set(fromSnap.b, (1 - fromSnap.t) * fromEdgeMetres);
-    const { dist, prev } = dijkstra(graph, sourceCosts);
+    const { dist, prev, settled } = dijkstra(graph, sourceCosts, [toSnap.a, toSnap.b]);
 
     let bestGraph = null;
     const candidates = [
@@ -397,6 +469,7 @@
       line: chosenLine,
       metres: chosenMetres,
       list,
+      settled,
     };
   };
 

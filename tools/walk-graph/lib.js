@@ -147,4 +147,14 @@ function toOutput(graph, downloadDate) {
   };
 }
 
-module.exports = { KINDS, MAX_PLACE_M, DEFAULT_BOX, haversine, buildGraph, distanceToGraph, checkPlaces, toOutput };
+// Plan 61 step 4: the plain walk file plus a precompressed copy (<out>.gz) that the server sends to browsers accepting gzip.
+// Same bytes every run (gzip header time is 0), so a stale .gz shows in git and in the committed-file test.
+function writeWalkFiles(outPath, output) {
+  const fs = require('fs');
+  const zlib = require('zlib');
+  const text = Buffer.from(`${JSON.stringify(output)}\n`, 'utf8');
+  fs.writeFileSync(outPath, text);
+  fs.writeFileSync(`${outPath}.gz`, zlib.gzipSync(text, { level: 9 }));
+}
+
+module.exports = { KINDS, MAX_PLACE_M, DEFAULT_BOX, haversine, buildGraph, distanceToGraph, checkPlaces, toOutput, writeWalkFiles };

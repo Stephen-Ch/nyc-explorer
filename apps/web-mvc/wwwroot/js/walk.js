@@ -353,6 +353,8 @@
         setMessage('No walk found between these places.');
       } else if (plan.reason === 'same-place') {
         setMessage('Pick two different places.');
+      } else if (plan.reason === 'same-point') {
+        setMessage('These two places are at the same spot on the street map.');
       } else {
         setMessage('Pick a From and a To place.');
       }
