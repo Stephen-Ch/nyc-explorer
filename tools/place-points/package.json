@@ -1,0 +1,9 @@
+{
+  "name": "nyc-explorer-place-points",
+  "version": "1.0.0",
+  "description": "Plan 61 step 1: map points for unplaced 1877 places from the NYC address lookup (geosearch), with guards and a replay cache.",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

@@ -155,3 +155,22 @@ test('committed content/walk-graph.v1.json: ends exist, one piece, all 34 places
   const res = lib.checkPlaces(graph, stories.groups, lib.MAX_PLACE_M);
   expect(res.rows.length).toBe(34);
 });
+
+// Plan 61 step 4: the walk file is also written precompressed; the server sends the .gz when the browser accepts gzip.
+test('writeWalkFiles writes the plain file and a .gz that unzips to it, the same bytes every time', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const zlib = require('zlib');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const os = require('os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-'));
+  const out = path.join(dir, 'walk-graph.v1.json');
+  const body = { version: 1, attribution: 'x', nodes: [[1, 40.73, -73.99]], edges: [] };
+  lib.writeWalkFiles(out, body);
+  const plain = fs.readFileSync(out);
+  expect(plain.toString('utf8')).toBe(`${JSON.stringify(body)}\n`);
+  const gz1 = fs.readFileSync(`${out}.gz`);
+  expect(zlib.gunzipSync(gz1).equals(plain)).toBe(true);
+  lib.writeWalkFiles(out, body);
+  expect(fs.readFileSync(`${out}.gz`).equals(gz1)).toBe(true);
+});
+

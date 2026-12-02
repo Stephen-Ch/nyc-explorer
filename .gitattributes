@@ -1,0 +1,3 @@
+# Plan 61 step 4: the walk file must keep LF endings on Windows checkouts, or the committed .gz stops matching it.
+content/walk-graph.v1.json -text
+content/walk-graph.v1.json.gz binary

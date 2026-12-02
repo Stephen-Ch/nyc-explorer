@@ -1,5 +1,5 @@
 'use strict';
-// Plan 41 slice 1b step 1: writes content/walk-graph.v1.json.
+// Plan 41 slice 1b step 1: writes content/walk-graph.v1.json (plan 61 step 4: and walk-graph.v1.json.gz).
 // Usage: node tools/walk-graph/build.js <osm-streets.json> <osm-download-date.txt> <stories.v1.json> <out.json>
 const fs = require('fs');
 const lib = require('./lib.js');
@@ -16,7 +16,7 @@ const stories = JSON.parse(fs.readFileSync(storiesPath, 'utf8'));
 const graph = lib.buildGraph(osm, { box: lib.DEFAULT_BOX });
 const { rows, worst } = lib.checkPlaces(graph, stories.groups, lib.MAX_PLACE_M);
 
-fs.writeFileSync(outPath, `${JSON.stringify(lib.toOutput(graph, downloadDate))}\n`);
+lib.writeWalkFiles(outPath, lib.toOutput(graph, downloadDate));
 console.log(`nodes ${graph.nodes.length}, edges ${graph.edges.length}`);
 console.log(`dropped pieces ${graph.dropped.pieces} (${graph.dropped.nodes} nodes)`);
 for (const d of graph.dropped.list) console.log(`  dropped piece: ${d.size} nodes, e.g. node ${d.sampleNodeId}`);

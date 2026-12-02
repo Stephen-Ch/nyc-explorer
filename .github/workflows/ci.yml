@@ -109,3 +109,6 @@ jobs:
       - name: Database pull tests (no database)
         run: npm ci && npm test
         working-directory: tools/db-pull
+      - name: Place points tests (plan 61 step 1, no network)
+        run: npm test
+        working-directory: tools/place-points
