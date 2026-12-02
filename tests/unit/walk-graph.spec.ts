@@ -152,7 +152,9 @@ test('committed content/walk-graph.v1.json: ends exist, one piece, all 34 places
     edges: out.edges.map((e: number[]) => ({ a: e[0], b: e[1], m: e[2] })),
   };
   expect(stories.groups.length).toBe(34);
-  const res = lib.checkPlaces(graph, stories.groups, lib.MAX_PLACE_M);
+  // Plan 61 step 3: places on the approved allow-list may be farther, walked to from their approach point.
+  const allow = lib.parseAllowList(fs.readFileSync(path.join(root, 'tools', 'walk-graph', 'far-places.csv'), 'utf8'));
+  const res = lib.checkPlaces(graph, stories.groups, lib.MAX_PLACE_M, allow);
   expect(res.rows.length).toBe(34);
 });
 
@@ -174,3 +176,148 @@ test('writeWalkFiles writes the plain file and a .gz that unzips to it, the same
   expect(fs.readFileSync(`${out}.gz`).equals(gz1)).toBe(true);
 });
 
+
+// Plan 61 step 3: street map for all of Manhattan (outline clip, bridges dropped, allow-list with approach points).
+// Square outline around lat 40.0-41.0, lng -74.5 to -73.5 with a hole; coordinates are [lng, lat].
+const OUTLINE = {
+  type: 'Feature',
+  properties: {},
+  geometry: {
+    type: 'MultiPolygon',
+    coordinates: [[
+      [[-74.5, 40.0], [-73.5, 40.0], [-73.5, 41.0], [-74.5, 41.0], [-74.5, 40.0]],
+      [[-73.7, 40.9], [-73.6, 40.9], [-73.6, 40.95], [-73.7, 40.95], [-73.7, 40.9]],
+    ]],
+  },
+};
+
+test('outline: keeps an edge only if both ends are inside the outline (holes are outside)', () => {
+  const osm = fixture([
+    node(1, 40.730), node(2, 40.731), node(3, 41.5),
+    node(4, 40.92, -73.65), node(5, 40.921, -73.65),
+    way(10, [1, 2, 3], { highway: 'secondary' }),
+    way(11, [4, 5], { highway: 'residential' }),
+  ]);
+  const g = lib.buildGraph(osm, { outline: OUTLINE });
+  expect(g.edges.map((e: { a: number; b: number }) => [e.a, e.b])).toEqual([[1, 2]]);
+});
+
+test('outline wins over the box when both are given; box alone still clips as before', () => {
+  const tiny = { minLat: 40.7305, maxLat: 40.7315, minLng: -74.0, maxLng: -73.98 };
+  const osm = fixture([node(1, 40.730), node(2, 40.731), way(10, [1, 2], { highway: 'residential' })]);
+  expect(lib.buildGraph(osm, { box: tiny }).edges.length).toBe(0);
+  expect(lib.buildGraph(osm, { box: tiny, outline: OUTLINE }).edges.length).toBe(1);
+});
+
+test('bridge ways are dropped (yes, movable, viaduct) and reported by name; bridge=no is kept', () => {
+  const osm = fixture([
+    node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733), node(5, 40.734),
+    way(10, [1, 2], { highway: 'primary', bridge: 'yes', name: 'Broadway Bridge' }),
+    way(11, [2, 3], { highway: 'primary', bridge: 'movable', name: 'Broadway Bridge' }),
+    way(12, [3, 4], { highway: 'residential', bridge: 'viaduct' }),
+    way(13, [4, 5], { highway: 'residential', bridge: 'no' }),
+  ]);
+  const g = lib.buildGraph(osm, { box: BOX });
+  expect(g.edges.map((e: { a: number; b: number }) => [e.a, e.b])).toEqual([[4, 5]]);
+  expect(g.bridges).toEqual([
+    { name: 'Broadway Bridge', ways: 2, wayIds: [10, 11] },
+    { name: '(no name)', ways: 1, wayIds: [12] },
+  ]);
+});
+
+test('a bridge way outside the outline is not reported (only bridges that would have been kept)', () => {
+  const osm = fixture([node(1, 41.6), node(2, 41.7), node(3, 40.730), node(4, 40.731),
+    way(10, [1, 2], { highway: 'primary', bridge: 'yes', name: 'Far Bridge' }),
+    way(11, [3, 4], { highway: 'residential' })]);
+  expect(lib.buildGraph(osm, { outline: OUTLINE }).bridges).toEqual([]);
+});
+
+test('dropped pieces name a street and a point so they can be looked at', () => {
+  const osm = fixture([
+    node(7, 40.735, -73.98), node(8, 40.736, -73.98),
+    way(11, [7, 8], { highway: 'residential', name: 'Island Road' }),
+    node(1, 40.730), node(2, 40.731), node(3, 40.732),
+    way(10, [1, 2, 3], { highway: 'residential' }),
+  ]);
+  const g = lib.buildGraph(osm, { box: BOX });
+  expect(g.dropped.list).toEqual([{ size: 2, sampleNodeId: 7, lat: 40.735, lng: -73.98, street: 'Island Road' }]);
+});
+
+// Allow-list: tools/walk-graph/far-places.csv (place_id, reason, approach_lat, approach_lng, approach_source, max_offset_m).
+const ALLOW_HEAD = 'place_id,reason,approach_lat,approach_lng,approach_source,max_offset_m';
+const mPerDegLng = 111195 * Math.cos((40.731 * Math.PI) / 180);
+const street = () => lib.buildGraph(fixture([node(1, 40.728), node(2, 40.734), way(10, [1, 2], { highway: 'residential' })]), { box: BOX });
+const east = (m: number) => LNG + m / mPerDegLng;
+
+test('allow-list file: parses rows; an entry with no approach point, no source or an offset over 300 m stops', () => {
+  expect(lib.MAX_ALLOW_M).toBe(300);
+  const ok = lib.parseAllowList(`${ALLOW_HEAD}\ncastle-clinton,shore beside dropped West Street,40.731,${east(20)},park gate (Battery Park map),250\n`);
+  expect(ok).toEqual([{ place_id: 'castle-clinton', reason: 'shore beside dropped West Street', lat: 40.731, lng: east(20),
+    source: 'park gate (Battery Park map)', maxM: 250 }]);
+  expect(lib.parseAllowList(`${ALLOW_HEAD}\n`)).toEqual([]);
+  expect(() => lib.parseAllowList(`${ALLOW_HEAD}\nx,shore,,,gate,200\n`)).toThrow(/x: no approach point/);
+  expect(() => lib.parseAllowList(`${ALLOW_HEAD}\nx,shore,40.731,-73.99,,200\n`)).toThrow(/x: no approach source/);
+  expect(() => lib.parseAllowList(`${ALLOW_HEAD}\nx,shore,40.731,-73.99,gate,301\n`)).toThrow(/x: max offset/);
+  expect(() => lib.parseAllowList(`${ALLOW_HEAD}\nx,shore,40.731,-73.99,gate,\n`)).toThrow(/x: max offset/);
+  expect(() => lib.parseAllowList(`${ALLOW_HEAD}\nx,,40.731,-73.99,gate,200\n`)).toThrow(/x: no reason/);
+  expect(() => lib.parseAllowList(`${ALLOW_HEAD}\nx,a,40.731,-73.99,gate,200\nx,b,40.731,-73.99,gate,200\n`)).toThrow(/x: listed twice/);
+  expect(() => lib.parseAllowList('place_id,reason\nx,a\n')).toThrow(/columns/);
+});
+
+test('allow-list place over 150 m passes with its approach point; the same place off the list stops', () => {
+  const g = street();
+  const far = { id: 'far', name: 'far', lat: 40.731, lng: east(220) };
+  const allow = lib.parseAllowList(`${ALLOW_HEAD}\nfar,park place,40.731,${east(40)},gate,300\n`);
+  const res = lib.checkPlaces(g, [far], lib.MAX_PLACE_M, allow);
+  expect(res.approaches).toEqual([{ place_id: 'far', lat: 40.731, lng: east(40) }]);
+  expect(() => lib.checkPlaces(g, [far], lib.MAX_PLACE_M)).toThrow(/far \(220 m\)/);
+  expect(() => lib.checkPlaces(g, [far], lib.MAX_PLACE_M, [])).toThrow(/far \(220 m\)/);
+});
+
+test('allow-list: pin farther from its approach point than the entry allows stops; approach over 150 m from a street stops', () => {
+  const g = street();
+  const far = { id: 'far', name: 'far', lat: 40.731, lng: east(260) };
+  const tooFarFromApproach = lib.parseAllowList(`${ALLOW_HEAD}\nfar,park,40.731,${east(40)},gate,200\n`);
+  expect(() => lib.checkPlaces(g, [far], lib.MAX_PLACE_M, tooFarFromApproach)).toThrow(/far: pin 220 m from its approach point \(limit 200 m\)/);
+  const approachOffStreet = lib.parseAllowList(`${ALLOW_HEAD}\nfar,park,40.731,${east(170)},gate,300\n`);
+  expect(() => lib.checkPlaces(g, [far], lib.MAX_PLACE_M, approachOffStreet)).toThrow(/far: approach point 170 m from any street/);
+});
+
+test('allow-list: a place within 150 m may also have an approach point (wrong side of a fence); unused entries are reported', () => {
+  const g = street();
+  const near = { id: 'near', name: 'near', lat: 40.731, lng: east(30) };
+  const allow = lib.parseAllowList(`${ALLOW_HEAD}\nnear,fence,40.731,${east(5)},gate,300\ngone,old,40.731,${east(5)},gate,300\n`);
+  const res = lib.checkPlaces(g, [near], lib.MAX_PLACE_M, allow);
+  expect(res.approaches).toEqual([{ place_id: 'near', lat: 40.731, lng: east(5) }]);
+  expect(res.unusedAllow).toEqual(['gone']);
+});
+
+test('walk file carries the approaches list (sorted by place_id) only when there is one', () => {
+  const g = street();
+  expect('approaches' in lib.toOutput(g, 'd')).toBe(false);
+  expect('approaches' in lib.toOutput(g, 'd', [])).toBe(false);
+  const out = lib.toOutput(g, 'd', [{ place_id: 'b', lat: 40.7311234567, lng: -73.99 }, { place_id: 'a', lat: 40.73, lng: -73.99 }]);
+  expect(out.approaches).toEqual([{ place_id: 'a', lat: 40.73, lng: -73.99 }, { place_id: 'b', lat: 40.731123, lng: -73.99 }]);
+});
+
+test('committed far-places.csv parses and the Manhattan outline file is a MultiPolygon', () => {
+  const root = path.join(__dirname, '..', '..', 'tools', 'walk-graph');
+  const allow = lib.parseAllowList(fs.readFileSync(path.join(root, 'far-places.csv'), 'utf8'));
+  expect(Array.isArray(allow)).toBe(true);
+  const outline = JSON.parse(fs.readFileSync(path.join(root, 'manhattan-outline.geojson'), 'utf8'));
+  expect(outline.geometry.type).toBe('MultiPolygon');
+  // Union Square is inside; Hoboken and Long Island City are not.
+  expect(lib.inOutline(40.7359, -73.9906, outline)).toBe(true);
+  expect(lib.inOutline(40.7440, -74.0324, outline)).toBe(false);
+  expect(lib.inOutline(40.7447, -73.9485, outline)).toBe(false);
+});
+
+test('Overpass query: the 7 street kinds, bridge tags kept, Manhattan box, a User-Agent', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const pull = require(path.join(__dirname, '..', '..', 'tools', 'walk-graph', 'pull-osm.js'));
+  const q = pull.overpassQuery();
+  for (const k of lib.KINDS) expect(q).toContain(k);
+  expect(q).toMatch(/out body/);
+  expect(q).toMatch(/40\.6\d*,-74\.0\d*,40\.8\d*,-73\.9\d*/);
+  expect(pull.USER_AGENT).toMatch(/nyc-explorer/);
+});
