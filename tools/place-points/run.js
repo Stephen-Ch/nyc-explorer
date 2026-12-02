@@ -37,16 +37,17 @@ function fetchJson(query) {
 
 (async () => {
   const rows = L.parseCsv(fs.readFileSync(args.in, 'utf8'));
-  const cacheText = fs.existsSync(args.cache) ? fs.readFileSync(args.cache, 'utf8') : '{}';
-  const cache = JSON.parse(cacheText);
+  const cache = JSON.parse(fs.existsSync(args.cache) ? fs.readFileSync(args.cache, 'utf8') : '{}');
   const outline = JSON.parse(fs.readFileSync(args.outline, 'utf8'));
   const riskyStreets = L.readRiskyStreets(fs.readFileSync(args.risky, 'utf8'));
   const fetcher = args.offline ? null : async (q) => { await sleep(150); return fetchJson(q); };
-  const results = await L.lookupAll(rows, { cache, fetcher, outline, riskyStreets });
+  // Every new answer is saved at once (sorted keys), so a lookup error later in the run loses nothing.
+  const saveCache = () => {
+    const sorted = Object.fromEntries(Object.keys(cache).sort().map((k) => [k, cache[k]]));
+    fs.writeFileSync(args.cache, JSON.stringify(sorted, null, 1) + '\n');
+  };
+  const results = await L.lookupAll(rows, { cache, fetcher, outline, riskyStreets, onAnswer: saveCache });
   fs.writeFileSync(args.out, L.toCsv(results));
-  const sorted = Object.fromEntries(Object.keys(cache).sort().map((k) => [k, cache[k]]));
-  const newText = JSON.stringify(sorted, null, 1) + '\n';
-  if (JSON.stringify(JSON.parse(cacheText)) !== JSON.stringify(cache)) fs.writeFileSync(args.cache, newText);
   const placed = results.filter((r) => r.status === 'placed');
   console.log(`rows ${results.length}, placed ${placed.length} (risky ${placed.filter((r) => r.risky === 'yes').length}), `
     + `refused ${results.length - placed.length}`);

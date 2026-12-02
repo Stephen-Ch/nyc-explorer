@@ -43,10 +43,9 @@ public class WalkGraphController : Controller
                 Response.Headers.ContentEncoding = "gzip";
                 return File(bytes, "application/json");
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 _logger.LogError(ex, "Walk graph .gz read failed, sending plain file {Action} {Path}", action, gzipPath);
-                Response.Headers.Remove("Content-Encoding");
             }
         }
 
@@ -79,7 +78,7 @@ public class WalkGraphController : Controller
             var q = 1.0;
             for (var i = 1; i < pieces.Length; i++)
             {
-                var p = pieces[i].Trim();
+                var p = pieces[i].Replace(" ", string.Empty).Replace("\t", string.Empty);
                 if (p.StartsWith("q=", StringComparison.OrdinalIgnoreCase)
                     && !double.TryParse(p.Substring(2), NumberStyles.Float, CultureInfo.InvariantCulture, out q))
                 {

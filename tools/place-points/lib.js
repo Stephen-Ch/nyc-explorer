@@ -16,6 +16,7 @@ const DIRECTIONS = { E: 'EAST', W: 'WEST', N: 'NORTH', S: 'SOUTH' };
 // Spelling table: one canonical form for lookup and place_id spellings (B'WAY, EAST 11 STREET, SAINT MARKS, NINTH, AVE ...).
 function normStreet(s) {
   const tokens = String(s || '').toUpperCase().replace(/B'WAY/g, 'BROADWAY').replace(/[.,]/g, ' ')
+    .replace(/\bAVENUE OF THE AMERICAS\b/g, '6 AVENUE')
     .split(/[\s-]+/).filter(Boolean);
   const out = tokens.map((t, i) => {
     if (ORDINAL_WORDS[t]) return ORDINAL_WORDS[t];
@@ -50,6 +51,7 @@ function parsePlaceId(pid) {
     || rest.some((t) => /^\d+$/.test(t))) {
     return { ok: false, reason: 'no-street' };
   }
+  if (prev === 'pier') return { ok: false, reason: 'pier' };
   const street = rest.join(' ');
   return { ok: true, number, street, query: `${number} ${street}, Manhattan` };
 }
@@ -129,7 +131,9 @@ function riskyReasons(asked, addressInYear, riskyStreets) {
   const nums = addressNumbers(addr);
   if (!nums.includes(String(asked.number))) reasons.push('number-missing');
   if (nums.some((n) => n !== String(asked.number))) reasons.push('other-number');
-  if (/\b(corner|cor|between|junction|opposite|near|at|foot)\b/i.test(addr) || addressStreets(addr).size > 1) {
+  const streets = addressStreets(addr);
+  if (streets.size && !streets.has(normStreet(asked.street))) reasons.push('street-differs');
+  if (/\b(corner|cor|between|junction|opposite|near|at|foot|head of|and)\b|&/i.test(addr) || streets.size > 1) {
     reasons.push('cross-street');
   }
   return reasons;
@@ -139,7 +143,7 @@ function readRiskyStreets(text) {
   return new Set(parseCsv(text).map((r) => normStreet(r.street)).filter(Boolean));
 }
 
-async function lookupAll(rows, { cache, fetcher, outline, riskyStreets }) {
+async function lookupAll(rows, { cache, fetcher, outline, riskyStreets, onAnswer }) {
   const out = [];
   for (const r of rows) {
     const base = { place_id: r.place_id, name: r.name || '', cd: r.cd || '', status: 'refused', method: '', lat: '', lon: '',
@@ -152,6 +156,7 @@ async function lookupAll(rows, { cache, fetcher, outline, riskyStreets }) {
       if (!fetcher) { out.push({ ...base, reason: 'not-cached' }); continue; }
       answer = await fetcher(asked.query); // errors stop the run (plan stop condition)
       cache[asked.query] = answer;
+      if (onAnswer) onAnswer(asked.query, answer);
     }
     const pick = pickFeature(answer && answer.features, asked, outline);
     if (!pick.ok) { out.push({ ...base, reason: pick.reason }); continue; }
