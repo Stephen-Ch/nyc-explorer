@@ -1,0 +1,291 @@
+{
+ "_note": "Answers from geosearch.planninglabs.nyc v2 keyed by the query text the tool sends; only the fields the tool reads. Real (Dec 2 2026, trimmed to some features): 241 west 14th, 61 park, 155 worth, 721 broadway, 296 ninth, 41 second (Brooklyn row only), 45 bowery, 29 east 4th, 312 west broadway. Made up for tests: 131 east 10th, 10 saint marks place, 99 outside street.",
+ "241 west 14th street, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "241",
+     "street": "WEST 14 STREET",
+     "borough": "Manhattan",
+     "label": "241 WEST 14 STREET, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -74.001255,
+      40.739502
+     ]
+    }
+   },
+   {
+    "properties": {
+     "housenumber": "14",
+     "street": "WEST 14 STREET",
+     "borough": "Manhattan",
+     "label": "14 WEST 14 STREET, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.994744,
+      40.736163
+     ]
+    }
+   }
+  ]
+ },
+ "61 park street, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "61",
+     "street": "PIKE STREET",
+     "borough": "Manhattan",
+     "label": "61 PIKE STREET, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.99183,
+      40.711406
+     ]
+    }
+   },
+   {
+    "properties": {
+     "housenumber": "61",
+     "street": "GRAMERCY PARK",
+     "borough": "Manhattan",
+     "label": "61 GRAMERCY PARK, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.986529,
+      40.738753
+     ]
+    }
+   },
+   {
+    "properties": {
+     "housenumber": "61",
+     "street": "PARK AVENUE",
+     "borough": "Manhattan",
+     "label": "61 PARK AVENUE, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.979252,
+      40.749242
+     ]
+    }
+   }
+  ]
+ },
+ "155 worth street, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "155",
+     "street": "WORTH STREET",
+     "borough": "Manhattan",
+     "label": "155 WORTH STREET, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -74.001237,
+      40.71515
+     ]
+    }
+   }
+  ]
+ },
+ "721 broadway, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "721",
+     "street": "B'WAY",
+     "borough": "Manhattan",
+     "label": "721 B'WAY, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.99384,
+      40.729623
+     ]
+    }
+   },
+   {
+    "properties": {
+     "housenumber": "721",
+     "street": "BROADWAY",
+     "borough": "Manhattan",
+     "label": "721 BROADWAY, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.99384,
+      40.729623
+     ]
+    }
+   }
+  ]
+ },
+ "296 ninth avenue, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "296",
+     "street": "NINTH AVENUE",
+     "borough": "Manhattan",
+     "label": "296 NINTH AVENUE, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.99882,
+      40.74927
+     ]
+    }
+   }
+  ]
+ },
+ "41 second avenue, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "41",
+     "street": "SECOND AVENUE",
+     "borough": "Brooklyn",
+     "label": "41 SECOND AVENUE, Brooklyn, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.991762,
+      40.674106
+     ]
+    }
+   }
+  ]
+ },
+ "45 bowery, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "45",
+     "street": "FALMOUTH STREET",
+     "borough": "Brooklyn",
+     "label": "45 FALMOUTH STREET, Brooklyn, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.946528,
+      40.580349
+     ]
+    }
+   }
+  ]
+ },
+ "29 east 4th street, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "29",
+     "street": "EAST 4 STREET",
+     "borough": "Manhattan",
+     "label": "29 EAST 4 STREET, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.992345,
+      40.727666
+     ]
+    }
+   }
+  ]
+ },
+ "312 west broadway, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "312",
+     "street": "WEST B'WAY",
+     "borough": "Manhattan",
+     "label": "312 WEST B'WAY, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -74.00452,
+      40.722061
+     ]
+    }
+   }
+  ]
+ },
+ "131 east 10th street, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "131",
+     "street": "EAST 10 STREET",
+     "borough": "Manhattan",
+     "label": "131 EAST 10 STREET, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.98667,
+      40.7304
+     ]
+    }
+   }
+  ]
+ },
+ "10 saint marks place, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "10",
+     "street": "SAINT MARKS PLACE",
+     "borough": "Manhattan",
+     "label": "10 SAINT MARKS PLACE, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.98845,
+      40.72905
+     ]
+    }
+   }
+  ]
+ },
+ "99 outside street, Manhattan": {
+  "features": [
+   {
+    "properties": {
+     "housenumber": "99",
+     "street": "OUTSIDE STREET",
+     "borough": "Manhattan",
+     "label": "99 OUTSIDE STREET, New York, NY, USA"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -73.7,
+      40.9
+     ]
+    }
+   }
+  ]
+ }
+}
