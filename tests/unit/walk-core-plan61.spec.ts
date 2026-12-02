@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as crypto from 'crypto';
 
 // Plan 61 step 4: faster walk search (binary heap, ties by node id, early stop), approach points, same-point message.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -172,14 +173,18 @@ test('real file: all 1,122 ordered pairs of the 34 places keep their length (wit
   expect(groups.map((x: { id: string }) => x.id)).toEqual(before.ids);
   expect(before.pairs.length).toBe(1122);
   let changedLists = 0;
-  for (const [fi, ti, metres, , list] of before.pairs as [number, number, number, string, string][]) {
+  let changedLines = 0;
+  for (const [fi, ti, metres, lineHash, list] of before.pairs as [number, number, number, string, string][]) {
     const r = W.planWalk(g, groups, before.ids[fi], before.ids[ti]);
     expect(r.ok, `${fi}->${ti}`).toBe(true);
     expect(Math.abs(r.metres - metres), `${fi}->${ti}`).toBeLessThanOrEqual(1);
     expect(checkContinuous(json, r.line), `${fi}->${ti}`).toBeNull();
     const nowList = r.list.map((p: { id: string }) => before.ids.indexOf(p.id)).join(' ');
     if (nowList !== list) changedLists += 1;
+    if (crypto.createHash('sha256').update(JSON.stringify(r.line)).digest('hex').slice(0, 16) !== lineHash) changedLines += 1;
   }
-  // Changed place lists (ties) are reported for Stephen by tools/walk-graph/compare-pairs.js, not failed here.
-  expect(changedLists).toBeLessThan(1122);
+  // Diff review Dec 2: the heap drew every real walk exactly as before. A future change must be looked at
+  // (tools/walk-graph/compare-pairs.js lists old and new place lists for Stephen) before this count is changed.
+  expect(changedLines).toBe(0);
+  expect(changedLists).toBe(0);
 });

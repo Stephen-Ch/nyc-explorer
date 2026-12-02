@@ -247,3 +247,41 @@ test('CLI offline run from a cache file writes the output CSV and the cache unch
   assert.equal(out[0].lat, '40.739502');
   assert.equal(fs.readFileSync(w('cache.json'), 'utf8'), before);
 });
+
+// ---- review fixes (diff review Dec 2) ----
+test('risky: the 1877 address names a different street than the place_id', () => {
+  const del = L.parsePlaceId('delmonicos-56-beaver-street');
+  assert.ok(L.riskyReasons(del, '56 Wall Street', RISKY).includes('street-differs'));
+  assert.ok(L.riskyReasons(del, '2 South William Street', RISKY).includes('street-differs'));
+  const nor = L.parsePlaceId('andrew-norwood-house-241-west-14th-street');
+  assert.deepEqual(L.riskyReasons(nor, '241 W. 14th St.', RISKY), []);
+});
+
+test('risky: cross streets written with &, and, head of', () => {
+  const sp = L.parsePlaceId('st-pauls-chapel-209-broadway');
+  assert.ok(L.riskyReasons(sp, '209 Broadway & Fulton', RISKY).includes('cross-street'));
+  const mt = L.parsePlaceId('mariners-temple-3-henry-street');
+  assert.ok(L.riskyReasons(mt, '3 Henry St. and Oliver', RISKY).includes('cross-street'));
+  const tr = L.parsePlaceId('trinity-church-74-broadway');
+  assert.ok(L.riskyReasons(tr, '74 Broadway, head of Wall', RISKY).includes('cross-street'));
+});
+
+test('spelling table: Avenue of the Americas is Sixth Avenue', () => {
+  assert.equal(L.normStreet('AVENUE OF THE AMERICAS'), L.normStreet('sixth avenue'));
+  assert.equal(L.normStreet('AVENUE OF THE AMERICAS'), L.normStreet('6th ave'));
+});
+
+test('a pier number is not a house number', () => {
+  const r = L.parsePlaceId('pier-17-south-street');
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'pier');
+});
+
+test('each new answer is handed to onAnswer at once, so a later lookup error loses nothing', async () => {
+  const rows = [row('andrew-norwood-house-241-west-14th-street', '241 West 14th Street'), row('new-york-hotel-721-broadway', '721 Broadway')];
+  const saved = [];
+  const fetcher = async (q) => { if (q.startsWith('721')) throw new Error('HTTP 503'); return GEO[q]; };
+  await assert.rejects(L.lookupAll(rows, { cache: {}, fetcher, outline: OUTLINE, riskyStreets: RISKY,
+    onAnswer: (q, a) => saved.push([q, a]) }), /HTTP 503/);
+  assert.deepEqual(saved.map(([q]) => q), ['241 west 14th street, Manhattan']);
+});

@@ -174,11 +174,3 @@ test('writeWalkFiles writes the plain file and a .gz that unzips to it, the same
   expect(fs.readFileSync(`${out}.gz`).equals(gz1)).toBe(true);
 });
 
-test('committed content/walk-graph.v1.json.gz unzips to the committed plain file byte for byte (no stale .gz)', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const zlib = require('zlib');
-  const root = path.join(__dirname, '..', '..');
-  const plain = fs.readFileSync(path.join(root, 'content', 'walk-graph.v1.json'));
-  const gz = fs.readFileSync(path.join(root, 'content', 'walk-graph.v1.json.gz'));
-  expect(zlib.gunzipSync(gz).equals(plain)).toBe(true);
-});

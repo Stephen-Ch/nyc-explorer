@@ -27,10 +27,21 @@ function get(acceptEncoding?: string): Promise<{ status: number; headers: http.I
   });
 }
 
+// A run killed between the two renames below leaves the .gz hidden; put it back first.
+test.beforeAll(() => {
+  const hidden = `${GZ}.hidden-by-test`;
+  if (fs.existsSync(hidden) && !fs.existsSync(GZ)) fs.renameSync(hidden, GZ);
+});
+
+// Kept in this serial file (not the parallel unit file) so the .gz-missing test below cannot race it.
+test('committed content/walk-graph.v1.json.gz unzips to the committed plain file byte for byte (no stale .gz)', () => {
+  expect(zlib.gunzipSync(fs.readFileSync(GZ)).equals(fs.readFileSync(PLAIN))).toBe(true);
+});
+
 const varyHasAcceptEncoding = (h: http.IncomingHttpHeaders) => String(h.vary || '').toLowerCase().includes('accept-encoding');
 
 test('gzip accepted: gzip body that unzips to the plain file byte for byte, Vary: Accept-Encoding', async () => {
-  for (const ae of ['gzip', 'gzip, deflate, br', 'deflate, GZIP;q=0.5']) {
+  for (const ae of ['gzip', 'gzip, deflate, br', 'deflate, GZIP;q=0.5', '*']) {
     const r = await get(ae);
     expect(r.status, ae).toBe(200);
     expect(r.headers['content-encoding'], ae).toBe('gzip');
@@ -41,7 +52,7 @@ test('gzip accepted: gzip body that unzips to the plain file byte for byte, Vary
 });
 
 test('gzip;q=0, identity, or no Accept-Encoding: the plain file, Vary: Accept-Encoding', async () => {
-  for (const ae of ['gzip;q=0', 'identity', 'br', undefined]) {
+  for (const ae of ['gzip;q=0', 'gzip; q = 0', 'identity', 'br', undefined]) {
     const r = await get(ae);
     expect(r.status, String(ae)).toBe(200);
     expect(r.headers['content-encoding'], String(ae)).toBeUndefined();
