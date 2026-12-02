@@ -209,32 +209,6 @@ test('outline wins over the box when both are given; box alone still clips as be
   expect(lib.buildGraph(osm, { box: tiny, outline: OUTLINE }).edges.length).toBe(1);
 });
 
-test('outline build: bridge ways are dropped (yes, movable, viaduct) and reported by name; bridge=no is kept', () => {
-  const osm = fixture([
-    node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733), node(5, 40.734),
-    way(10, [1, 2], { highway: 'primary', bridge: 'yes', name: 'Broadway Bridge' }),
-    way(11, [2, 3], { highway: 'primary', bridge: 'movable', name: 'Broadway Bridge' }),
-    way(12, [3, 4], { highway: 'residential', bridge: 'viaduct' }),
-    way(13, [4, 5], { highway: 'residential', bridge: 'no' }),
-  ]);
-  const g = lib.buildGraph(osm, { outline: OUTLINE });
-  expect(g.edges.map((e: { a: number; b: number }) => [e.a, e.b])).toEqual([[4, 5]]);
-  // Launch-box build (plan 41) keeps bridges, so its output is unchanged.
-  expect(lib.buildGraph(osm, { box: BOX }).edges.length).toBe(4);
-  expect(lib.buildGraph(osm, { box: BOX }).bridges).toEqual([]);
-  expect(g.bridges).toEqual([
-    { name: 'Broadway Bridge', ways: 2, wayIds: [10, 11] },
-    { name: '(no name)', ways: 1, wayIds: [12] },
-  ]);
-});
-
-test('a bridge way outside the outline is not reported (only bridges that would have been kept)', () => {
-  const osm = fixture([node(1, 41.6), node(2, 41.7), node(3, 40.730), node(4, 40.731),
-    way(10, [1, 2], { highway: 'primary', bridge: 'yes', name: 'Far Bridge' }),
-    way(11, [3, 4], { highway: 'residential' })]);
-  expect(lib.buildGraph(osm, { outline: OUTLINE }).bridges).toEqual([]);
-});
-
 test('dropped pieces name a street and a point so they can be looked at', () => {
   const osm = fixture([
     node(7, 40.735, -73.98), node(8, 40.736, -73.98),
@@ -330,19 +304,6 @@ test('Overpass query: the 7 street kinds, bridge tags kept, Manhattan box, a Use
   expect(pull.attributionDate(new Date(Date.UTC(2026, 10, 16, 15, 11, 26)))).toBe('Mon Nov 16 15:11:26 UTC 2026');
 });
 
-test('outline build: an island joined only by a bridge (Marble Hill) is dropped as its own piece', () => {
-  const osm = fixture([
-    node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733),
-    node(5, 40.734), node(6, 40.735), node(7, 40.736),
-    way(10, [1, 2, 3, 4], { highway: 'residential', name: 'Broadway' }),
-    way(11, [4, 5], { highway: 'primary', bridge: 'movable', name: 'Broadway Bridge' }),
-    way(12, [5, 6, 7], { highway: 'residential', name: 'Terrace View Avenue' }),
-  ]);
-  const g = lib.buildGraph(osm, { outline: OUTLINE });
-  expect(g.nodes.map((n: { id: number }) => n.id)).toEqual([1, 2, 3, 4]);
-  expect(g.dropped.where).toEqual([{ sampleNodeId: 5, lat: 40.734, lng: LNG, street: 'Terrace View Avenue' }]);
-});
-
 test('checkPlaces stops on a place listed twice; allow-list header with spaces and a BOM still reads', () => {
   const g = street();
   const p = { id: 'p', name: 'p', lat: 40.731, lng: east(10) };
@@ -378,4 +339,133 @@ test('build.js: --outline and --allow are used; an unused allow-list entry stops
   const off = spawnSync(process.execPath, [build, osmF, dateF, storiesF, out, '--outline', outlineF], { encoding: 'utf8' });
   expect(off.status).toBe(1);
   expect(off.stderr).toMatch(/far \(220 m\)/);
+});
+
+// Plan 61 amendment 2: walk up to a bridge, not over it.
+// Fixture "island": a north-south street 1-2-3; nodes 41.5 are outside the outline (another borough).
+test('am2: a viaduct joining two streets is kept and listed as kept', () => {
+  const osm = fixture([
+    node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733), node(5, 40.731, -73.989),
+    way(10, [1, 2], { highway: 'residential', name: 'A' }),
+    way(11, [2, 3], { highway: 'primary', bridge: 'viaduct', name: 'Riverside Drive' }),
+    way(12, [3, 4], { highway: 'residential', name: 'A' }),
+    way(13, [1, 5, 4], { highway: 'residential', name: 'B' }),
+  ]);
+  const g = lib.buildGraph(osm, { outline: OUTLINE });
+  expect(g.edges.length).toBe(5);
+  expect(g.bridges.kept).toEqual([{ name: 'Riverside Drive', ways: 1, wayIds: [11] }]);
+  expect(g.bridges.pruned).toEqual([]);
+});
+
+const riverOsm = () => fixture([
+  node(1, 40.730), node(2, 40.731), node(3, 40.732),
+  node(4, 40.733), node(5, 40.734), node(6, 41.5),
+  way(10, [1, 2, 3], { highway: 'residential', name: 'Second Avenue' }),
+  way(11, [3, 4], { highway: 'primary', bridge: 'yes', name: 'Queensboro Bridge' }),
+  way(12, [4, 5, 6], { highway: 'primary', bridge: 'yes', name: 'Queensboro Bridge' }),
+]);
+
+test('am2: a river bridge is cut back to the last street junction on land; the street stays', () => {
+  const g = lib.buildGraph(riverOsm(), { outline: OUTLINE });
+  expect(g.edges.map((e: { a: number; b: number }) => [e.a, e.b])).toEqual([[1, 2], [2, 3]]);
+  expect(g.bridges.pruned).toEqual([{ name: 'Queensboro Bridge', ways: 2, wayIds: [11, 12] }]);
+  expect(g.bridges.kept).toEqual([]);
+  expect(g.bridges.riverKept).toEqual([]);
+  expect(g.bridges.riverMissing).toEqual(lib.RIVER_BRIDGES.filter((n: string) => n !== 'Queensboro Bridge'));
+});
+
+test('am2: prune result does not depend on input order', () => {
+  const a = riverOsm();
+  const b = { elements: [...a.elements].reverse() };
+  const ga = lib.buildGraph(a, { outline: OUTLINE });
+  const gb = lib.buildGraph(b, { outline: OUTLINE });
+  expect(gb.edges).toEqual(ga.edges);
+  expect(gb.bridges).toEqual(ga.bridges);
+});
+
+test('am2: an ordinary dead-end street is never pruned', () => {
+  const osm = fixture([node(1, 40.730), node(2, 40.731), node(3, 40.732),
+    way(10, [1, 2, 3], { highway: 'residential', name: 'Milligan Place' })]);
+  expect(lib.buildGraph(osm, { outline: OUTLINE }).edges.length).toBe(2);
+});
+
+test('am2: a deck with foot=no is dropped and its stubs pruned; a foot=no street joined at both ends is kept', () => {
+  const osm = fixture([
+    node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733), node(5, 40.734),
+    node(7, 40.731, -73.989), node(8, 40.733, -73.989),
+    way(10, [1, 2], { highway: 'residential', name: 'Park Avenue' }),
+    way(11, [2, 3], { highway: 'primary', foot: 'no', name: 'Park Avenue' }),
+    way(12, [3, 4], { highway: 'primary', bridge: 'yes', foot: 'no', name: 'Park Avenue' }),
+    way(13, [4, 5], { highway: 'residential', name: 'Park Avenue' }),
+    way(14, [1, 7, 8, 5], { highway: 'residential', name: 'Lexington Avenue' }),
+    way(15, [7, 8], { highway: 'primary', foot: 'no', name: 'Park Row' }),
+  ]);
+  const g = lib.buildGraph(osm, { outline: OUTLINE });
+  const keys = g.edges.map((e: { a: number; b: number }) => `${e.a}-${e.b}`);
+  expect(keys).not.toContain('3-4');
+  expect(keys).not.toContain('2-3');
+  expect(keys).toContain('7-8');
+  expect(g.bridges.noFoot).toEqual([{ name: 'Park Avenue', ways: 1, wayIds: [12] }]);
+  expect(g.bridges.pruned).toEqual([{ name: 'Park Avenue', ways: 1, wayIds: [11] }]);
+});
+
+test('am2: the Broadway Bridge link is dropped, so an area joined only by it (Marble Hill) drops out', () => {
+  const [lat, lng] = [lib.MAINLAND_LINK.lat, lib.MAINLAND_LINK.lng];
+  const osm = fixture([
+    node(1, lat - 0.004, lng), node(2, lat - 0.003, lng), node(3, lat - 0.002, lng), node(4, lat - 0.0005, lng),
+    node(5, lat + 0.0005, lng), node(6, lat + 0.001, lng), node(7, lat + 0.002, lng),
+    way(10, [1, 2, 3, 4], { highway: 'primary', name: 'Broadway' }),
+    way(11, [4, 5], { highway: 'primary', bridge: 'movable', name: 'Broadway' }),
+    way(12, [5, 6, 7], { highway: 'residential', name: 'West 225th Street' }),
+  ]);
+  const g = lib.buildGraph(osm, { outline: OUTLINE });
+  expect(g.nodes.map((n: { id: number }) => n.id)).toEqual([1, 2, 3, 4]);
+  expect(g.dropped.where).toEqual([{ sampleNodeId: 5, lat: lat + 0.0005, lng, street: 'West 225th Street' }]);
+  expect(g.bridges.mainland).toEqual([{ name: 'Broadway', ways: 1, wayIds: [11] }]);
+});
+
+test('am2: kept edges of a river-list bridge are printed with coordinates', () => {
+  const osm = fixture([
+    node(1, 40.730), node(2, 40.731), node(3, 40.732), node(4, 40.733), node(5, 40.731, -73.989),
+    way(10, [1, 2], { highway: 'residential' }),
+    way(11, [2, 3], { highway: 'primary', bridge: 'yes', name: 'Madison Avenue Bridge' }),
+    way(12, [3, 4, 5, 1], { highway: 'residential' }),
+  ]);
+  const g = lib.buildGraph(osm, { outline: OUTLINE });
+  expect(g.bridges.riverKept).toEqual([{ name: 'Madison Avenue Bridge', wayId: 11, from: [40.731, LNG], to: [40.732, LNG] }]);
+});
+
+test('am2: launch-box build unchanged: bridges, foot=no decks and Broadway Bridge kept, nothing pruned', () => {
+  const g = lib.buildGraph(riverOsm(), { box: { minLat: 40.0, maxLat: 41.0, minLng: -74.5, maxLng: -73.5 } });
+  expect(g.edges.length).toBe(4);
+  expect(g.bridges).toEqual({ kept: [], pruned: [], noFoot: [], mainland: [], riverKept: [], riverMissing: [] });
+});
+
+// Deck guard: a place whose nearest street is a bridge deck.
+const deckOsm = () => fixture([
+  node(1, 40.728), node(2, 40.730), node(3, 40.732), node(4, 40.734), node(5, 40.730, -73.9875), node(6, 40.732, -73.9875),
+  way(10, [1, 2], { highway: 'residential' }),
+  way(11, [2, 3], { highway: 'primary', bridge: 'viaduct', name: 'Riverside Drive' }),
+  way(12, [3, 4], { highway: 'residential' }),
+  way(13, [2, 5, 6, 3], { highway: 'residential', name: 'Twelfth Avenue' }),
+]);
+
+test('am2: deck guard stops a place whose nearest street is a deck; an allow-list approach point passes it', () => {
+  const g = lib.buildGraph(deckOsm(), { outline: OUTLINE });
+  const under = { id: 'cotton-club', name: 'Cotton Club', lat: 40.731, lng: east(20) };
+  expect(() => lib.checkPlaces(g, [under], lib.MAX_PLACE_M, [])).toThrow(/cotton-club: nearest street is a bridge deck \(Riverside Drive\)/);
+  const allow = lib.parseAllowList(`${ALLOW_HEAD}\ncotton-club,under the viaduct,40.731,-73.9875,street corner,300\n`);
+  const res = lib.checkPlaces(g, [under], lib.MAX_PLACE_M, allow);
+  expect(res.onDeck).toEqual([]);
+  const report = lib.checkPlaces(g, [under], lib.MAX_PLACE_M, [], { deckStop: false });
+  expect(report.onDeck).toEqual([{ id: 'cotton-club', what: 'place', street: 'Riverside Drive' }]);
+});
+
+test('am2: deck guard reports an approach point that is itself nearest a deck', () => {
+  const g = lib.buildGraph(deckOsm(), { outline: OUTLINE });
+  const p = { id: 'p', name: 'p', lat: 40.731, lng: -73.9875 };
+  const allow = lib.parseAllowList(`${ALLOW_HEAD}\np,fence,40.731,${east(5)},gate,300\n`);
+  expect(() => lib.checkPlaces(g, [p], lib.MAX_PLACE_M, allow)).toThrow(/p: approach point nearest a bridge deck/);
+  const report = lib.checkPlaces(g, [p], lib.MAX_PLACE_M, allow, { deckStop: false });
+  expect(report.onDeck).toEqual([{ id: 'p', what: 'approach', street: 'Riverside Drive' }]);
 });
