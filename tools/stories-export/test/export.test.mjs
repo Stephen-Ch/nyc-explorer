@@ -179,12 +179,19 @@ test('approx: medium and low are approx, high is not (D4)', () => {
   assert.equal(out.groups.find(g => g.id === 'store').approx, true);
 });
 
+// Plan 62: export.mjs needs --index (INDEX pull); header only is enough for this test.
+const indexFile = w => {
+  const f = path.join(w.dir, 'index.csv');
+  fs.writeFileSync(f, 'candidate_id,place_id,name,address_in_year,cd,year,disposition,importance_suggested,unit_id,zone,interests,hold_reason\n');
+  return f;
+};
+
 test('CLI writes the JSON file and prints the dropped list', () => {
   const w = world({ stories: [story('ST001'), story('ST002', { notes: 'hook_ok no' }), story('ST003')] });
   const outFile = path.join(w.dir, 'stories.v1.json');
   const log = execFileSync(process.execPath, [path.join(HERE, '..', 'export.mjs'),
     '--story-list', w.storyList, '--stories', w.storiesCsv, '--story-text', w.storyTextCsv,
-    '--points', w.pointsCsv, '--latlon', w.latlonCsv, '--era-names', names(w, []), '--out', outFile], { encoding: 'utf8' });
+    '--points', w.pointsCsv, '--latlon', w.latlonCsv, '--era-names', names(w, []), '--index', indexFile(w), '--out', outFile], { encoding: 'utf8' });
   const data = JSON.parse(fs.readFileSync(outFile, 'utf8'));
   assert.equal(data.version, 1);
   assert.equal(data.groups.flatMap(g => g.stories).length, 2);
