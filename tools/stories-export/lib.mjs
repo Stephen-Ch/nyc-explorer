@@ -43,6 +43,8 @@ function readInterests(file, era) {
       out.get(pid).add(slug);
     }
   }
+  // A year written another way (1877.0) or the wrong file would give every place an empty list: stop instead.
+  if (!out.size) throw new Error(`INDEX: no kept rows for ${era} (check the year column and the file)`);
   return new Map([...out].map(([k, v]) => [k, [...v].sort()]));
 }
 

@@ -24,6 +24,9 @@
   let interestList = null;
   const picked = new Set();
   let walkFull = null;
+  // List rows of the drawn walk by place id, made once per walk, so a re-filter keeps the same buttons
+  // (a card opened from a list button returns focus to that button when it closes).
+  let walkRows = null;
 
   const byId = (id) => document.getElementById(id);
   const clearChildren = (element) => {
@@ -43,6 +46,7 @@
 
   const clearWalkVisuals = () => {
     walkFull = null;
+    walkRows = null;
     showAllPins();
     if (walkLine) {
       map.removeLayer(walkLine);
@@ -318,11 +322,15 @@
     }
   };
 
-  const renderList = (items) => {
+  const renderList = (items, rows) => {
     if (!list) {
       return;
     }
     items.forEach((item) => {
+      if (rows && rows.has(item.id)) {
+        list.appendChild(rows.get(item.id));
+        return;
+      }
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
@@ -337,6 +345,9 @@
       });
       li.appendChild(button);
       list.appendChild(li);
+      if (rows) {
+        rows.set(item.id, li);
+      }
     });
   };
 
@@ -348,7 +359,10 @@
     if (list) {
       clearChildren(list);
     }
-    renderList(shown);
+    if (!walkRows) {
+      walkRows = new Map();
+    }
+    renderList(shown, walkRows);
     if (typeof window.__nycShowOnlyStoryPins === 'function') {
       window.__nycShowOnlyStoryPins(shown.map((item) => item.id));
     }
