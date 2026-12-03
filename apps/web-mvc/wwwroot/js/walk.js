@@ -19,6 +19,11 @@
   let graph = null;
   let graphPromise = null;
   let goRunToken = 0;
+  // Plan 62: interest buttons. picked = slugs pressed; walkFull = the drawn walk's full list (null when none drawn).
+  let interestBox = null;
+  let interestList = null;
+  const picked = new Set();
+  let walkFull = null;
 
   const byId = (id) => document.getElementById(id);
   const clearChildren = (element) => {
@@ -37,6 +42,7 @@
   };
 
   const clearWalkVisuals = () => {
+    walkFull = null;
     showAllPins();
     if (walkLine) {
       map.removeLayer(walkLine);
@@ -71,6 +77,24 @@
     title.id = 'walk-title';
     title.textContent = 'Walk in 1877';
     panel.appendChild(title);
+
+    // Plan 62: interests sit above From/To. Filled from the story file (fillInterests); hidden while it has none.
+    interestBox = document.createElement('div');
+    interestBox.setAttribute('role', 'group');
+    interestBox.setAttribute('aria-labelledby', 'walk-interests-title');
+    interestBox.hidden = true;
+    const interestTitle = document.createElement('p');
+    interestTitle.id = 'walk-interests-title';
+    interestTitle.textContent = 'Interests (pick any)';
+    interestTitle.style.margin = '0.25rem 0';
+    interestBox.appendChild(interestTitle);
+    interestList = document.createElement('div');
+    interestList.style.display = 'flex';
+    interestList.style.flexWrap = 'wrap';
+    interestList.style.gap = '0.25rem';
+    interestList.style.marginBottom = '0.5rem';
+    interestBox.appendChild(interestList);
+    panel.appendChild(interestBox);
 
     const fromLabel = document.createElement('label');
     fromLabel.setAttribute('for', 'walk-from');
@@ -138,6 +162,9 @@
       panel.parentNode.removeChild(panel);
     }
     panel = null;
+    interestBox = null;
+    interestList = null;
+    picked.clear();
     fromSelect = null;
     toSelect = null;
     goButton = null;
@@ -198,6 +225,45 @@
       toOption.textContent = group.name;
       toSelect.appendChild(toOption);
     });
+  };
+
+  const labelFor = (slug) => (WalkCore.INTEREST_LABELS && WalkCore.INTEREST_LABELS[slug]) || slug;
+
+  const fillInterests = (groups) => {
+    if (!interestList || !Array.isArray(groups) || interestList.childNodes.length) {
+      return;
+    }
+    const counts = new Map();
+    groups.forEach((group) => {
+      const tags = group && Array.isArray(group.interests) ? group.interests : [];
+      new Set(tags).forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
+    });
+    const tags = [...counts.keys()].sort((a, b) => labelFor(a).localeCompare(labelFor(b)));
+    tags.forEach((tag) => {
+      const n = counts.get(tag);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('data-testid', 'walk-interest');
+      button.setAttribute('data-tag', tag);
+      button.setAttribute('aria-pressed', 'false');
+      button.textContent = `${labelFor(tag)} (${n} ${n === 1 ? 'place' : 'places'})`;
+      button.addEventListener('click', () => {
+        if (picked.has(tag)) {
+          picked.delete(tag);
+        } else {
+          picked.add(tag);
+        }
+        button.setAttribute('aria-pressed', picked.has(tag) ? 'true' : 'false');
+        // With a walk drawn, re-filter the drawn list only: no new walk, the card stays open, focus stays here.
+        if (walkFull) {
+          showWalkList(walkFull);
+        }
+      });
+      interestList.appendChild(button);
+    });
+    if (interestBox) {
+      interestBox.hidden = tags.length === 0;
+    }
   };
 
   const getStoryGroups = () => {
@@ -272,6 +338,26 @@
       li.appendChild(button);
       list.appendChild(li);
     });
+  };
+
+  // Plan 62: show the drawn walk's list through the interest filter; pins follow the shown list.
+  const showWalkList = (full) => {
+    const groups = getStoryGroups();
+    const byId = new Map((Array.isArray(groups) ? groups : []).map((group) => [group.id, group]));
+    const shown = WalkCore.filterWalkList(full, byId, picked);
+    if (list) {
+      clearChildren(list);
+    }
+    renderList(shown);
+    if (typeof window.__nycShowOnlyStoryPins === 'function') {
+      window.__nycShowOnlyStoryPins(shown.map((item) => item.id));
+    }
+    if (picked.size && shown.length <= 2) {
+      const labels = [...picked].map(labelFor).sort((a, b) => a.localeCompare(b));
+      setMessage(`No ${labels.join(' or ')} stories between these two places. Try another interest.`);
+    } else {
+      setMessage(`${shown.length} places on this walk`);
+    }
   };
 
   const runWalk = async () => {
@@ -369,14 +455,11 @@
       window.__nycCloseStoryCard();
     }
     drawWalk(plan.line);
-    renderList(plan.list);
-    if (typeof window.__nycShowOnlyStoryPins === 'function') {
-      window.__nycShowOnlyStoryPins(plan.list.map((item) => item.id));
-    }
+    walkFull = plan.list;
+    showWalkList(walkFull);
     if (showAllButton) {
       showAllButton.hidden = false;
     }
-    setMessage(`${plan.list.length} places on this walk`);
     if (goButton) {
       goButton.focus();
     }
@@ -385,6 +468,7 @@
   const onStoriesLoaded = () => {
     if (window.__nycGetEra && window.__nycGetEra() === '1877') {
       fillSelects(getStoryGroups());
+      fillInterests(getStoryGroups());
     }
   };
 
@@ -394,6 +478,7 @@
     }
     hideTodayControls();
     fillSelects(getStoryGroups());
+    fillInterests(getStoryGroups());
     // Failure is already shown in the message; catch so the browser sees no unhandled rejection.
     ensureGraph().catch(() => {});
   };
