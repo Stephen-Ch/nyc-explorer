@@ -89,6 +89,11 @@ test('a slug outside the 22 on an era row stops the export; on another year it i
   assert.deepEqual(tagsOf(out, 'academy'), ['religion']);
 });
 
+test('INDEX with no kept rows for the era stops the export (year written another way, wrong file)', () => {
+  assert.throws(() => exportStories(world([ix('academy', '1877.0', 'religion'), ix('store', '1852', 'food-drink')])), /INDEX.*no.*1877/);
+  assert.throws(() => exportStories(world([ix('academy', '1877', 'religion', 'dropped')])), /INDEX.*no.*1877/);
+});
+
 test('INDEX without the interests column stops the export', () => {
   const w = world([ix('academy', '1877', 'religion')]);
   fs.writeFileSync(w.indexCsv, csv(INDEX_H.filter(h => h !== 'interests'), [ix('academy', '1877', 'religion')]));

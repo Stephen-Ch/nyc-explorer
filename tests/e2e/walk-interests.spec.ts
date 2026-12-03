@@ -162,6 +162,22 @@ test.describe('PLAN-62 P6 — keyboard and an open card', () => {
   });
 });
 
+test.describe('PLAN-62 review fix — focus back to the list after a re-filter', () => {
+  test('open a kept place from the list, press a button, close the card: that list item has focus', async ({ page }) => {
+    await open1877(page);
+    await walk(page, 'fx-astor', 'fx-bowery');
+    const grange = page.locator('[data-testid="walk-item"][data-point-id="fx-grange"]');
+    await grange.click();
+    await expect(page.getByTestId('story-card-title')).toHaveText('Grange Inn');
+    await chip(page, 'food-drink').focus();
+    await page.keyboard.press('Enter');
+    await expect(items(page)).toHaveText(['Astor Hall, 1 story', 'Grange Inn, 1 story', 'Fable House, 1 story', 'Bowery Bank, 1 story']);
+    await page.getByTestId('story-card-close').click();
+    await expect(page.getByTestId('story-card')).toHaveCount(0);
+    await expect(grange).toBeFocused();
+  });
+});
+
 // ---------------------------------------------------------------- real files
 type Group = { id: string; name: string; lat: number; lng: number; interests?: string[]; stories: unknown[] };
 // eslint-disable-next-line @typescript-eslint/no-var-requires

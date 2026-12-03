@@ -179,10 +179,10 @@ test('approx: medium and low are approx, high is not (D4)', () => {
   assert.equal(out.groups.find(g => g.id === 'store').approx, true);
 });
 
-// Plan 62: export.mjs needs --index (INDEX pull); header only is enough for this test.
+// Plan 62: export.mjs needs --index (INDEX pull); one kept 1877 row is enough for this test.
 const indexFile = w => {
   const f = path.join(w.dir, 'index.csv');
-  fs.writeFileSync(f, 'candidate_id,place_id,name,address_in_year,cd,year,disposition,importance_suggested,unit_id,zone,interests,hold_reason\n');
+  fs.writeFileSync(f, 'candidate_id,place_id,name,address_in_year,cd,year,disposition,importance_suggested,unit_id,zone,interests,hold_reason\nc1,academy,Academy,,,1877,keep,,,,,\n');
   return f;
 };
 
