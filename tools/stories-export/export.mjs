@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Plan 41 step 3 CLI (plan 60: also the all-era file and the hash manifest). Usage:
-// node export.mjs --story-list <txt> --stories <csv> --story-text <csv> --points <csv> --latlon <csv> --era-names <csv> --out <json>
+// node export.mjs --story-list <txt> --stories <csv> --story-text <csv> --points <csv> --latlon <csv> --era-names <csv> --index <csv> --out <json>
+//   plan 62: --index (INDEX pull) is required; each place gets its era's interests.
 //   [--areas <csv> --area-hooks <csv> --all-out <json>]      plan 60: the all-era file stories-all.v1.json (not served)
 // Always writes <out>.manifest.json: the SHA-256 of every input read and of each output file.
 import fs from 'node:fs';
@@ -9,13 +10,13 @@ import { exportStories, exportAll, inputHashes, sha256File } from './lib.mjs';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-for (const k of ['story-list', 'stories', 'story-text', 'points', 'latlon', 'era-names', 'out'])
+for (const k of ['story-list', 'stories', 'story-text', 'points', 'latlon', 'era-names', 'index', 'out'])
   if (!args[k]) { console.error(`missing --${k}`); process.exit(2); }
 const allParts = ['areas', 'area-hooks', 'all-out'].filter(k => args[k]);
 if (allParts.length && allParts.length !== 3) { console.error('the all-era file needs --areas, --area-hooks and --all-out together'); process.exit(2); }
 
 const r = exportStories({ storyList: args['story-list'], storiesCsv: args.stories, storyTextCsv: args['story-text'],
-  pointsCsv: args.points, latlonCsv: args.latlon, eraNamesCsv: args['era-names'] });
+  pointsCsv: args.points, latlonCsv: args.latlon, eraNamesCsv: args['era-names'], indexCsv: args.index });
 
 const data = { version: r.version, era: r.era,
   attribution: 'Map positions use OpenStreetMap data, (c) OpenStreetMap contributors (ODbL).', groups: r.groups };
@@ -42,7 +43,7 @@ if (allParts.length) {
 const manifest = {
   kind: 'stories-export', made_utc: new Date().toISOString(),
   inputs: inputHashes({ 'story-list': args['story-list'], stories: args.stories, 'story-text': args['story-text'], points: args.points,
-    latlon: args.latlon, 'era-names': args['era-names'], areas: args.areas, 'area-hooks': args['area-hooks'] }),
+    latlon: args.latlon, 'era-names': args['era-names'], index: args.index, areas: args.areas, 'area-hooks': args['area-hooks'] }),
   outputs: Object.fromEntries(Object.entries(outputs).map(([k, f]) => [k, sha256File(f)])),
 };
 fs.writeFileSync(args.out + '.manifest.json', JSON.stringify(manifest, null, 2) + '\n');
