@@ -35,6 +35,7 @@ function readInterests(file, era) {
   for (const r of readCsv(file, 'index')) {
     if (r.year.trim() !== String(era) || r.disposition.trim().toLowerCase() === 'dropped') continue;
     const pid = r.place_id.trim();
+    if (!pid) throw new Error(`INDEX ${r.candidate_id}: blank place_id on a kept ${era} row`);
     if (!out.has(pid)) out.set(pid, new Set());
     for (const raw of r.interests.split(';')) {
       const slug = raw.trim();

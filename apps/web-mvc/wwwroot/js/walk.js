@@ -354,8 +354,8 @@
   // Plan 62: show the drawn walk's list through the interest filter; pins follow the shown list.
   const showWalkList = (full) => {
     const groups = getStoryGroups();
-    const byId = new Map((Array.isArray(groups) ? groups : []).map((group) => [group.id, group]));
-    const shown = WalkCore.filterWalkList(full, byId, picked);
+    const groupsById = new Map((Array.isArray(groups) ? groups : []).map((group) => [group.id, group]));
+    const shown = WalkCore.filterWalkList(full, groupsById, picked);
     if (list) {
       clearChildren(list);
     }
