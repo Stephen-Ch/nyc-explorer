@@ -94,6 +94,10 @@ test('INDEX with no kept rows for the era stops the export (year written another
   assert.throws(() => exportStories(world([ix('academy', '1877', 'religion', 'dropped')])), /INDEX.*no.*1877/);
 });
 
+test('a kept era row with a blank place_id stops the export (PR #29 Copilot note)', () => {
+  assert.throws(() => exportStories(world([ix('academy', '1877', 'religion'), ix('  ', '1877', 'food-drink')])), /INDEX.*blank place_id/);
+});
+
 test('INDEX without the interests column stops the export', () => {
   const w = world([ix('academy', '1877', 'religion')]);
   fs.writeFileSync(w.indexCsv, csv(INDEX_H.filter(h => h !== 'interests'), [ix('academy', '1877', 'religion')]));
