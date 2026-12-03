@@ -9,6 +9,10 @@
       "lat": 40.73122,
       "lng": -73.991121,
       "approx": true,
+      "interests": [
+        "architecture",
+        "commerce-industry"
+      ],
       "stories": [
         {
           "id": "ST243",
@@ -25,6 +29,7 @@
       "lat": 40.735045,
       "lng": -73.990803,
       "approx": false,
+      "interests": [],
       "stories": [
         {
           "id": "ST064",
@@ -41,6 +46,10 @@
       "lat": 40.734026,
       "lng": -73.988525,
       "approx": false,
+      "interests": [
+        "music-nightlife",
+        "theater-entertainment"
+      ],
       "stories": [
         {
           "id": "ST003",
@@ -71,6 +80,10 @@
       "lat": 40.738128,
       "lng": -73.987617,
       "approx": false,
+      "interests": [
+        "architecture",
+        "religion"
+      ],
       "stories": [
         {
           "id": "ST172",
@@ -101,6 +114,7 @@
       "lat": 40.738348,
       "lng": -73.989951,
       "approx": false,
+      "interests": [],
       "stories": [
         {
           "id": "ST194",
@@ -117,6 +131,10 @@
       "lat": 40.740216,
       "lng": -73.994961,
       "approx": true,
+      "interests": [
+        "commerce-industry",
+        "womens-history"
+      ],
       "stories": [
         {
           "id": "ST441",
@@ -133,6 +151,7 @@
       "lat": 40.742704,
       "lng": -73.992702,
       "approx": false,
+      "interests": [],
       "stories": [
         {
           "id": "ST164",
@@ -177,6 +196,10 @@
       "lat": 40.737096,
       "lng": -73.990676,
       "approx": true,
+      "interests": [
+        "arts-bohemia",
+        "commerce-industry"
+      ],
       "stories": [
         {
           "id": "ST068",
@@ -193,6 +216,7 @@
       "lat": 40.738947,
       "lng": -73.98702,
       "approx": false,
+      "interests": [],
       "stories": [
         {
           "id": "ST408",
@@ -209,6 +233,11 @@
       "lat": 40.738686,
       "lng": -73.991883,
       "approx": false,
+      "interests": [
+        "architecture",
+        "music-nightlife",
+        "theater-entertainment"
+      ],
       "stories": [
         {
           "id": "ST399",
@@ -239,6 +268,10 @@
       "lat": 40.733623,
       "lng": -73.995586,
       "approx": false,
+      "interests": [
+        "architecture",
+        "religion"
+      ],
       "stories": [
         {
           "id": "ST423",
@@ -255,6 +288,10 @@
       "lat": 40.741078,
       "lng": -73.99393,
       "approx": false,
+      "interests": [
+        "architecture",
+        "religion"
+      ],
       "stories": [
         {
           "id": "ST409",
@@ -285,6 +322,10 @@
       "lat": 40.737155,
       "lng": -73.988585,
       "approx": false,
+      "interests": [
+        "commerce-industry",
+        "food-drink"
+      ],
       "stories": [
         {
           "id": "ST394",
@@ -301,6 +342,9 @@
       "lat": 40.737553,
       "lng": -73.994174,
       "approx": true,
+      "interests": [
+        "religion"
+      ],
       "stories": [
         {
           "id": "ST331",
@@ -324,6 +368,10 @@
       "lat": 40.73671,
       "lng": -73.99087,
       "approx": true,
+      "interests": [
+        "commerce-industry",
+        "music-nightlife"
+      ],
       "stories": [
         {
           "id": "ST122",
@@ -340,6 +388,10 @@
       "lat": 40.734429,
       "lng": -73.994988,
       "approx": true,
+      "interests": [
+        "architecture",
+        "religion"
+      ],
       "stories": [
         {
           "id": "ST431",
@@ -363,6 +415,7 @@
       "lat": 40.735923,
       "lng": -73.989713,
       "approx": false,
+      "interests": [],
       "stories": [
         {
           "id": "ST065",
@@ -379,6 +432,9 @@
       "lat": 40.736628,
       "lng": -73.993372,
       "approx": false,
+      "interests": [
+        "politics-civic"
+      ],
       "stories": [
         {
           "id": "ST329",
@@ -395,6 +451,9 @@
       "lat": 40.734788,
       "lng": -73.990741,
       "approx": false,
+      "interests": [
+        "theater-entertainment"
+      ],
       "stories": [
         {
           "id": "ST117",
@@ -411,6 +470,7 @@
       "lat": 40.740374,
       "lng": -73.9864,
       "approx": false,
+      "interests": [],
       "stories": [
         {
           "id": "ST189",
@@ -434,6 +494,7 @@
       "lat": 40.737658,
       "lng": -73.98634,
       "approx": false,
+      "interests": [],
       "stories": [
         {
           "id": "ST165",
@@ -450,6 +511,10 @@
       "lat": 40.73712,
       "lng": -73.993147,
       "approx": true,
+      "interests": [
+        "architecture",
+        "politics-civic"
+      ],
       "stories": [
         {
           "id": "ST320",
@@ -466,6 +531,9 @@
       "lat": 40.733922,
       "lng": -73.992792,
       "approx": false,
+      "interests": [
+        "arts-bohemia"
+      ],
       "stories": [
         {
           "id": "ST370",
@@ -482,6 +550,9 @@
       "lat": 40.737166,
       "lng": -73.996779,
       "approx": false,
+      "interests": [
+        "commerce-industry"
+      ],
       "stories": [
         {
           "id": "ST252",
@@ -498,6 +569,9 @@
       "lat": 40.732374,
       "lng": -73.989375,
       "approx": true,
+      "interests": [
+        "religion"
+      ],
       "stories": [
         {
           "id": "ST373",
@@ -514,6 +588,10 @@
       "lat": 40.732285,
       "lng": -73.991253,
       "approx": false,
+      "interests": [
+        "architecture",
+        "commerce-industry"
+      ],
       "stories": [
         {
           "id": "ST242",
@@ -530,6 +608,10 @@
       "lat": 40.734459,
       "lng": -73.989692,
       "approx": true,
+      "interests": [
+        "commerce-industry",
+        "music-nightlife"
+      ],
       "stories": [
         {
           "id": "ST005",
@@ -553,6 +635,7 @@
       "lat": 40.735979,
       "lng": -73.99137,
       "approx": true,
+      "interests": [],
       "stories": [
         {
           "id": "ST072",
@@ -569,6 +652,9 @@
       "lat": 40.7402,
       "lng": -73.989987,
       "approx": false,
+      "interests": [
+        "politics-civic"
+      ],
       "stories": [
         {
           "id": "ST402",
@@ -585,6 +671,10 @@
       "lat": 40.73593,
       "lng": -73.990323,
       "approx": false,
+      "interests": [
+        "commerce-industry",
+        "politics-civic"
+      ],
       "stories": [
         {
           "id": "ST066",
@@ -615,6 +705,9 @@
       "lat": 40.734095,
       "lng": -73.990824,
       "approx": false,
+      "interests": [
+        "theater-entertainment"
+      ],
       "stories": [
         {
           "id": "ST241",
@@ -645,6 +738,10 @@
       "lat": 40.737277,
       "lng": -73.992897,
       "approx": false,
+      "interests": [
+        "commerce-industry",
+        "music-nightlife"
+      ],
       "stories": [
         {
           "id": "ST330",
@@ -661,6 +758,10 @@
       "lat": 40.74012,
       "lng": -73.986577,
       "approx": false,
+      "interests": [
+        "architecture",
+        "religion"
+      ],
       "stories": [
         {
           "id": "ST419",
@@ -677,6 +778,10 @@
       "lat": 40.736496,
       "lng": -73.992392,
       "approx": true,
+      "interests": [
+        "religion",
+        "womens-history"
+      ],
       "stories": [
         {
           "id": "ST326",
