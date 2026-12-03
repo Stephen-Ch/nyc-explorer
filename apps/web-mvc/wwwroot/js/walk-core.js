@@ -473,12 +473,57 @@
     };
   };
 
+  // Plan 62: the 22 interests, slug -> label, as in core.interest (db/migrations 0001 + 0003).
+  const INTEREST_LABELS = Object.freeze({
+    'lgbtq-history': 'LGBTQ History',
+    'labor-history': "Labor & Workers' Rights",
+    'politics-civic': 'Politics & Civic History',
+    'public-art': 'Public Art & Monuments',
+    architecture: 'Architecture & Landmarks',
+    'music-nightlife': 'Music & Nightlife',
+    'arts-bohemia': 'Arts & Bohemian Culture',
+    'crime-scandal': 'Crime & Scandal',
+    'commerce-industry': 'Commerce & Industry',
+    'protest-activism': 'Protest & Free Expression',
+    'african-american-history': 'African American History',
+    'irish-history': 'Irish History & Immigration',
+    immigration: 'Immigration & Ethnic Communities',
+    'chinese-history': 'Chinese History',
+    'womens-history': "Women's History",
+    religion: 'Religion & Faith',
+    'native-american-history': 'Native American History',
+    'jewish-history': 'Jewish History',
+    'italian-history': 'Italian History & Immigration',
+    'food-drink': 'Food & Drink',
+    'theater-entertainment': 'Theater & Entertainment',
+    'waterfront-maritime': 'Waterfront & Maritime',
+  });
+
+  // Plan 62: keep From (first) and To (last) always; keep a middle item only when its place has a picked interest.
+  // Nothing picked: the same items back. planWalk is not changed.
+  const filterWalkList = (list, groupsById, picked) => {
+    const items = Array.isArray(list) ? list : [];
+    const wanted = new Set(picked || []);
+    if (!wanted.size || items.length <= 2) {
+      return items.slice();
+    }
+    const groupOf = (id) => (groupsById && typeof groupsById.get === 'function' ? groupsById.get(id) : groupsById && groupsById[id]);
+    const matches = (item) => {
+      const group = groupOf(item.id);
+      const tags = group && Array.isArray(group.interests) ? group.interests : [];
+      return tags.some((tag) => wanted.has(tag));
+    };
+    return [items[0], ...items.slice(1, -1).filter(matches), items[items.length - 1]];
+  };
+
   const api = {
     NEAR_METRES,
     TIE_METRES,
+    INTEREST_LABELS,
     prepareGraph,
     snap,
     planWalk,
+    filterWalkList,
   };
 
   if (typeof window !== 'undefined') {

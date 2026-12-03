@@ -16,7 +16,38 @@ const NEED = {
   points: ['kind', 'id', 'place_id', 'name', 'confidence', 'in_box'],
   latlon: ['kind', 'id', 'place_id', 'lat', 'lon', 'confidence'],
   names: ['place_id', 'era', 'name', 'evidence'],
+  index: ['candidate_id', 'place_id', 'year', 'disposition', 'interests'],
 };
+
+// Plan 62: the 22 interest slugs, as in core.interest (migrations 0001 + 0003; 19th-century-history removed there).
+export const INTEREST_SLUGS = Object.freeze([
+  'african-american-history', 'architecture', 'arts-bohemia', 'chinese-history', 'commerce-industry', 'crime-scandal',
+  'food-drink', 'immigration', 'irish-history', 'italian-history', 'jewish-history', 'labor-history', 'lgbtq-history',
+  'music-nightlife', 'native-american-history', 'politics-civic', 'protest-activism', 'public-art', 'religion',
+  'theater-entertainment', 'waterfront-maritime', 'womens-history',
+]);
+const SLUG_SET = new Set(INTEREST_SLUGS);
+
+// Plan 62: place_id -> sorted interests, from the INDEX rows of this era that are not dropped. A slug outside the 22
+// on one of those rows stops the export; other years are not read.
+function readInterests(file, era) {
+  const out = new Map();
+  for (const r of readCsv(file, 'index')) {
+    if (r.year.trim() !== String(era) || r.disposition.trim().toLowerCase() === 'dropped') continue;
+    const pid = r.place_id.trim();
+    if (!pid) throw new Error(`INDEX ${r.candidate_id}: blank place_id on a kept ${era} row`);
+    if (!out.has(pid)) out.set(pid, new Set());
+    for (const raw of r.interests.split(';')) {
+      const slug = raw.trim();
+      if (!slug) continue;
+      if (!SLUG_SET.has(slug)) throw new Error(`${pid}: interest "${slug}" is not one of the 22 (INDEX ${r.candidate_id})`);
+      out.get(pid).add(slug);
+    }
+  }
+  // A year written another way (1877.0) or the wrong file would give every place an empty list: stop instead.
+  if (!out.size) throw new Error(`INDEX: no kept rows for ${era} (check the year column and the file)`);
+  return new Map([...out].map(([k, v]) => [k, [...v].sort()]));
+}
 
 function readCsv(file, kind) {
   const rows = parse(fs.readFileSync(file, 'utf8'), { bom: true, relax_column_count: true });
@@ -106,7 +137,7 @@ export function newestTexts(rows) {
   return out;
 }
 
-export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, latlonCsv, eraNamesCsv }) {
+export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, latlonCsv, eraNamesCsv, indexCsv }) {
   const { era, ids } = readList(storyList);
   const stories = uniqueBy(readCsv(storiesCsv, 'stories'), 'story_id', 'stories');
   const newestText = newestTexts(readCsv(storyTextCsv, 'text'));
@@ -115,6 +146,8 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
   const latlon = uniqueBy(readCsv(latlonCsv, 'latlon').map(r => ({ ...r, k: key(r) })), 'k', 'latlon');
 
   const eraNames = readEraNames(eraNamesCsv, era, points);
+  // Plan 62: interests only when the INDEX pull is given (export.mjs always gives it).
+  const interests = indexCsv ? readInterests(indexCsv, era) : null;
   const dropped = [], linksDropped = [], groups = new Map();
   for (const id of ids) {
     const s = stories.get(id);
@@ -141,7 +174,10 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
       // Launch area is around Union Square; anything far outside Manhattan is a data error.
       if (!(lat > 40.6 && lat < 40.9 && lng > -74.1 && lng < -73.9)) throw new Error(`${gid}: bad lat/lng "${gl.lat}", "${gl.lon}"`);
       const conf = req(gl.confidence, 'confidence', gid).toLowerCase();
-      groups.set(gid, { id: gid, name: req(gp.name, 'name', gid), lat, lng, approx: conf !== 'high', stories: [] });
+      const group = { id: gid, name: req(gp.name, 'name', gid), lat, lng, approx: conf !== 'high' };
+      if (interests) group.interests = [...(interests.get(gid) ?? [])];
+      group.stories = [];
+      groups.set(gid, group);
     }
     groups.get(gid).stories.push({ id, hook, text, source, link });
   }

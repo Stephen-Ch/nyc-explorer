@@ -95,11 +95,14 @@ test('13: a pulled CSV missing a header stops the export and names it', () => {
 test('CLI: --all-out writes stories-all.v1.json and a manifest with the SHA-256 of every input and output', () => {
   const w = world();
   const out = path.join(w.dir, 'stories.v1.json'), all = path.join(w.dir, 'stories-all.v1.json');
+  // Plan 62: export.mjs needs --index; one kept 1877 row is enough here, and its hash must be in the manifest.
+  const index = path.join(w.dir, 'index.csv');
+  fs.writeFileSync(index, 'candidate_id,place_id,name,address_in_year,cd,year,disposition,importance_suggested,unit_id,zone,interests,hold_reason\nc1,academy,Academy,,,1877,keep,,,,,\n');
   execFileSync(process.execPath, [path.join(HERE, '..', 'export.mjs'), '--story-list', w.list, '--stories', w.args.storiesCsv, '--story-text', w.args.storyTextCsv,
-    '--points', w.args.pointsCsv, '--latlon', w.args.latlonCsv, '--era-names', w.names, '--out', out, '--areas', w.args.areasCsv, '--area-hooks', w.args.areaHooksCsv, '--all-out', all], { encoding: 'utf8' });
+    '--points', w.args.pointsCsv, '--latlon', w.args.latlonCsv, '--era-names', w.names, '--index', index, '--out', out, '--areas', w.args.areasCsv, '--area-hooks', w.args.areaHooksCsv, '--all-out', all], { encoding: 'utf8' });
   const m = JSON.parse(fs.readFileSync(out + '.manifest.json', 'utf8'));
   const want = inputHashes({ 'story-list': w.list, stories: w.args.storiesCsv, 'story-text': w.args.storyTextCsv, points: w.args.pointsCsv,
-    latlon: w.args.latlonCsv, 'era-names': w.names, areas: w.args.areasCsv, 'area-hooks': w.args.areaHooksCsv });
+    latlon: w.args.latlonCsv, 'era-names': w.names, index, areas: w.args.areasCsv, 'area-hooks': w.args.areaHooksCsv });
   assert.deepEqual(m.inputs, want);
   assert.deepEqual(Object.keys(m.outputs).sort(), ['stories-all.v1.json', 'stories.v1.json']);
   assert.equal(m.outputs['stories.v1.json'], inputHashes({ x: out }).x);
