@@ -147,7 +147,7 @@ test('A4 local: after marking, only the owner has any right on the marker table,
   const t = (await q(db, `SELECT c.relowner::regrole::text o, (SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'research') so,
       p.proowner::regrole::text fo, p.prosecdef d, array_to_string(p.proconfig, ',') cfg, p.provolatile v
     FROM pg_class c, pg_proc p WHERE c.oid = 'research.env_marker'::regclass AND p.oid = 'research.env_now()'::regprocedure`)).rows[0];
-  assert.equal(t.o, t.so); assert.equal(t.fo, t.so); assert.equal(t.d, true); assert.equal(t.cfg, 'search_path=research, pg_temp'); assert.equal(t.v, 's');
+  assert.equal(t.o, t.so); assert.equal(t.fo, t.so); assert.equal(t.d, true); assert.equal(t.cfg, 'search_path=pg_catalog, research, pg_temp'); assert.equal(t.v, 's');
   assert.equal((await q(db, `SELECT count(*)::int n FROM pg_default_acl WHERE defaclnamespace = 'research'::regnamespace`)).rows[0].n, 0);
 });
 
