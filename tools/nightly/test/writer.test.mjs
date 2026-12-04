@@ -751,3 +751,75 @@ test('17: rebuildTab saves a stray tracker edit to a report first, rewrites the 
   assert.equal(s.w.calls.filter(c => c.fn === 'events_since').length, 2, 'rebuild reads no events');
   assert.throws(() => s.ctx.rebuildTab('DELIGHTS'), /not a writer tab/);
 });
+
+
+// ---------------------------------------------------------------- ChatGPT code review round 1
+
+test('ChatGPT 1 (blocker): a pause set while whoami is in flight stops the writer before put_result', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  s.door.override.whoami = () => { s.w.props.writer_paused = 'yes'; return null; };
+  s.ctx.writer();
+  assert.deepEqual(fns(s), ['whoami']);
+  assert.equal(s.writerRows().length, 0);
+  const rel = s.w.releases[s.w.releases.length - 1];
+  assert.equal(rel.flushedAt, rel.t);
+});
+
+test('ChatGPT 2: mirrorCheck whose whoami never answers does not call tonight(); the status row says the environment is not verified', () => {
+  const s = writerWorld({ now: '2026-12-10T11:30:00Z' });
+  s.door.override.whoami = () => ({ code: 503, text: 'unavailable' });
+  s.ctx.mirrorCheck();
+  assert.ok(!s.w.calls.some(c => c.fn === 'tonight'));
+  const [, , good, tabs, stuck] = s.statusRows()[0];
+  assert.equal(good, 'no'); assert.equal(tabs, '{}');
+  assert.match(stuck, /environment not verified/);
+});
+
+test('ChatGPT 3: a hand edit made after the tab read and before the write: not overwritten, tab stopped, report', () => {
+  const s = writerWorld();
+  s.door.add('STORIES', 'ST900', story('ST900', { notes: 'A' }));
+  s.door.add('STORIES', 'ST901', story('ST901', { notes: 'A' }));
+  s.ctx.writer();
+  s.door.edit('STORIES', 'ST900', { notes: 'B' });
+  s.door.edit('STORIES', 'ST901', { notes: 'B' });
+  s.stale();
+  s.w.afterRichWrite = () => { s.tr.sheets.STORIES[2][4] = cell('hand edit'); s.w.afterRichWrite = null; };
+  s.later(10); s.ctx.writer();
+  assert.equal(s.sheet('STORIES')[1][4], 'B');
+  assert.equal(s.sheet('STORIES')[2][4], 'hand edit', 'the hand edit survives');
+  assert.match(s.door.stopped.STORIES, /changed during the copy/);
+  assert.equal(s.door.cursor.STORIES, 2, 'no copy_done for the page');
+  // a retire meets the same check
+  const t = writerWorld();
+  t.door.add('STORIES', 'ST900', story('ST900')); t.door.add('STORIES', 'ST901', story('ST901'));
+  t.ctx.writer();
+  t.door.edit('STORIES', 'ST900', { notes: 'B' }); t.door.retire('STORIES', 'ST901'); t.stale();
+  t.w.afterRichWrite = () => { t.tr.sheets.STORIES[2][1] = cell('hand edit'); t.w.afterRichWrite = null; };
+  t.later(10); t.ctx.writer();
+  assert.equal(t.sheet('STORIES')[2][1], 'hand edit'); assert.match(t.door.stopped.STORIES, /changed during the copy/);
+});
+
+test('ChatGPT 4: rebuildTab reports a non-empty row with blank key cells (with its sheet row) before clearing it', () => {
+  const s = writerWorld();
+  s.door.add('STORIES', 'ST900', story('ST900'));
+  s.ctx.writer();
+  s.tr.sheets.STORIES.push(['', '', '', '', 'notes with no key'].map(v => cell(v)));
+  const out = s.ctx.rebuildStories();
+  assert.equal(out.differences, 1);
+  const rep = JSON.parse(s.reports()[0].bytes.toString());
+  assert.deepEqual(rep.differences.map(d => [d.key, d.sheet_row]), [['(no key)', 3]]);
+  assert.equal(rep.differences[0].tracker[0].text[4], 'notes with no key');
+});
+
+test('ChatGPT 5: two Drive files named result__A1.json: A1 stays pending while either one is unresolved', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1)); s.later(0.1);
+  for (const a of [2, 3, 4]) { s.drop(`result__A${a}.json`, resultText(a)); s.later(0.1); }
+  s.drop('result__A1.json', resultText(1, { files: 1 }));          // a second, different A1 file, beyond the 4-file cap
+  s.ctx.writer();
+  assert.deepEqual(arr(s.ticks[0].pendingResults), ['A1']);
+  s.later(10); s.ctx.writer();
+  assert.deepEqual(arr(s.ticks[1].pendingResults), [], 'the second A1 got its answer (STOPPED: another result)');
+  assert.deepEqual(s.inFolder('results/stopped'), ['result__A1.json']);
+});
