@@ -527,12 +527,17 @@ function wCopyTab_(run, cfg, tab, budget) {
       if (wTimeLeft_(run) < WRITER.MARGIN_MS) { run.leftover.push(tab + ' copy'); return 'time'; }    // cursor stays
       try {
         wCheck_(run);
-        model.run = run;
+        model.run = run; model.observed = null;
         why = wWriteRow_(sheet, model, key, rows[0], targetState);
       } catch (e) { if (e.wStop) throw e; return wTabFail_(run, cfg, tab, 'write ' + key + ': ' + e.message); }
       run.counts.events++;
     }
-    if (why) { wTabStop_(run, cfg, tab, why, { key: key, tracker: rows.map(function (n) { return model.states[n]; }), chain: chain }); return 'stopped'; }
+    if (why) {
+      var seen = model.observed || {};            // ChatGPT round 2: the row as found at the re-read, not the cached one
+      wTabStop_(run, cfg, tab, why, { key: key, sheet_row: seen.sheet_row || rows[0] || null,
+        observed: seen.observed || null, tracker_at_read: rows.map(function (n) { return model.states[n]; }), chain: chain });
+      return 'stopped';
+    }
   }
   var done = call('copy_done', { tab: tab, event_id: ans.page_last });
   if (!done || done.status !== 'PASS') return wTabFail_(run, cfg, tab, 'copy_done: ' + (done && done.httpError ? done.httpError : JSON.stringify(done).slice(0, 300)));
@@ -542,7 +547,9 @@ function wCopyTab_(run, cfg, tab, budget) {
   return ans.page_last < ans.hw ? 'more' : 'done';
 }
 
-// a short failure: no flag, cursor stays, 30 minutes; the 6th in a row stops the tab with a report
+// a short failure (HTTP error, Sheets exception): no flag, cursor stays, 30 minutes; the 6th in a row stops the tab with a
+// report. Reaching the planned 90-second cutoff is NOT a failure: no backoff, no count, the next run continues (test 30;
+// ChatGPT rounds 1-2)
 function wTabFail_(run, cfg, tab, why) {
   var c = wTabCache_(run.props, tab), fails = (c.fails || 0) + 1;
   run.notes.push(tab + ' copy failure ' + fails + ': ' + why);
@@ -629,18 +636,24 @@ function wSame_(a, b) {
 
 /** ONE setRichTextValues for the row (or clear it for a retire), then read it back. Returns '' or why it differs. */
 function wWriteRow_(sheet, model, key, rowNum, target) {
-  // ChatGPT 3: the row is read again right before the write; a change since the tab read (a hand edit, a moved row) stops
+  // ChatGPT 3: the row is read again right before the write; a change since the tab read (a hand edit, a moved row) stops.
+  // ChatGPT round 2: the pause is checked again right before EVERY sheet change, and a stop reports the row as found.
+  var check = function () { if (model.run) wCheck_(model.run); };
   var expect = rowNum ? model.states[rowNum] : null, at = rowNum || model.lastRow + 1;
   if (at <= sheet.getMaxRows()) {
     var now = wRowBack_(sheet, model, at);
     var blank = !now.text.some(function (t) { return t !== ''; }) && !Object.keys(now.urls).some(function (h) { return now.urls[h].length; });
-    if (expect ? !wSame_(now, expect) : !blank) return 'tracker row ' + at + ' (' + key + ') changed during the copy';
+    if (expect ? !wSame_(now, expect) : !blank) {
+      model.observed = { sheet_row: at, observed: now };
+      return 'tracker row ' + at + ' (' + key + ') changed during the copy';
+    }
   }
   if (target === null) {
     if (!rowNum) return '';
+    check();
     sheet.getRange(rowNum, 1, 1, model.ncols).clearContent();
     var gone = wRowBack_(sheet, model, rowNum);
-    if (gone.text.some(function (t) { return t !== ''; })) return 'retired row ' + key + ' did not clear';
+    if (gone.text.some(function (t) { return t !== ''; })) { model.observed = { sheet_row: rowNum, observed: gone }; return 'retired row ' + key + ' did not clear'; }
     delete model.index[key];
     model.states[rowNum] = gone;
     return '';
@@ -649,14 +662,15 @@ function wWriteRow_(sheet, model, key, rowNum, target) {
   if (typeof rich === 'string') return rich;
   if (!rowNum) {
     rowNum = model.lastRow + 1;
-    if (rowNum > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), rowNum - sheet.getMaxRows());
+    if (rowNum > sheet.getMaxRows()) { check(); sheet.insertRowsAfter(sheet.getMaxRows(), rowNum - sheet.getMaxRows()); }
   }
   var range = sheet.getRange(rowNum, 1, 1, model.ncols);
+  check();
   range.setNumberFormat('@');
-  if (model.run) wCheck_(model.run);
+  check();
   range.setRichTextValues([rich]);
   var back = wRowBack_(sheet, model, rowNum);
-  if (!wSame_(back, target)) return 'read-back of ' + key + ' differs from what was written';
+  if (!wSame_(back, target)) { model.observed = { sheet_row: rowNum, observed: back }; return 'read-back of ' + key + ' differs from what was written'; }
   model.states[rowNum] = back;
   model.index[key] = [rowNum];
   if (rowNum > model.lastRow) model.lastRow = rowNum;
