@@ -15,11 +15,32 @@ export async function dropWriterRoles() {
   for (const r of ['nyc_writer', 'nyc_wdoor']) await q('postgres', `DROP ROLE IF EXISTS ${r}`);
 }
 
-// 0001-0008, then the nyc.env marker (contract C11), then 0009. writer: STORIES and STORY_TEXT owner = writer.
+// ---- environment marker (contract C11, amendment 3: a one-row table tied to neon.branch_id) ----
+// Locally neon.branch_id is a placeholder: the superuser sets it per database, so every connection (the writer's too)
+// sees one branch id. 'local' keeps none. The marker itself is written by db/guard/env_mark.sql as the owner of research.
+export const PROD_BRANCH = 'br-empty-recipe-b4exxhcy';
+export const FAKE_BRANCH = 'br-test-rehearsal-000001';
+const guardFile = f => fs.readFileSync(path.join(REPO, 'db/guard', f), 'utf8');
+export const markSql = (env, branch = '') => guardFile('env_mark.sql').replaceAll('__ENV__', env).replaceAll('__BRANCH__', branch);
+export const unmarkSql = (env, branch = '') => guardFile('env_unmark.sql').replaceAll('__ENV__', env).replaceAll('__BRANCH__', branch);
+export const guardSql = target => guardFile('env_guard.sql').replaceAll('__TARGET__', target);
+export const branchFor = env => (env === 'production' ? PROD_BRANCH : env === 'local' ? '' : FAKE_BRANCH);
+// the database-level placeholder, as the superuser; '' or null removes it
+export async function setBranch(db, id) {
+  if (id) await q(db, `ALTER DATABASE "${db}" SET neon.branch_id = '${id}'`);
+  else await q(db, `ALTER DATABASE "${db}" RESET neon.branch_id`);
+}
+export async function markEnv(db, env, { branch = branchFor(env), user = SUPER } = {}) {
+  await setBranch(db, branch);
+  await q(db, markSql(env, branch), [], user);
+}
+export const envNow = async db => (await q(db, `SELECT research.env_now() e`)).rows[0].e;
+
+// 0001-0008, then the environment marker (contract C11, amendment 3), then 0009. writer: STORIES and STORY_TEXT owner = writer.
 export async function freshDb9({ env = 'local', apply9 = true, writer = true, hook = false, seq = 900 } = {}) {
   const db = await freshDb({ with8: true });
   await dropWriterRoles();
-  if (env) await q(db, `ALTER DATABASE "${db}" SET nyc.env = '${env}'`);
+  if (env) await markEnv(db, env);
   if (apply9) {
     await q(db, mig(M9));
     if (writer) await setWriterOwned(db, seq);
