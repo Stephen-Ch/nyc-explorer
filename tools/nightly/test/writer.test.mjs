@@ -875,3 +875,32 @@ test('ChatGPT r2 major: the mirror-diff report holds the row as found at the re-
   const r2 = JSON.parse(t.reports()[0].bytes.toString());
   assert.equal(r2.detail.sheet_row, 3); assert.equal(r2.detail.observed.text[1], 'typed into the next row');
 });
+
+
+// ---------------------------------------------------------------- ChatGPT code review round 3
+
+test('ChatGPT r3: a result file replaced during put_result: logs of the accepted batch finish, the new version stays pending in results', () => {
+  const s = writerWorld();
+  const f = s.drop('result__A1.json', resultText(1)); s.later(1);
+  s.door.override.put_result = (body, d) => { d.override.put_result = null; f.setContent(resultText(1, { files: 1 })); return null; };
+  s.ctx.writer();
+  assert.ok(s.door.results.get('A1').done, 'the accepted batch logs are finished');
+  assert.equal(s.sheet('FILES').length, 3, 'the accepted version had 2 FILES rows');
+  assert.deepEqual(s.inFolder('results'), ['result__A1.json'], 'the replacement is not moved to done');
+  assert.deepEqual(arr(s.ticks[0].pendingResults), ['A1']);
+  s.later(10); s.ctx.writer();
+  assert.deepEqual(s.inFolder('results/stopped'), ['result__A1.json'], 'next run: a different result for A1 is STOPPED (contract C3)');
+});
+
+test('ChatGPT r3: replaced during log reconcile (before the move): stays in results; an edit file replaced in flight is not moved to done', () => {
+  const s = writerWorld();
+  const f = s.drop('result__A1.json', resultText(1)); s.later(1);
+  s.door.override.logs_done = () => { s.later(1); f.setContent(resultText(1, { files: 1 })); return null; };
+  s.ctx.writer();
+  assert.deepEqual(s.inFolder('results'), ['result__A1.json']);
+  const t = writerWorld();
+  const e = t.drop('edit__20261210-0100__claude-2026-12-10.json', '{"x":1}', 'edits'); t.later(1);
+  t.door.override.put_edit = () => { t.later(1); e.setContent('{"x":2}'); return null; };
+  t.ctx.writer();
+  assert.deepEqual(t.inFolder('edits'), ['edit__20261210-0100__claude-2026-12-10.json']);
+});
