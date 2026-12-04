@@ -45,7 +45,7 @@ BEGIN
     CHECK ((env = 'local') = (branch_id IS NULL)));
   REVOKE ALL ON research.env_marker FROM PUBLIC;
   CREATE OR REPLACE FUNCTION research.env_now() RETURNS text
-  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = research, pg_temp AS $fn$
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, research, pg_temp AS $fn$
     SELECT coalesce((
       SELECT m.env FROM research.env_marker m
       CROSS JOIN (SELECT coalesce(current_setting('neon.branch_id', true), '') AS live) l
