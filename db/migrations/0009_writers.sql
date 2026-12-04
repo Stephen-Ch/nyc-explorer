@@ -603,6 +603,8 @@ $$;
 CREATE FUNCTION research.writer_call_check() RETURNS text LANGUAGE plpgsql STABLE SET search_path = pg_catalog, pg_temp AS $$
 DECLARE v_limit text := current_setting('statement_timeout');
 BEGIN
+  -- the ALREADY and one-batch-per-assignment checks need a fresh snapshot after the import lock (review 1)
+  IF current_setting('transaction_isolation') <> 'read committed' THEN RETURN 'only read committed calls are accepted'; END IF;
   IF v_limit = '0' THEN RETURN 'time limit missing: 0'; END IF;
   IF v_limit::interval > interval '15 seconds' THEN RETURN 'time limit too long: ' || v_limit; END IF;
   IF coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub' IS DISTINCT FROM 'nyc-writer' THEN
@@ -625,7 +627,7 @@ CREATE FUNCTION research.close_writer_fence(p_reason text) RETURNS jsonb LANGUAG
 DECLARE r jsonb;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('research.import'));
-  IF research.fence_closed() THEN RAISE EXCEPTION 'the writer fence is already closed'; END IF;
+  IF (SELECT f.closed FROM research.writer_fence f WHERE f.id = 1) THEN RAISE EXCEPTION 'the writer fence is already closed'; END IF;
   UPDATE research.writer_fence SET closed = true, closed_utc = now(), reason = left(p_reason, 500),
          final_write_event = (SELECT max(e.event_id) FROM research.write_event e)
    WHERE id = 1
@@ -636,7 +638,7 @@ END $$;
 
 -- ---------- 7. the writer door (schema api) ----------
 GRANT nyc_wdoor TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
-GRANT CREATE ON SCHEMA api TO nyc_wdoor;
+GRANT CREATE ON SCHEMA api, research TO nyc_wdoor;   -- temporary: a non-superuser owner (Neon) can hand objects only to a role with CREATE (review 1)
 
 -- api.put_result: one result file, one batch WR-A<n> (contract C2, C3, C6 H1). Answers PASS, ALREADY, RETRY, STOPPED.
 CREATE FUNCTION api.put_result(drive_file_id text, file_name text, drive_modified_utc timestamptz, md5 text, sha256 text, content text)
@@ -1201,7 +1203,10 @@ ALTER FUNCTION api.mirror_stop(text, text) OWNER TO nyc_wdoor;
 ALTER FUNCTION api.mirror_result(text, jsonb, bigint) OWNER TO nyc_wdoor;
 ALTER FUNCTION api.writer_health() OWNER TO nyc_wdoor;
 ALTER FUNCTION api.whoami() OWNER TO nyc_wdoor;
-REVOKE CREATE ON SCHEMA api FROM nyc_wdoor;
+-- the schema owner may read the contract state in attended checks (smoke, C8, C12; review 1)
+GRANT EXECUTE ON FUNCTION research.fence_closed(), research.copy_fresh(), research.queue_alarm() TO CURRENT_USER;
+GRANT SELECT ON research.live_story_rows TO CURRENT_USER;
+REVOKE CREATE ON SCHEMA api, research FROM nyc_wdoor;
 REVOKE nyc_wdoor FROM CURRENT_USER;
 
 INSERT INTO core.schema_migrations (version, note) VALUES ('0009', 'writer door: write_event, log rows, put_result, put_edit, copy door (plan 47 stage 4 part 1)');

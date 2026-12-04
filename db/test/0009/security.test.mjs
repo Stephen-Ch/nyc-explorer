@@ -178,6 +178,7 @@ test('non-superuser owner (like Neon): 0009 up, smoke, owner reads, fence, down'
   const fs = await import('node:fs');
   const { readMigration, BASE, M6, M7, M8 } = await import('../0006/helpers.mjs');
   const DB = `own9_${process.pid}`;
+  await cleanup();   // earlier test databases hold objects of the server-wide roles
   await q('postgres', `DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   for (const r of ['nyc_writer', 'nyc_wdoor', 'nyc_reader', 'nyc_loader', 'nyc_door', 'importer']) await q('postgres', `DROP ROLE IF EXISTS ${r}`);
   await q('postgres', `DO $$BEGIN
