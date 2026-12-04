@@ -227,3 +227,27 @@ test('statement timeout during put_result: error to the caller, nothing stored, 
     (SELECT count(*) FROM research.writer_log)::int l`)).rows[0];
   assert.deepEqual(n, { b: 0, l: 0 });
 });
+
+// PR 3 (part 1 section 3): the pull's view of writer-owned tabs. Owned by the schema owner like the 0008 views,
+// SELECT for nyc_reader only, nothing for PUBLIC or any other role; values from one read.
+test('PR 3: research.writer_tab_pull: owner, grants, and what it shows', async () => {
+  const db = await freshDb9({ hook: true });
+  const own = (await q(db, `SELECT c.relowner::regrole::text o, n.nspowner::regrole::text s FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.oid = 'research.writer_tab_pull'::regclass`)).rows[0];
+  assert.equal(own.o, own.s, 'owned by the schema owner');
+  for (const [role, want] of [['nyc_reader', true], ['nyc_door', false], ['nyc_loader', false], ['nyc_writer', false], ['nyc_wdoor', false], ['importer', false], ['public', false]]) {
+    assert.equal((await q(db, `SELECT has_table_privilege($1, 'research.writer_tab_pull', 'SELECT') x`, [role])).rows[0].x, want, role);
+  }
+  const empty = (await q(db, `SELECT tab, write_event_id::text e, row_count::int n, keyset_sha256 k FROM research.writer_tab_pull ORDER BY tab`)).rows;
+  const shaEmpty = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+  assert.deepEqual(empty, [{ tab: 'STORIES', e: '0', n: 0, k: shaEmpty }, { tab: 'STORY_TEXT', e: '0', n: 0, k: shaEmpty }]);
+  assert.equal((await withWriter(db, c => putResult(c, fileArgs(resultObj({ a: 1, n: 2 }))))).status, 'PASS');
+  const v = (await q(db, `SELECT write_event_id::text e, row_count::int n, keyset_sha256 k FROM research.writer_tab_pull WHERE tab = 'STORIES'`)).rows[0];
+  assert.equal(v.e, String((await q(db, `SELECT max(event_id) m FROM research.write_event WHERE tab = 'STORIES'`)).rows[0].m));
+  assert.equal(v.n, 2);
+  const crypto = await import('node:crypto');
+  assert.equal(v.k, crypto.createHash('sha256').update('ST900\nST901', 'utf8').digest('hex'));
+  // copy-owned tabs are not listed
+  const cdb = await freshDb9({ writer: false });
+  assert.deepEqual((await q(cdb, `SELECT tab FROM research.writer_tab_pull`)).rows, []);
+});

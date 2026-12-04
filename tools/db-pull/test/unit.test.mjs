@@ -105,3 +105,43 @@ test('review m6: the manifest facts say which copies were used and whether tabs 
   const one = buildPull(snap(), { expectedTabs: ['STORY_TEXT'] });
   assert.deepEqual(one.copies, ['c-1']); assert.equal(one.mixed_copies, false);
 });
+
+// ---- plan 47 stage 4 PR 3: writer-owned tabs (part 1 section 3, test 9) ----
+// A writer-owned tab is read from the database as it is: no copy status, no copy batch. Its proof is the view
+// research.writer_tab_pull (0009), read in the same snapshot: newest write_event id, live row count, key-set hash.
+function wsnap(over = {}) {
+  const s = snap();
+  const keys = s.rows.map(r => r.row_key);
+  return { ...s,
+    lastCopy: [{ tab: 'STORY_TEXT', status: 'MISSING', export_group: '2026-12-01', copy_id: null, copy_utc: null, row_count: null, keyset_sha256: null, base_batch_id: null }],
+    tabBatch: [{ tab: 'STORY_TEXT', newest_applied_batch_id: '7' }],
+    writer: [{ tab: 'STORY_TEXT', write_event_id: '42', row_count: '2', keyset_sha256: keysetHash(keys) }], ...over };
+}
+
+test('9 (unit): a writer-owned tab passes with no good copy and an old TAB batch; the manifest records owner and the event id read', () => {
+  const b = buildPull(wsnap(), { expectedTabs: ['STORY_TEXT'] });
+  const t = b.tabs.STORY_TEXT;
+  assert.equal(t.owner, 'writer'); assert.equal(t.write_event_id, '42'); assert.equal(t.rows, 2);
+  assert.equal(t.copy_id, null); assert.equal(t.base_batch_id, 'none');
+  assert.deepEqual(b.copies, [], 'a writer tab names no copy'); assert.equal(b.mixed_copies, false);
+  assert.equal(t.csv.split('\n')[0], '"story_id","run_id","story_text","link"');
+  // copy-owned tabs say so too
+  assert.equal(buildPull(snap(), { expectedTabs: ['STORY_TEXT'] }).tabs.STORY_TEXT.owner, 'copy');
+  assert.equal(buildPull(snap(), { expectedTabs: ['STORY_TEXT'] }).tabs.STORY_TEXT.write_event_id, undefined);
+});
+
+test('9 must-fail (unit): a writer tab whose rows differ from the view, or that is not enabled tonight, refuses', () => {
+  const w = wsnap().writer[0];
+  const cases = [
+    [{ writer: [{ ...w, row_count: '3' }] }, /STORY_TEXT: 2 rows but the database had 3 \(writer tab\)/],
+    [{ writer: [{ ...w, keyset_sha256: '0'.repeat(64) }] }, /STORY_TEXT: key set differs from the database \(writer tab\)/],
+    [{ lastCopy: [] }, /STORY_TEXT is not in tonight's list/],
+    [{ writer: [{ ...w, write_event_id: null }] }, /STORY_TEXT: no write_event id/],
+  ];
+  for (const [over, re] of cases) assert.throws(() => buildPull(wsnap(over), { expectedTabs: ['STORY_TEXT'] }), re, String(re));
+});
+
+test('9 (unit): a snapshot from a database without 0009 (no writer list) behaves exactly as before', () => {
+  const a = buildPull(snap(), { expectedTabs: ['STORY_TEXT'] }), b = buildPull({ ...snap(), writer: [] }, { expectedTabs: ['STORY_TEXT'] });
+  assert.deepEqual(a, b);
+});
