@@ -216,3 +216,9 @@ test('C9 11 / test 13 + 34: lost reply then ALREADY; unfinished_logs pages 20, 2
     assert.ok(rest.batches.every(b => !first.batches.some(x => x.batch_id === b.batch_id)));
   });
 });
+
+test('story ids: 3 digits up to ST999, then 4 (STORY-PLAN v1.12 step 8.3)', async () => {
+  const db = await freshDb9({ hook: true, seq: 998 });
+  const r = await withWriter(db, c => putResult(c, fileArgs(resultObj({ a: 1, n: 3 }))));
+  assert.deepEqual(r.story_ids, ['ST998', 'ST999', 'ST1000']);
+});

@@ -112,7 +112,8 @@ test('events_since page of 200: later events of page keys beyond the page come a
   const db = await freshDb9({ hook: true });
   await withWriter(db, async c => {
     assert.equal((await putResult(c, fileArgs(resultObj({ a: 1, n: 100 })))).status, 'PASS');
-    assert.equal((await putResult(c, fileArgs(resultObj({ a: 2, n: 150 })))).status, 'PASS');
+    assert.equal((await putResult(c, fileArgs(resultObj({ a: 2, n: 100 })))).status, 'PASS');
+    assert.equal((await putResult(c, fileArgs(resultObj({ a: 3, n: 50 })))).status, 'PASS');
     const row = (await liveRows(db, 'STORIES')).find(r => r.row_key === 'ST900').row_raw;
     await putEdit(c, fileArgs(edit([{ op: 'edit', tab: 'STORIES', key: 'ST900', col: 'notes', old: row.notes, new: 'late' }])));
     const p = await call(c, 'events_since', ['STORIES']);

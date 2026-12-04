@@ -159,3 +159,16 @@ test('test 11: 0009 up, down, up; down refused once a writer batch exists; unlis
   assert.equal((await withWriter(db, c => putResult(c, fileArgs(resultObj({ a: 1 }))))).status, 'PASS');
   await assert.rejects(applyFile(db, M9_DOWN), /writer batch exists/);
 });
+
+test('db/smoke/0009_smoke.sql passes right after 0009; env_guard refuses a mismatch', async () => {
+  const fs = await import('node:fs');
+  const db = await freshDb9({ writer: false });
+  const smoke = fs.readFileSync(new URL('../../smoke/0009_smoke.sql', import.meta.url), 'utf8');
+  const r = await q(db, smoke);
+  assert.equal(r.at(-1).rows[0].result, 'ALL PASS');
+  const guard = fs.readFileSync(new URL('../../guard/env_guard.sql', import.meta.url), 'utf8');
+  await assert.rejects(q(db, guard.replaceAll('__TARGET__', 'production')), /environment guard/);
+  const p = await freshDb9({ env: 'production', writer: false });
+  await q(p, guard.replaceAll('__TARGET__', 'production'));
+  await assert.rejects(q(p, guard.replaceAll('__TARGET__', 'rehearsal')), /environment guard/);
+});
