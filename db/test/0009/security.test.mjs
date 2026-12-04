@@ -196,6 +196,7 @@ test('non-superuser owner (like Neon): 0009 up, smoke, owner reads, fence, down'
     await q(DB, readMigration(M9_DOWN), [], 'owner47');
     await q(DB, readMigration(M9), [], 'owner47');
     assert.equal((await q(DB, `SELECT research.close_writer_fence('drill') r`, [], 'owner47')).rows[0].r.closed, true);
+    await q(DB, HOOK_SQL, [], 'owner47');   // Copilot review: the test hook loads as a non-superuser owner too
   } finally {
     await q('postgres', `DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
   }
