@@ -132,7 +132,8 @@ function monitorCheck() {
   var rows = (answer.tabs || []).map(function (x) {
     var h = x.hours_since_good == null ? null : Number(x.hours_since_good);
     tabs[x.tab] = { s: x.status, h: h };
-    if (GOOD.indexOf(x.status) < 0) notGood++;
+    if (x.owner === 'writer') tabs[x.tab].o = 'w';            // plan 47 stage 4: good only with MIRROR_OK
+    if ((x.owner === 'writer' ? ['MIRROR_OK'] : GOOD).indexOf(x.status) < 0) notGood++;
     return [t, 'monitor ' + x.tab, x.status, 'reason ' + (x.reason == null ? '-' : x.reason) + '; hours ' + (h == null ? '-' : h) +
       '; copy ' + (x.copy_id || '-')];
   });

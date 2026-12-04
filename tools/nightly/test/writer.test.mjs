@@ -212,10 +212,10 @@ test('18: inside a run, a call within 4 minutes of the last answer costs no wake
   s.ctx.writer();                                       // a new run: charged (review 7: "within the last 4 minutes of this run")
   assert.equal(JSON.parse(s.w.props['w.wake']).part1, 2);
   s.drop('result__A2.json', resultText(2)); s.drop('result__A3.json', resultText(3)); s.later(10);
-  let n = 0;
-  s.door.override.put_result = () => { if (++n === 1) s.w.clock.t += 5 * 60000; return null; };   // a 5-minute gap inside the run
+  s.w.appendMs = 75000;                                 // 4 log appends: a 5-minute gap between put_result and logs_done
   s.ctx.writer();
   assert.equal(JSON.parse(s.w.props['w.wake']).part1, 4, 'run start + one after the 5-minute gap');
+  assert.ok(s.writerRows()[2][7].includes('files'), 'A3 left for the next run (time)');
 });
 
 test('18: part 1 cap reached: no Neon call, reported, the tick still runs; next day the counter starts again', () => {

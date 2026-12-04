@@ -121,12 +121,16 @@ function recoverLogs() {
       out.pages++;
       if (page.status !== 'PASS') throw new Error('unfinished_logs: ' + JSON.stringify(page).slice(0, 300));
       if (!page.batches.length) { out.done = true; break; }
-      page.batches.forEach(function (b) {
+      for (var bi = 0; bi < page.batches.length; bi++) {
+        var b = page.batches[bi];
+        if (wTimeLeft_(run) < 60000) { out.note = 'time: run recoverLogs again'; break; }      // review 8
         var r = wReconcile_(run, cfg, b.batch_id, b.logs);
-        if (r.diff) { wReport_(cfg, 'log-diff__' + b.assignment_id, { batch_id: b.batch_id, diff: r.diff }); out.stopped.push(b.batch_id); return; }
+        if (r.short) { out.stopped.push(b.batch_id); continue; }
+        if (r.diff) { wReport_(cfg, 'log-diff__' + b.assignment_id, { batch_id: b.batch_id, diff: r.diff }); out.stopped.push(b.batch_id); continue; }
         var ld = wCall_(run, cfg, 'logs_done', { batch_id: b.batch_id, keys: r.keys }, null);
         if (ld.status === 'PASS') out.confirmed.push(b.batch_id); else out.stopped.push(b.batch_id);
-      });
+      }
+      if (out.note) break;
       after = page.last_batch_id;
     }
   } finally {
@@ -246,7 +250,7 @@ function wTick_(run, cfg, inbox) {
     nowUtc: new Date().toISOString(),
     msLeft: function () { return wTimeLeft_(run); },
     wakeLeft: function () { var w = wWake_(props); return Math.max(0, WRITER.CAPS.queue - w.queue); },
-    awake: Date.now() - Number(props.getProperty('w.lastNeon') || 0) < WRITER.AWAKE_MS,
+    awake: wAwake_(run),
     copyFresh: props.getProperty('w.copyFresh') === 'true',
     copyFreshUtc: props.getProperty('w.copyFreshUtc') || null,
     pendingResults: inbox.pending.slice(),
@@ -317,14 +321,16 @@ function wFile_(run, cfg, f, inbox) {
   run.counts.files++;
   var status = ans && ans.status;
   if (status === 'PASS' || status === 'ALREADY') {
-    c.tries = 0; delete c.next;
-    if (status === 'PASS') WRITER.TABS.forEach(function (t) { wTabSet_(props, t, { behind: true }); });
+    delete c.next;                                          // tries kept: a logs_done refusal keeps counting (review 6)
+    // PASS or ALREADY: the batch's events may not be copied yet (a lost reply), so both tabs are work (review 1)
+    WRITER.TABS.forEach(function (t) { wTabSet_(props, t, { behind: true }); });
     if (f.kind === 'edit') { wMove_(f, 'edits/done'); props.deleteProperty('w.f.' + f.id); return; }
     c.acc = sha; c.batch = ans.batch_id;
     wFileSave_(props, f.id, c);
     wDropPending_(inbox, f);
     if (!ans.logs_done) {
       var r = wReconcile_(run, cfg, ans.batch_id, ans.logs);
+      if (r.short) { run.notes.push(f.name + ': ' + r.short + '; next run repeats'); return; }   // review 5: stays in results
       if (r.diff) {
         wReport_(cfg, 'log-diff__' + WRITER.RESULT_NAME.exec(f.name)[1], { file: f.name, batch_id: ans.batch_id, diff: r.diff });
         wStopFile_(f, 'results/stopped', 'log rows differ: see the log-diff report');
@@ -332,7 +338,7 @@ function wFile_(run, cfg, f, inbox) {
         return;
       }
       var ld = wCall_(run, cfg, 'logs_done', { batch_id: ans.batch_id, keys: r.keys }, 'part1');
-      if (!ld || ld.status !== 'PASS') { run.notes.push(f.name + ' logs_done: ' + JSON.stringify(ld).slice(0, 200)); return; }
+      if (!ld || ld.status !== 'PASS') { wRetryFile_(run, f, c, inbox, 'logs_done ' + ((ld && ld.reason) || JSON.stringify(ld))); return; }
     }
     wMove_(f, 'results/done');
     props.deleteProperty('w.f.' + f.id);
@@ -341,16 +347,22 @@ function wFile_(run, cfg, f, inbox) {
     props.deleteProperty('w.f.' + f.id);
     if (f.kind === 'result') wDropPending_(inbox, f);
   } else {                                                  // RETRY, or anything unexpected
-    c.tries = (c.tries || 0) + 1;
-    run.notes.push(f.name + ' ' + (status || 'no status') + ' ' + c.tries + ': ' + String((ans && ans.reason) || JSON.stringify(ans)).slice(0, 200));
-    if (c.tries >= WRITER.MAX_TRIES) {
-      wStopFile_(f, f.kind === 'result' ? 'results/stopped' : 'edits/stopped', 'RETRY ' + c.tries + ' times: ' + ((ans && ans.reason) || ''));
-      props.deleteProperty('w.f.' + f.id);
-      if (f.kind === 'result') wDropPending_(inbox, f);
-    } else {
-      c.next = Date.now() + WRITER.BACKOFF_MS;
-      wFileSave_(props, f.id, c);
-    }
+    wRetryFile_(run, f, c, inbox, status === 'RETRY' ? String(ans.reason || '') : (status || 'no status') + ' ' + JSON.stringify(ans));
+  }
+}
+
+// a RETRY-like answer: 30 minutes; the 6th moves the file to stopped (review 6: logs_done STOPPED counts too)
+function wRetryFile_(run, f, c, inbox, why) {
+  var props = run.props;
+  c.tries = (c.tries || 0) + 1;
+  run.notes.push(f.name + ' try ' + c.tries + ': ' + String(why).slice(0, 200));
+  if (c.tries >= WRITER.MAX_TRIES) {
+    wStopFile_(f, f.kind === 'result' ? 'results/stopped' : 'edits/stopped', 'RETRY ' + c.tries + ' times: ' + why);
+    props.deleteProperty('w.f.' + f.id);
+    if (f.kind === 'result') wDropPending_(inbox, f);
+  } else {
+    c.next = Date.now() + WRITER.BACKOFF_MS;
+    wFileSave_(props, f.id, c);
   }
 }
 
@@ -409,6 +421,7 @@ function wReconcile_(run, cfg, batchId, logs) {
     var x = keys[k];
     if (!again[x.dest]) again[x.dest] = wReadLog_(ss.getSheetByName(WRITER.LOGS[x.dest]), x.dest);
     var back = again[x.dest].byKey[x.key] || [];
+    if (!back.length) return { short: x.key + ' not yet visible after the append' };
     if (back.length !== 1 || !wSameCells_(back[0], x.cells)) return { diff: { dest: x.dest, key: x.key, stored: x.cells, tracker: back, after: 'append' } };
   }
   return { keys: keys.map(function (x) { return x.key; }) };
@@ -461,16 +474,22 @@ function wTabDue_(run, tab) {
 }
 
 /** One page of events: every row key's chain up to hw, written and read back, then copy_done. */
+// returns 'done' (up to date), 'more' (another page waits), 'fail', 'stopped', 'time' or 'notmine'
 function wCopyTab_(run, cfg, tab, budget) {
   var props = run.props;
-  var ans = wCall_(run, cfg, 'events_since', { tab: tab }, budget);
+  // an HTTP error answer on the copy is a short tab failure; no reply at all stays a transport error (review 3)
+  var call = function (fn, args) {
+    try { return wCall_(run, cfg, fn, args, budget); }
+    catch (e) { if (e.wHttp) return { httpError: e.message }; throw e; }
+  };
+  var ans = call('events_since', { tab: tab });
   if (!ans || ans.status !== 'PASS') {
-    if (ans && /not writer-owned/.test(String(ans.reason))) { wTabSet_(props, tab, { behind: false }); run.notes.push(tab + ' is not writer-owned'); return; }
-    return wTabFail_(run, cfg, tab, 'events_since: ' + JSON.stringify(ans).slice(0, 300));
+    if (ans && /not writer-owned/.test(String(ans.reason))) { wTabSet_(props, tab, { behind: false }); run.notes.push(tab + ' is not writer-owned'); return 'notmine'; }
+    return wTabFail_(run, cfg, tab, 'events_since: ' + (ans && ans.httpError ? ans.httpError : JSON.stringify(ans).slice(0, 300)));
   }
   if (!ans.events.length) {
     wTabSet_(props, tab, { behind: false, fails: 0, next: undefined });
-    return;
+    return 'done';
   }
   var sheet, model;
   try {
@@ -498,20 +517,22 @@ function wCopyTab_(run, cfg, tab, budget) {
       why = 'tracker value of ' + key + ' is not in its chain';
     }
     if (!why) {
-      if (wTimeLeft_(run) < WRITER.MARGIN_MS) { run.leftover.push(tab + ' copy'); return; }    // cursor stays
+      if (wTimeLeft_(run) < WRITER.MARGIN_MS) { run.leftover.push(tab + ' copy'); return 'time'; }    // cursor stays
       try {
         wCheck_(run);
+        model.run = run;
         why = wWriteRow_(sheet, model, key, rows[0], targetState);
       } catch (e) { if (e.wStop) throw e; return wTabFail_(run, cfg, tab, 'write ' + key + ': ' + e.message); }
       run.counts.events++;
     }
-    if (why) return wTabStop_(run, cfg, tab, why, { key: key, tracker: rows.map(function (n) { return model.states[n]; }), chain: chain });
+    if (why) { wTabStop_(run, cfg, tab, why, { key: key, tracker: rows.map(function (n) { return model.states[n]; }), chain: chain }); return 'stopped'; }
   }
-  var done = wCall_(run, cfg, 'copy_done', { tab: tab, event_id: ans.page_last }, budget);
-  if (!done || done.status !== 'PASS') return wTabFail_(run, cfg, tab, 'copy_done: ' + JSON.stringify(done).slice(0, 300));
+  var done = call('copy_done', { tab: tab, event_id: ans.page_last });
+  if (!done || done.status !== 'PASS') return wTabFail_(run, cfg, tab, 'copy_done: ' + (done && done.httpError ? done.httpError : JSON.stringify(done).slice(0, 300)));
   wTabSet_(props, tab, { behind: ans.page_last < ans.hw, fails: 0, next: undefined });
   props.setProperty('w.copyFresh', String(!!done.copy_fresh));
   props.setProperty('w.copyFreshUtc', new Date().toISOString());
+  return ans.page_last < ans.hw ? 'more' : 'done';
 }
 
 // a short failure: no flag, cursor stays, 30 minutes; the 6th in a row stops the tab with a report
@@ -520,8 +541,9 @@ function wTabFail_(run, cfg, tab, why) {
   run.notes.push(tab + ' copy failure ' + fails + ': ' + why);
   run.props.setProperty('w.copyFresh', 'false');
   run.props.setProperty('w.copyFreshUtc', new Date().toISOString());
-  if (fails >= WRITER.MAX_TRIES) return wTabStop_(run, cfg, tab, fails + ' copy failures in a row: ' + why, { last: why });
+  if (fails >= WRITER.MAX_TRIES) { wTabStop_(run, cfg, tab, fails + ' copy failures in a row: ' + why, { last: why }); return 'stopped'; }
   wTabSet_(run.props, tab, { fails: fails, next: Date.now() + WRITER.BACKOFF_MS });
+  return 'fail';
 }
 
 // a value outside the chain (or 6 failures): report, then mirror_stop
@@ -614,6 +636,7 @@ function wWriteRow_(sheet, model, key, rowNum, target) {
   }
   var range = sheet.getRange(rowNum, 1, 1, model.ncols);
   range.setNumberFormat('@');
+  if (model.run) wCheck_(model.run);
   range.setRichTextValues([rich]);
   var back = wRowBack_(sheet, model, rowNum);
   if (!wSame_(back, target)) return 'read-back of ' + key + ' differs from what was written';
@@ -643,12 +666,20 @@ function wRich_(model, st) {
 // ---------------------------------------------------------------- mirrorCheck (part 1 section 4)
 
 function wMirrorRun_(run, cfg) {
-  var props = run.props, results = {};
+  var props = run.props, results = {}, short = [];
+  // every page first; a tab whose copy is not up to date is not mirror-checked (a short failure must not become a
+  // MIRROR_DIFF stop; review 2). A stopped tab is still checked: that is the by-hand check after a rebuild.
   WRITER.TABS.forEach(function (tab) {
-    try { if (!wTabCache_(props, tab).stopped) wCopyTab_(run, cfg, tab, null); }
-    catch (e) { if (e.wStop) throw e; run.notes.push(tab + ' copy: ' + e.message); }
+    if (wTabCache_(props, tab).stopped) return;
+    wTabSet_(props, tab, { next: undefined });
+    var r;
+    try {
+      do { r = wCopyTab_(run, cfg, tab, null); } while (r === 'more' && wTimeLeft_(run) >= WRITER.MARGIN_MS);
+    } catch (e) { if (e.wStop) throw e; r = 'error: ' + e.message; }
+    if (r !== 'done' && r !== 'stopped' && r !== 'notmine') { short.push(tab); results[tab] = 'not mirror-checked: copy not up to date (' + r + ')'; }
   });
   WRITER.TABS.forEach(function (tab) {
+    if (short.indexOf(tab) >= 0) return;
     try {
       for (var attempt = 1; attempt <= 2; attempt++) {
         var snap = wCall_(run, cfg, 'tab_snapshot', { tab: tab }, null);
@@ -662,6 +693,7 @@ function wMirrorRun_(run, cfg) {
     } catch (e) { if (e.wStop) throw e; results[tab] = 'error: ' + e.message; }
   });
   var tonight = null, health = null;
+  wCheck_(run);                                              // review 4: the pause check before this door call too
   try { tonight = callDb_(cfg, 'tonight', {}); } catch (e) { run.notes.push('database unreachable (tonight): ' + e.message); }
   try { health = wCall_(run, cfg, 'writer_health', {}, null); } catch (e) { if (e.wStop) throw e; run.notes.push('writer_health: ' + e.message); }
   if (health && health.status === 'PASS') {
@@ -671,7 +703,7 @@ function wMirrorRun_(run, cfg) {
       if (WRITER.TABS.indexOf(t.tab) >= 0) wTabSet_(props, t.tab, { stopped: !!t.stopped, behind: Number(t.behind) > 0 });
     });
   }
-  var problems = wHealthProblems_(run, cfg, health);
+  var problems = short.map(function (t) { return t + ' ' + results[t]; }).concat(wHealthProblems_(run, cfg, health));
   run.notes.unshift('mirrorCheck ' + WRITER.TABS.map(function (t) { return t + ' ' + (results[t] || 'not checked'); }).join('; '));
   wCheck_(run);
   wMirrorStatusRow_(run, cfg, tonight, problems);
@@ -776,8 +808,7 @@ function wNightStuck_(sheet, group) {
 function wCall_(run, cfg, fn, args, budget) {
   wCheck_(run);
   var props = run.props;
-  var awake = Date.now() - Number(props.getProperty('w.lastNeon') || 0) < WRITER.AWAKE_MS;
-  if (!awake && budget && !wCharge_(run, budget)) {
+  if (!wAwake_(run) && budget && !wCharge_(run, budget)) {
     var b = new Error('wake budget used up (' + budget + ')'); b.wBudget = budget; throw b;
   }
   if (!run.whoami && fn !== 'whoami') {
@@ -800,7 +831,7 @@ function wFetch_(run, cfg, fn, args) {
     });
   } catch (e) { var t = new Error(fn + ': ' + e.message); t.wTransport = true; throw t; }
   var code = resp.getResponseCode(), text = resp.getContentText();
-  if (code !== 200) { var h = new Error(fn + ' HTTP ' + code + ': ' + String(text).slice(0, 300)); h.wTransport = true; throw h; }
+  if (code !== 200) { var h = new Error(fn + ' HTTP ' + code + ': ' + String(text).slice(0, 300)); h.wTransport = true; h.wHttp = code; throw h; }
   var out;
   try { out = JSON.parse(text); } catch (e) { var u = new Error(fn + ': unreadable reply'); u.wTransport = true; throw u; }
   run.props.setProperty('w.lastNeon', String(Date.now()));
@@ -840,6 +871,11 @@ function wCharge_(run, side) {
 function wNewRun_(kind, props) {
   return { kind: kind, start: Date.now(), props: props, notes: [], leftover: [], counts: { files: 0, events: 0 },
            wakes: { part1: 0, queue: 0 }, whoami: false, transport: '', tick: null, stopped: false };
+}
+// a Neon answer within the last 4 minutes OF THIS RUN (contract G1; review 7: an earlier run's answer does not count)
+function wAwake_(run) {
+  var last = Number(run.props.getProperty('w.lastNeon') || 0);
+  return last >= run.start && Date.now() - last < WRITER.AWAKE_MS;
 }
 function wTimeLeft_(run) { return (run.kind === 'attended' ? WRITER.ATTENDED_MS : WRITER.RUN_MS) - (Date.now() - run.start); }
 // the pause check before every Sheets write and every door call (attended recovery runs while paused on purpose)
@@ -884,6 +920,7 @@ function wStatusRow_(run, cfg) {
   var ss = SpreadsheetApp.openById(cfg.statusId), sh = ss.getSheetByName('writer');
   if (!sh) {
     sh = ss.insertSheet('writer');
+    wCheck_(run);
     sh.appendRow(['run_utc', 'files', 'events_copied', 'wakes_part1_today', 'wakes_queue_today', 'wakes_this_run', 'transport',
                   'leftover', 'tick_status', 'tick_ms', 'cap_hit', 'note', 'client_version', 'queue_version']);
   }
@@ -891,6 +928,7 @@ function wStatusRow_(run, cfg) {
   var row = [new Date().toISOString(), run.counts.files, run.counts.events, w.part1, w.queue, JSON.stringify(run.wakes),
              run.transport, run.leftover.join('; '), t.statusText || '', t.tickMs == null ? '' : t.tickMs, t.capHit ? 'yes' : '',
              run.notes.join(' | ').slice(0, 45000), CLIENT_VERSION, typeof QUEUE_VERSION === 'undefined' ? '' : QUEUE_VERSION];
+  wCheck_(run);
   sh.appendRow(row.map(function (v) { return "'" + v; }));
 }
 
