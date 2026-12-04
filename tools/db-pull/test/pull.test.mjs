@@ -11,6 +11,7 @@ import { requireIsolated, freshDb, cleanup, q, withLoader, putTab, nyDate, ago, 
 import { runPull, toCsv, csvColumns } from '../lib.mjs';
 import { exportStories, exportAll } from '../../stories-export/lib.mjs';
 import { AREA_SHEET_HEADERS, areaHeaders } from '../../../db/test/0008/helpers8.mjs';
+import { freshDb9, setWriterOwned, withWriter, resultObj, fileArgs, putResult, putEdit, liveRows } from '../../../db/test/0009/helpers9.mjs';
 
 before(requireIsolated);
 after(cleanup);
@@ -216,4 +217,102 @@ test('7b + pull: the pull needs only nyc_reader rights (runs as nyc_reader; the 
     assert.match(seen[0], /BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY/);
     assert.ok(seen.every(s => !/\b(INSERT|UPDATE|DELETE|CREATE|ALTER|GRANT)\b/i.test(s)), seen.join('\n'));
   } finally { await c.end(); await q(db, `ALTER ROLE nyc_reader NOLOGIN`); }
+});
+
+// ---- plan 47 stage 4 PR 3 (part 1 section 3, test 9): writer-owned tabs ----
+// STORIES and STORY_TEXT first copied through the door (as production has them now), then switched to the writer
+// (cutover item 11), then a result through the writer. The pull reads them as the database holds them, with no
+// mirror requirement, and records the newest write_event id it read in the same snapshot as the rows.
+async function writerWorld() {
+  const db = await freshDb9({ writer: false, hook: true }); const g = await nyDate(db);
+  await onlyTabs(db, TABS);
+  for (const [tab, rows] of Object.entries(sheets(1))) assert.equal((await send(db, g, tab, rows, ago(30))).status, 'PASS', tab);
+  await setWriterOwned(db, 900);
+  return { db, g };
+}
+const result = a => { const o = resultObj({ a, n: 2 }); for (const s of o.stories) s.notes = 'hook_ok yes'; return o; };
+const maxEvent = async (db, tab) => String((await q(db, `SELECT coalesce(max(event_id), 0) m FROM research.write_event WHERE tab = $1`, [tab])).rows[0].m);
+const csvOf = (rows, tab) => toCsv(csvColumns(headersFor(tab)), rows.map(r => csvColumns(headersFor(tab)).map(h => r.row_raw[h])));
+
+test('9: writer-owned STORIES and STORY_TEXT: the pull passes with no mirror row, rows equal the database, manifest records owner and event id; the writer rows reach the exporter', async () => {
+  const { db } = await writerWorld();
+  assert.equal((await withWriter(db, c => putResult(c, fileArgs(result(1))))).status, 'PASS');
+  // no MIRROR_OK today: tonight() does not call the writer tabs good; the pull does not ask it to
+  assert.notEqual((await q(db, `SELECT status FROM research.raw_last_copy WHERE tab = 'STORIES'`)).rows[0].status, 'PASS');
+  const dir = tmp(), pullDir = path.join(dir, 'pull');
+  const m = await pullAsReader(db, pullDir);
+  for (const tab of ['STORIES', 'STORY_TEXT']) {
+    const live = await liveRows(db, tab);
+    assert.equal(m.tabs[tab].owner, 'writer', tab);
+    assert.equal(m.tabs[tab].write_event_id, await maxEvent(db, tab), tab);
+    assert.equal(m.tabs[tab].rows, live.length, tab);
+    // cell for cell what the database holds, both tabs (ChatGPT PR 3 round 1, finding 2). Order written out here, not
+    // taken from lib.mjs: by id, then run_id, byte-wise (README); STORIES keys have no run part.
+    const b = s => Buffer.from(s, 'utf8');
+    const byKey = [...live].sort((x, y) => { const [i1, r1 = ''] = x.row_key.split('@'), [i2, r2 = ''] = y.row_key.split('@');
+      return Buffer.compare(b(i1), b(i2)) || Buffer.compare(b(r1), b(r2)); });
+    assert.equal(fs.readFileSync(path.join(pullDir, `${tab}.csv`), 'utf8'), csvOf(byKey, tab), tab);
+  }
+  assert.equal(m.tabs.STORIES.rows, 3 + 2, 'the 3 copied rows plus the 2 the writer added');
+  assert.equal(m.tabs.AREAS.owner, 'copy'); assert.equal(m.tabs.AREAS.write_event_id, undefined);
+  assert.deepEqual(m.copies, [...new Set(['AREAS', 'AREA_HOOKS'].map(t => m.tabs[t].copy_id))].sort(), 'only copy tabs name copies');
+  const mf = JSON.parse(fs.readFileSync(path.join(pullDir, 'manifest.json'), 'utf8'));
+  assert.equal(mf.schema_version, '0009'); assert.equal(mf.tabs.STORIES.write_event_id, m.tabs.STORIES.write_event_id);
+  // P4: a row added through the writer appears in the export
+  const ids = ['ST001', 'ST0010', 'ST002', 'ST900', 'ST901'];
+  fixedFiles(dir, ids);
+  const out = exp(dir, pullDir).groups.flatMap(x => x.stories).map(s => s.id);
+  assert.ok(out.includes('ST900') && out.includes('ST901'), out.join(','));
+});
+
+test('9: rows and event id come from one snapshot: a writer commit between the pull\'s reads does not mix in; the next pull sees it', async () => {
+  const { db } = await writerWorld();
+  assert.equal((await withWriter(db, c => putResult(c, fileArgs(result(1))))).status, 'PASS');
+  const ev1 = await maxEvent(db, 'STORIES');
+  await q(db, `ALTER ROLE nyc_reader LOGIN`);
+  const c = new pg.Client({ host: HOST, user: 'nyc_reader', database: db });
+  await c.connect();
+  try {
+    let landed = false;
+    // ChatGPT PR 3 round 1, finding 1: another session commits a second result right after the pull's row read returns
+    // and before it reads writer_tab_pull, so a view read in any other snapshot would disagree with the rows
+    const spy = { query: async (...a) => {
+      const sql = String(a[0]);
+      if (/writer_tab_pull/.test(sql) && !/to_regclass/.test(sql)) assert.ok(landed, 'the commit landed before the view read');
+      const r = await c.query(...a);
+      if (/FROM research\.raw_row/.test(sql)) { const w = await withWriter(db, x => putResult(x, fileArgs(result(2)))); assert.equal(w.status, 'PASS'); landed = true; } return r; } };
+    const m = await runPull({ client: spy, outDir: tmp(), expectedTabs: TABS, meta: { host: 'local-test' } });
+    assert.ok(landed, 'the second result committed during the pull');
+    assert.notEqual(await maxEvent(db, 'STORIES'), ev1, 'it did commit');
+    assert.equal(m.tabs.STORIES.write_event_id, ev1, 'the event id of the snapshot, not the later one');
+    assert.equal(m.tabs.STORIES.rows, 5, 'the rows of the snapshot, not the later ones');
+    const m2 = await runPull({ client: c, outDir: tmp(), expectedTabs: TABS, meta: { host: 'local-test' } });
+    assert.equal(m2.tabs.STORIES.write_event_id, await maxEvent(db, 'STORIES')); assert.equal(m2.tabs.STORIES.rows, 7);
+  } finally { await c.end(); await q(db, `ALTER ROLE nyc_reader NOLOGIN`); }
+});
+
+test('9: an edit and a retire through the writer show in the next pull; nyc_reader still cannot read writer tables', async () => {
+  const { db } = await writerWorld();
+  assert.equal((await withWriter(db, c => putResult(c, fileArgs(result(1))))).status, 'PASS');
+  const st900 = (await liveRows(db, 'STORIES')).find(r => r.row_key === 'ST900').row_raw;
+  const ed = { format: 'nyc-edit/1', editor: 'claude-2026-12-04', why: 'test 9', changes: [
+    { op: 'edit', tab: 'STORIES', key: 'ST900', col: 'notes', old: st900.notes, new: 'hook_ok yes; edited' },
+    { op: 'retire', tab: 'STORIES', key: 'ST901', reason: 'test 9' }] };
+  const r = await withWriter(db, c => putEdit(c, fileArgs(ed)));
+  assert.equal(r.status, 'PASS', JSON.stringify(r));
+  const dir = tmp();
+  const m = await pullAsReader(db, dir);
+  const csv = fs.readFileSync(path.join(dir, 'STORIES.csv'), 'utf8');
+  assert.match(csv, /hook_ok yes; edited/); assert.doesNotMatch(csv, /"ST901"/);
+  assert.equal(m.tabs.STORIES.rows, 4); assert.equal(m.tabs.STORIES.write_event_id, await maxEvent(db, 'STORIES'));
+  for (const t of ['write_event', 'writer_log', 'log_row'])
+    assert.equal((await q(db, `SELECT has_table_privilege('nyc_reader', 'research.${t}', 'SELECT') x`)).rows[0].x, false, t);
+});
+
+test('9 (review 4): on a 0009 database with writer-owned story tabs, a copy-owned tab is still refused when not good tonight', async () => {
+  const { db, g } = await writerWorld();
+  await withLoader(db, c => putTab(c, { group: g, tab: 'AREAS', headers: payload('AREAS', []).headers, rows: [], utc: ago(10) }));
+  const out = tmp();
+  await assert.rejects(pullAsReader(db, out), /AREAS is not good tonight \(STOPPED\)/);
+  assert.deepEqual(fs.readdirSync(out), [], 'nothing written');
 });

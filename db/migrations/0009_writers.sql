@@ -13,6 +13,8 @@
 --    unfinished_logs, logs_done, events_since, tab_snapshot, copy_done, mirror_stop, mirror_result, writer_health, whoami.
 -- 6. Contract objects: queue_hook (stub: STOPPED queue not installed), queue_alarm (stub: ''), copy_fresh(),
 --    fence_closed(), view live_story_rows; owner SQL close_writer_fence() (attended, contract C8).
+-- 7. View writer_tab_pull for the plan 60 pull (part 1 section 3, PR 3): per writer-owned tab the newest write_event id,
+--    the live row count and the key-set hash, read by nyc_reader in the pull's one snapshot (SELECT only).
 -- Runs as the owner of schema research, after 0008, only on a database marked with nyc.env (contract C11).
 -- Way back: 0009_writers.down.sql, only while no writer batch exists. Tested on PostgreSQL 16 (local) and 18 (CI).
 BEGIN;
@@ -1186,7 +1188,24 @@ CREATE FUNCTION api.whoami()
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS
 $$ SELECT coalesce(nullif(current_setting('nyc.env', true), ''), 'unmarked') $$;
 
--- ---------- 8. owners, grants (nothing for PUBLIC; nyc_door, nyc_loader, nyc_reader, importer gain nothing) ----------
+-- ---------- 7b. the pull's view of writer-owned tabs (part 1 section 3, PR 3) ----------
+-- Owned by the schema owner like the 0008 views (it reads as the owner). Per writer-owned tab: the newest write_event id
+-- (0 if none), the live row count and the key-set hash over the same rows as research.raw_row (the put_tab keyset rule, 0006: keys in
+-- byte order, joined by newline; built-in sha256, since a function in a view is checked against the reader). The pull reads it and raw_row in one REPEATABLE READ READ ONLY transaction, so the event
+-- id and the rows are one state. No mirror requirement: the database is the truth for these tabs.
+CREATE VIEW research.writer_tab_pull AS
+  SELECT s.tab,
+         coalesce((SELECT max(e.event_id) FROM research.write_event e WHERE e.tab = s.tab), 0) AS write_event_id,
+         k.row_count,
+         encode(sha256(convert_to(coalesce(k.keys, ''), 'UTF8')), 'hex') AS keyset_sha256
+  FROM research.tab_schema s
+  CROSS JOIN LATERAL (SELECT count(*) AS row_count, string_agg(r.row_key, E'\n' ORDER BY r.row_key COLLATE "C") AS keys
+                      FROM research.raw_row r WHERE r.tab = s.tab) k          -- one pass over the rows (Copilot PR 3)
+  WHERE s.owner = 'writer';
+REVOKE ALL ON research.writer_tab_pull FROM PUBLIC;
+GRANT SELECT ON research.writer_tab_pull TO nyc_reader;
+
+-- ---------- 8. owners, grants (nothing for PUBLIC; nyc_door, nyc_loader, importer gain nothing; nyc_reader only SELECT on writer_tab_pull, 7b) ----------
 REVOKE ALL ON FUNCTION research.queue_hook(bigint, text, text, jsonb), research.queue_alarm(), research.fence_closed(), research.copy_fresh(),
   research.row_hash(text[], jsonb), research.batch_logs(bigint), research.writer_call_check(), research.writer_outcome(text, text),
   research.close_writer_fence(text),
