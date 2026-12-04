@@ -119,6 +119,8 @@ export function writerWorld({ now = '2026-12-10T01:00:00Z', pins = {}, tabs = {}
   return { w, ctx, tr, status, F, door, ticks, sheet, writerRows, statusRows, inFolder, reports, drop, later, stale };
 }
 const fns = s => s.w.calls.map(c => c.fn);
+const story = (id, over = {}) => ({ story_id: id, place: `place ${id}`, original_link: `https://loc.gov/${id}`,
+  'original_link__urls': `["https://loc.gov/${id}"]`, 'pointer_source (modern, credit only)': '', 'pointer_source (modern, credit only)__urls': '[]', notes: 'n', ...over });
 const arr = x => Array.from(x);           // arrays made inside the script context have another prototype
 const plain = x => JSON.parse(JSON.stringify(x));
 
@@ -203,15 +205,17 @@ test('18: quiet day: the first run reads both tabs once (1 wake); later runs wit
   assert.equal(s.ticks.length, 6, 'the tick runs every run');
 });
 
-test('18: a call within 4 minutes of the last Neon answer costs no wake; one 5 minutes later does', () => {
+test('18: inside a run, a call within 4 minutes of the last answer costs no wake, one 5 minutes later does; a new run always charges', () => {
   const s = writerWorld();
   s.ctx.writer();                                       // 1 wake
   s.drop('result__A1.json', resultText(1)); s.later(3);
-  s.ctx.writer();                                       // awake: no wake
-  assert.equal(JSON.parse(s.w.props['w.wake']).part1, 1);
-  s.drop('result__A2.json', resultText(2)); s.later(5);
-  s.ctx.writer();
+  s.ctx.writer();                                       // a new run: charged (review 7: "within the last 4 minutes of this run")
   assert.equal(JSON.parse(s.w.props['w.wake']).part1, 2);
+  s.drop('result__A2.json', resultText(2)); s.drop('result__A3.json', resultText(3)); s.later(10);
+  let n = 0;
+  s.door.override.put_result = () => { if (++n === 1) s.w.clock.t += 5 * 60000; return null; };   // a 5-minute gap inside the run
+  s.ctx.writer();
+  assert.equal(JSON.parse(s.w.props['w.wake']).part1, 4, 'run start + one after the 5-minute gap');
 });
 
 test('18: part 1 cap reached: no Neon call, reported, the tick still runs; next day the counter starts again', () => {
@@ -247,6 +251,11 @@ test('13: result PASS: logs appended by key as text, read back, logs_done, then 
   assert.equal(s.w.props['w.f.' + call.body.drive_file_id], undefined, 'cache dropped after the move');
   const rel = s.w.releases[s.w.releases.length - 1];
   assert.ok(rel.flushedAt === rel.t, 'flush right before the lock release');
+  // review 11: with appends taking time, the status row lands after the reconcile flush: the last flush must still be at release
+  const t = writerWorld(); t.w.appendMs = 5;
+  t.drop('result__A1.json', resultText(1)); t.ctx.writer();
+  const r2 = t.w.releases[t.w.releases.length - 1];
+  assert.equal(r2.flushedAt, r2.t);
 });
 
 test('13 lost reply: put_result commits but the reply is lost; next run ALREADY appends each log row once', () => {
@@ -267,7 +276,7 @@ test('13 lost reply: put_result commits but the reply is lost; next run ALREADY 
 });
 
 test('13b: a crash after the RUNLOG append, after the second FILES append, and before the move: each next run finishes once', () => {
-  for (const failAt of [2, 4]) {
+  for (const failAt of [2, 3, 4]) {
     const s = writerWorld();
     s.drop('result__A1.json', resultText(1));
     let n = 0;
@@ -296,6 +305,38 @@ test('13b: a crash after the RUNLOG append, after the second FILES append, and b
   s.later(10); s.ctx.writer();
   assert.deepEqual(s.inFolder('results/done'), ['result__A1.json']);
   assert.equal(s.sheet('RUNLOG').length, 2, 'no second append');
+});
+
+test('13b: the logs_done reply lost after all appends: next run ALREADY with logs_done true, no append, file to done', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  s.door.override.logs_done = (body, d) => { d.override.logs_done = null; d.handle('logs_done', body); return { code: 502, text: 'lost' }; };
+  s.ctx.writer();
+  assert.ok(s.door.results.get('A1').done); assert.deepEqual(s.inFolder('results'), ['result__A1.json']);
+  s.later(31); s.ctx.writer();
+  assert.deepEqual(s.inFolder('results/done'), ['result__A1.json']);
+  assert.equal(s.sheet('RUNLOG').length, 2); assert.equal(s.sheet('FILES').length, 3);
+});
+
+test('review 5: a log row not yet visible on read-back leaves the file in results (no log-diff report)', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  const real = s.tr.getSheetByName;
+  s.tr.getSheetByName = n => { const sh = real(n); if (n === 'FILES') sh.appendRow = () => {}; return sh; };   // append "lands" later
+  s.ctx.writer();
+  assert.deepEqual(s.inFolder('results'), ['result__A1.json']); assert.equal(s.reports().length, 0);
+  assert.ok(!s.door.results.get('A1').done);
+  s.tr.getSheetByName = real; s.later(10); s.ctx.writer();
+  assert.deepEqual(s.inFolder('results/done'), ['result__A1.json']);
+});
+
+test('review 6: logs_done STOPPED counts like RETRY: 30-minute wait, the 6th moves the file to stopped with a report', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  s.door.override.logs_done = () => ({ code: 200, json: { status: 'STOPPED', reason: 'keys differ' } });
+  for (let i = 1; i <= 6; i++) { s.ctx.writer(); s.later(31); }
+  assert.deepEqual(s.inFolder('results/stopped'), ['result__A1.json']);
+  assert.equal(s.w.calls.filter(c => c.fn === 'logs_done').length, 6);
 });
 
 test('13c: a key already in the tab with one different cell, or twice: file to results/stopped, report, nothing confirmed or appended', () => {
@@ -328,6 +369,21 @@ test('12 + 18: RETRY waits 30 minutes (no wake for it meanwhile); the 6th RETRY 
   assert.deepEqual(s.inFolder('results/stopped'), ['result__A1.json']);
   const f = [...s.w.files.values()].find(x => x.name === 'result__A1.json');
   assert.match(f.description, /RETRY 6 times: lock wait/);
+});
+
+test('review 1: ALREADY after a lost reply also marks the tabs behind: the new rows reach the tracker in that run', () => {
+  const s = writerWorld();
+  s.ctx.writer();                                       // tabs known up to date
+  s.drop('result__A1.json', resultText(1));
+  s.door.override.put_result = (body, d) => {
+    d.override.put_result = null; d.handle('put_result', body);
+    d.add('STORIES', 'ST900', story('ST900'));         // what the committed result added
+    return { code: 502, text: 'bad gateway' };
+  };
+  s.later(10); s.ctx.writer();
+  s.later(31); s.ctx.writer();
+  assert.equal(s.sheet('STORIES').length, 2, 'copied in the ALREADY run');
+  assert.equal(s.door.cursor.STORIES, 1);
 });
 
 test('STOPPED: file to results/stopped with the reason; an edit file STOPPED to edits/stopped; ALREADY edit to done', () => {
@@ -427,8 +483,6 @@ test('G1: the tick is skipped with under 60 seconds left; the stub queue.gs retu
 
 // ---------------------------------------------------------------- the tracker copy
 
-const story = (id, over = {}) => ({ story_id: id, place: `place ${id}`, original_link: `https://loc.gov/${id}`,
-  'original_link__urls': `["https://loc.gov/${id}"]`, 'pointer_source (modern, credit only)': '', 'pointer_source (modern, credit only)__urls': '[]', notes: 'n', ...over });
 
 test('copy: adds become rich-text rows (whole-cell link), read back, then copy_done; a leading apostrophe survives', () => {
   const s = writerWorld();
@@ -523,6 +577,31 @@ test('16: a Sheets failure: no flag, cursor stays, 30 minutes; 6 in a row: repor
   assert.equal(t.door.cursor.STORIES, 1); assert.equal(JSON.parse(t.w.props['w.tab.STORIES']).fails, 0);
 });
 
+test('review 3: an HTTP error on events_since or copy_done is a short tab failure, not a whole-writer wait; the other tab and files go on', () => {
+  const s = writerWorld();
+  s.door.add('STORIES', 'ST900', story('ST900'));
+  s.door.add('STORY_TEXT', 'ST900@r', { story_id: 'ST900', run_id: 'r', lead_id: 'l', story_text: 't' });
+  s.door.override.events_since = b => (b.tab === 'STORIES' ? { code: 500, text: 'function broke' } : null);
+  s.drop('result__A1.json', resultText(1));
+  s.ctx.writer();
+  assert.equal(s.w.props['w.backoff'], undefined);
+  assert.equal(JSON.parse(s.w.props['w.tab.STORIES']).fails, 1);
+  assert.equal(s.door.cursor.STORY_TEXT, 2);
+  assert.deepEqual(s.inFolder('results/done'), ['result__A1.json']);
+  for (let i = 2; i <= 6; i++) { s.later(31); s.ctx.writer(); }
+  assert.match(s.door.stopped.STORIES, /6 copy failures in a row/);
+  const t = writerWorld();
+  t.door.add('STORIES', 'ST900', story('ST900'));
+  t.door.override.copy_done = () => ({ code: 503, text: 'unavailable' });
+  t.ctx.writer();
+  assert.equal(t.w.props['w.backoff'], undefined); assert.equal(JSON.parse(t.w.props['w.tab.STORIES']).fails, 1);
+  // a request with no reply at all is still the whole-writer wait
+  const u = writerWorld();
+  u.door.override.events_since = () => ({ hang: true });
+  u.ctx.writer();
+  assert.ok(Number(u.w.props['w.backoff']) > u.w.clock.t);
+});
+
 test('two tracker rows with the same key, or a database row with a column the tab lacks: the tab stops', () => {
   const s = writerWorld({ tabs: { STORIES: [H.STORIES, ['ST900', 'a', '', '', 'n'], ['ST900', 'b', '', '', 'n']] } });
   s.door.rows.STORIES.set('ST900', story('ST900'));
@@ -596,6 +675,29 @@ test('14 + C9 7: problems go to the stuck-claim column: stopped files (not stopp
                       /A3 no result, slot 9:45pm/, /slot 10:45pm missed/]) assert.match(stuck, want);
   assert.doesNotMatch(stuck, /A8/);
   assert.ok(!s.w.calls.some(c => c.fn === 'next_assignment'), 'no Neon for alarmText');
+});
+
+test('review 2: mirrorCheck copies every page first (450 events); a copy that fails skips mirror_result for that tab and is reported', () => {
+  const s = writerWorld({ now: '2026-12-10T11:30:00Z' });
+  for (let i = 0; i < 450; i++) s.door.add('STORIES', `ST${1000 + i}`, story(`ST${1000 + i}`));
+  s.ctx.mirrorCheck();
+  assert.equal(s.door.cursor.STORIES, 450); assert.equal(s.sheet('STORIES').length, 451);
+  assert.equal(s.door.mirror.filter(m => m.tab === 'STORIES').length, 1);
+  const t = writerWorld({ now: '2026-12-10T11:30:00Z' });
+  t.door.add('STORIES', 'ST900', story('ST900'));
+  t.w.richFailAt = 1;
+  t.ctx.mirrorCheck();
+  assert.deepEqual(t.door.mirror.map(m => m.tab), ['STORY_TEXT'], 'no mirror_result on a short copy: no MIRROR_DIFF stop');
+  assert.ok(!t.door.stopped.STORIES);
+  assert.match(t.statusRows()[0][4], /STORIES not mirror-checked: copy not up to date/);
+});
+
+test('review 4: a pause seen during mirrorCheck stops it before tonight() and the status row', () => {
+  const s = writerWorld({ now: '2026-12-10T11:30:00Z' });
+  s.door.override.mirror_result = (b, d) => { if (b.tab === 'STORY_TEXT') s.w.props.writer_paused = 'yes'; return null; };
+  s.ctx.mirrorCheck();
+  assert.ok(!s.w.calls.some(c => c.fn === 'tonight' || c.fn === 'writer_health'));
+  assert.equal(s.statusRows().length, 0);
 });
 
 test('14c: after a mirror difference the cached copy_fresh is false with a new copyFreshUtc', () => {

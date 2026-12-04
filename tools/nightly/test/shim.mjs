@@ -84,6 +84,7 @@ export function makeWorld({ now = '2026-11-19T06:05:00Z', props = {}, email = 's
         size.rows += count; world.logs.push(`insertRowsAfter ${n} ${after} ${count}`);
       },
       appendRow: vals => {
+        clock.t += world.appendMs || 0;
         if (world.sheetError) throw new Error(world.sheetError);
         ss.sheets[n].push(vals.map(typed));
         size.rows = Math.max(size.rows, ss.sheets[n].length);

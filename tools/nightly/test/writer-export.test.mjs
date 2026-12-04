@@ -63,6 +63,16 @@ test('10: verifyNow and verifyOnly skip writer tabs (mirrorCheck checks them)', 
   assert.equal(runs.length, 2);
 });
 
+test('review 12: monitorCheck marks writer tabs o:w and counts MIRROR_OK as good for them only', () => {
+  const s = exportWorld();
+  s.state.STORIES = 'MIRROR_OK'; s.state.DELIGHTS = 'PASS';
+  s.ctx.monitorCheck();
+  const mon = s.status.sheets.selftest.map(r => r.map(c => c.v)).find(r => r[1] === '#monitor');
+  assert.equal(mon[2], '0');
+  const row = JSON.parse(mon[3]);
+  assert.equal(row[2], 'yes'); assert.equal(JSON.parse(row[3]).STORIES.o, 'w');
+});
+
 test('10b: the export waits at most 30 seconds for a held lock, exits, and the next trigger runs', () => {
   const s = exportWorld({ now: '2026-12-10T06:00:00Z' });     // 1:00am
   s.w.lockHeld = true;
