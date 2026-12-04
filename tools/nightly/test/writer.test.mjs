@@ -823,3 +823,55 @@ test('ChatGPT 5: two Drive files named result__A1.json: A1 stays pending while e
   assert.deepEqual(arr(s.ticks[1].pendingResults), [], 'the second A1 got its answer (STOPPED: another result)');
   assert.deepEqual(s.inFolder('results/stopped'), ['result__A1.json']);
 });
+
+
+// ---------------------------------------------------------------- ChatGPT code review round 2
+
+test('ChatGPT r2 blocker: a pause set during the row re-read: no clear, insert, format or write after it', () => {
+  for (const kind of ['retire', 'edit', 'add']) {
+    const s = writerWorld();
+    s.door.add('STORIES', 'ST900', story('ST900'));
+    s.ctx.writer();
+    if (kind === 'retire') s.door.retire('STORIES', 'ST900');
+    else if (kind === 'edit') s.door.edit('STORIES', 'ST900', { notes: 'B' });
+    else s.door.add('STORIES', 'ST901', story('ST901'));
+    s.stale(); s.later(10);
+    const sh = s.tr.getSheetByName('STORIES'), realGet = s.tr.getSheetByName, mutations = [];
+    s.tr.getSheetByName = n => {
+      const x = realGet(n);
+      if (n !== 'STORIES') return x;
+      const gr = x.getRange;
+      x.getRange = (...a) => {
+        const r = gr(...a), dv = r.getDisplayValues;
+        r.getDisplayValues = () => { if (a[2] === 1 && a[0] >= 2) s.w.props.writer_paused = 'yes'; return dv(); };   // the re-read of one row
+        for (const m of ['clearContent', 'setNumberFormat', 'setRichTextValues']) { const f = r[m]; r[m] = (...b) => { mutations.push(m); return f(...b); }; }
+        return r;
+      };
+      const ins = x.insertRowsAfter; x.insertRowsAfter = (...b) => { mutations.push('insertRowsAfter'); return ins(...b); };
+      return x;
+    };
+    s.ctx.writer();
+    assert.deepEqual(mutations, [], kind);
+    assert.equal(s.writerRows().length, 1, `${kind}: no status row after the pause (only the first run's)`);
+  }
+});
+
+test('ChatGPT r2 major: the mirror-diff report holds the row as found at the re-read, with its sheet row', () => {
+  const s = writerWorld();
+  s.door.add('STORIES', 'ST900', story('ST900', { notes: 'A' }));
+  s.door.add('STORIES', 'ST901', story('ST901', { notes: 'A' }));
+  s.ctx.writer();
+  s.door.edit('STORIES', 'ST900', { notes: 'B' }); s.door.edit('STORIES', 'ST901', { notes: 'B' }); s.stale();
+  s.w.afterRichWrite = () => { s.tr.sheets.STORIES[2][4] = cell('hand edit'); s.w.afterRichWrite = null; };
+  s.later(10); s.ctx.writer();
+  const rep = JSON.parse(s.reports()[0].bytes.toString());
+  assert.equal(rep.detail.sheet_row, 3);
+  assert.equal(rep.detail.observed.text[4], 'hand edit');
+  // an occupied append slot is reported with what is in it
+  const t = writerWorld();
+  t.door.add('STORIES', 'ST900', story('ST900')); t.door.add('STORIES', 'ST901', story('ST901'));
+  t.w.afterRichWrite = () => { t.tr.sheets.STORIES.push(['x', 'typed into the next row', '', '', ''].map(v => cell(v))); t.w.afterRichWrite = null; };
+  t.ctx.writer();
+  const r2 = JSON.parse(t.reports()[0].bytes.toString());
+  assert.equal(r2.detail.sheet_row, 3); assert.equal(r2.detail.observed.text[1], 'typed into the next row');
+});
