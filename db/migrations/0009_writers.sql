@@ -1196,10 +1196,12 @@ $$ SELECT coalesce(nullif(current_setting('nyc.env', true), ''), 'unmarked') $$;
 CREATE VIEW research.writer_tab_pull AS
   SELECT s.tab,
          coalesce((SELECT max(e.event_id) FROM research.write_event e WHERE e.tab = s.tab), 0) AS write_event_id,
-         (SELECT count(*) FROM research.raw_row r WHERE r.tab = s.tab) AS row_count,
-         encode(sha256(convert_to(coalesce((SELECT string_agg(r.row_key, E'\n' ORDER BY r.row_key COLLATE "C")
-            FROM research.raw_row r WHERE r.tab = s.tab), ''), 'UTF8')), 'hex') AS keyset_sha256
-  FROM research.tab_schema s WHERE s.owner = 'writer';
+         k.row_count,
+         encode(sha256(convert_to(coalesce(k.keys, ''), 'UTF8')), 'hex') AS keyset_sha256
+  FROM research.tab_schema s
+  CROSS JOIN LATERAL (SELECT count(*) AS row_count, string_agg(r.row_key, E'\n' ORDER BY r.row_key COLLATE "C") AS keys
+                      FROM research.raw_row r WHERE r.tab = s.tab) k          -- one pass over the rows (Copilot PR 3)
+  WHERE s.owner = 'writer';
 REVOKE ALL ON research.writer_tab_pull FROM PUBLIC;
 GRANT SELECT ON research.writer_tab_pull TO nyc_reader;
 
