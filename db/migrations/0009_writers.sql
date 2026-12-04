@@ -282,6 +282,8 @@ END $$;
 CREATE OR REPLACE FUNCTION research.undo_import(p_batch bigint) RETURNS jsonb LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE bt research.import_batch; c jsonb; np bigint; nf bigint; nt bigint; rp bigint; rt bigint;
 BEGIN
+  -- 0009 (ChatGPT code review 1 F4): the lock must be followed by a fresh snapshot
+  IF current_setting('transaction_isolation') <> 'read committed' THEN RAISE EXCEPTION 'undo_import: run it in a read committed transaction'; END IF;
   PERFORM pg_advisory_xact_lock(hashtext('research.import'));
   LOCK TABLE research.promotion IN SHARE MODE;
   SELECT * INTO bt FROM research.import_batch WHERE batch_id = p_batch FOR UPDATE;
@@ -289,6 +291,10 @@ BEGIN
   IF bt.state NOT IN ('open','applied') THEN RAISE EXCEPTION 'batch % is %', p_batch, bt.state; END IF;
   -- 0009: writer batches are never undone; a bad result's rows are retired by an edit file (contract C1)
   IF bt.unit_id ~ '^(WR-A[0-9]+|WE-[0-9]+)$' THEN RAISE EXCEPTION 'batch % is a writer batch: writer batches are never undone', p_batch; END IF;
+  -- 0009 (ChatGPT code review 1 F1): rows of a writer-owned tab change only through the writer, so its TAB batches are not undone
+  IF bt.unit_id LIKE 'TAB-%' AND EXISTS (SELECT 1 FROM research.tab_schema s WHERE s.tab = substr(bt.unit_id, 5) AND s.owner = 'writer') THEN
+    RAISE EXCEPTION 'batch % belongs to %, which is writer-owned: not undone', p_batch, substr(bt.unit_id, 5);
+  END IF;
   IF EXISTS (SELECT 1 FROM research.import_batch WHERE state = 'open' AND batch_id <> p_batch) THEN
     RAISE EXCEPTION 'another batch is open; undo or finish it first';
   END IF;
@@ -344,7 +350,9 @@ DECLARE
 BEGIN
   -- guard (A2): Neon's limit must be there and short; nothing locked, only this log row written
   v_limit := current_setting('statement_timeout');
-  IF v_limit = '0' THEN v_reason := 'time limit missing: 0';
+  -- 0009 (ChatGPT code review 1 F4): the import lock must be followed by a fresh snapshot (owner may change at cutover)
+  IF current_setting('transaction_isolation') <> 'read committed' THEN v_reason := 'only read committed calls are accepted';
+  ELSIF v_limit = '0' THEN v_reason := 'time limit missing: 0';
   ELSIF v_limit::interval > interval '15 seconds' THEN v_reason := 'time limit too long: ' || v_limit;
   ELSIF coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub' IS DISTINCT FROM 'nightly-export' THEN
     v_reason := 'token sub is not nightly-export';
@@ -525,7 +533,9 @@ SET search_path = pg_catalog, research, pg_temp AS $$
         AND n.status = ANY (CASE WHEN s.owner = 'writer' THEN ARRAY['MIRROR_OK'] ELSE ARRAY['PASS','ALREADY','NOTHING_NEW'] END)) AS good_max,
       (SELECT n FROM research.nightly_run n, g WHERE n.tab = s.tab AND n.export_group = g.d AND n.status IN ('STOPPED','FAIL','MIRROR_DIFF')
         ORDER BY n.run_row_id DESC LIMIT 1) AS bad,
-      (SELECT n FROM research.nightly_run n, g WHERE n.tab = s.tab AND n.export_group = g.d ORDER BY n.run_row_id DESC LIMIT 1) AS last,
+      (SELECT n FROM research.nightly_run n, g WHERE n.tab = s.tab AND n.export_group = g.d
+        AND NOT (s.owner = 'writer' AND n.status IN ('PASS','ALREADY','NOTHING_NEW'))   -- a copy success never counts for a writer tab (ChatGPT F3)
+        ORDER BY n.run_row_id DESC LIMIT 1) AS last,
       (SELECT max(n.logged_utc) FROM research.nightly_run n WHERE n.tab = s.tab AND n.status = ANY (CASE WHEN s.owner = 'writer' THEN ARRAY['MIRROR_OK'] ELSE ARRAY['PASS','ALREADY','NOTHING_NEW'] END)
           AND (n.base_batch_id IS NULL OR EXISTS (SELECT 1 FROM research.import_batch b WHERE b.batch_id = n.base_batch_id AND b.state = 'applied'))) AS last_good
     FROM research.tab_schema s WHERE s.enabled),
@@ -626,6 +636,8 @@ $$;
 CREATE FUNCTION research.close_writer_fence(p_reason text) RETURNS jsonb LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE r jsonb;
 BEGIN
+  -- ChatGPT code review 1 F4: the lock must be followed by a fresh snapshot
+  IF current_setting('transaction_isolation') <> 'read committed' THEN RAISE EXCEPTION 'close_writer_fence: run it in a read committed transaction'; END IF;
   PERFORM pg_advisory_xact_lock(hashtext('research.import'));
   IF (SELECT f.closed FROM research.writer_fence f WHERE f.id = 1) THEN RAISE EXCEPTION 'the writer fence is already closed'; END IF;
   UPDATE research.writer_fence SET closed = true, closed_utc = now(), reason = left(p_reason, 500),
@@ -635,6 +647,16 @@ BEGIN
                                'final_queue_event', final_queue_event, 'reason', reason) INTO r;
   RETURN r;
 END $$;
+
+-- ChatGPT code review 1 F5: an owner change (cutover item 11, the way back) takes the import lock first, so it
+-- serialises with every writer call, undo, put_tab and the down migration
+CREATE FUNCTION research.tab_owner_lock() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('research.import'));
+  RETURN NULL;
+END $$;
+REVOKE ALL ON FUNCTION research.tab_owner_lock() FROM PUBLIC;
+CREATE TRIGGER tab_schema_owner_lock BEFORE UPDATE OF owner ON research.tab_schema FOR EACH STATEMENT EXECUTE FUNCTION research.tab_owner_lock();
 
 -- ---------- 7. the writer door (schema api) ----------
 GRANT nyc_wdoor TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
@@ -841,7 +863,7 @@ DECLARE
   v_status text; v_reason text; v_state text; v_msg text; v_out jsonb; v_o text[];
   j jsonb; ch jsonb; v_editor text; v_unit text; v_batch bigint; v_old bigint; v_kind text;
   s research.tab_schema; v_tk text; v_cur jsonb; v_new jsonb; v_state_map jsonb := '{}'; v_events jsonb := '[]'; v_keys text[] := '{}';
-  v_base jsonb; v_final jsonb; v_tab text; v_key text; v_col text; v_i integer; e jsonb;
+  v_base jsonb; v_final jsonb; v_tab text; v_key text; v_col text; v_i integer; e jsonb; v_oldsha text;
 BEGIN
   v_reason := research.writer_call_check();
   IF v_reason IS NOT NULL THEN
@@ -858,9 +880,11 @@ BEGIN
     IF v_mod IS NULL THEN RAISE EXCEPTION 'STOPPED: drive_modified_utc is required'; END IF;
     IF v_md5 IS DISTINCT FROM md5(convert_to(v_content, 'UTF8')) THEN RAISE EXCEPTION 'STOPPED: md5 differs from the content'; END IF;
     IF v_sha IS DISTINCT FROM research.utf8_sha256(v_content) THEN RAISE EXCEPTION 'STOPPED: sha256 differs from the content'; END IF;
-    SELECT f.import_batch_id, f.kind INTO v_old, v_kind FROM research.run_file f WHERE f.drive_file_id = v_id;
+    SELECT f.import_batch_id, f.kind, f.sha256 INTO v_old, v_kind, v_oldsha FROM research.run_file f WHERE f.drive_file_id = v_id;
     IF v_old IS NOT NULL THEN
       IF v_kind <> 'edit' THEN RAISE EXCEPTION 'STOPPED: Drive file % is already stored as a %', v_id, v_kind; END IF;
+      -- ChatGPT code review 1 F2: a file changed after it was applied is never acknowledged as the old one
+      IF v_oldsha <> v_sha THEN RAISE EXCEPTION 'STOPPED: Drive file % was changed after it was applied (sha256 differs); write a new edit file', v_id; END IF;
       v_status := 'ALREADY'; v_batch := v_old;
       v_out := jsonb_build_object('status', 'ALREADY', 'batch_id', v_old);
     ELSE

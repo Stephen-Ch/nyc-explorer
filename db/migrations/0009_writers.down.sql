@@ -3,6 +3,11 @@
 -- object exactly as before, drops every 0009 object and the roles nyc_writer and nyc_wdoor.
 -- Runs as the owner of schema research. Down order: 0010 down first, then this.
 BEGIN;
+-- ChatGPT code review 1 F5: the import lock first, held to commit, so no writer call or owner change can slip in after the checks
+DO $$BEGIN
+  IF current_setting('transaction_isolation') <> 'read committed' THEN RAISE EXCEPTION 'run 0009.down in a read committed transaction'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('research.import'));
+END$$;
 DO $$BEGIN
   IF NOT EXISTS (SELECT 1 FROM core.schema_migrations WHERE version = '0009') THEN RAISE EXCEPTION '0009 not applied'; END IF;
   IF EXISTS (SELECT 1 FROM core.schema_migrations WHERE version = '0010') THEN RAISE EXCEPTION '0010 is applied: run 0010 down first'; END IF;
@@ -402,6 +407,8 @@ REVOKE nyc_door FROM CURRENT_USER;
 REVOKE nyc_writer FROM authenticator;
 GRANT nyc_wdoor, nyc_writer TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
 DROP FUNCTION research.close_writer_fence(text);
+DROP TRIGGER tab_schema_owner_lock ON research.tab_schema;
+DROP FUNCTION research.tab_owner_lock();
 DROP OWNED BY nyc_wdoor, nyc_writer;
 REVOKE nyc_wdoor, nyc_writer FROM CURRENT_USER;
 DROP ROLE nyc_writer;
