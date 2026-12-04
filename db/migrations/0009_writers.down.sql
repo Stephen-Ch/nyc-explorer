@@ -403,6 +403,8 @@ SET search_path = pg_catalog, research, pg_temp AS $$
 $$;
 REVOKE nyc_door FROM CURRENT_USER;
 
+-- the pull's view (PR 3) first: it reads write_event and tab_schema.owner
+DROP VIEW research.writer_tab_pull;
 -- every 0009 object: functions, view and grants of nyc_wdoor and nyc_writer, then the tables, then the roles
 REVOKE nyc_writer FROM authenticator;
 GRANT nyc_wdoor, nyc_writer TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;

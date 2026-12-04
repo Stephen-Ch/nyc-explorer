@@ -12,7 +12,12 @@ sheet-shaped CSV per tab plus `manifest.json` into a new folder under `pullsRoot
 - per tab, row count and key-set hash equal that copy's `nightly_run` values;
 - every stored row has every header column.
 
-It reads the four views in one read-only REPEATABLE READ transaction. Rows are ordered by key, byte-wise (id, then
+Writer-owned tabs (plan 47 stage 4, after cutover: STORIES and STORY_TEXT): no copy to match. The pull reads their
+live rows as the database holds them, checks row count and key-set hash against `research.writer_tab_pull` (0009), and
+records the newest `write_event` id it read as `write_event_id` in the manifest (`owner: writer`). No mirror check is
+needed: for these tabs the database is the truth. A database without 0009 has no such view and nothing changes.
+
+It reads the views in one read-only REPEATABLE READ transaction, so rows and event id are one state. Rows are ordered by key, byte-wise (id, then
 run_id), never by sheet row. `X__urls` columns are dropped from the CSV only where they follow X, AFTER hashing.
 
 `manifest.json`: host, database, time, git HEAD and whether this folder or the exporter has uncommitted edits, newest

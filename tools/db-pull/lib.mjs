@@ -2,6 +2,9 @@
 // read-only views of migration 0008 (as role nyc_reader), checks it is exactly what that copy left, and writes one
 // sheet-shaped CSV per tab plus manifest.json. The exporter (tools/stories-export) then reads those CSVs.
 // Every selection rule stays in JavaScript; the pull only copies rows and proves they are the copy's rows.
+// Plan 47 stage 4 PR 3: a writer-owned tab (STORIES, STORY_TEXT after cutover) has no copy to match. Its rows are read
+// as the database holds them, checked against research.writer_tab_pull (0009) in the same snapshot, and the manifest
+// records the newest write_event id read. No mirror requirement: for these tabs the database is the truth.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -48,16 +51,23 @@ const asId = v => (v === null || v === undefined ? 'none' : String(v));
 
 /**
  * Pure: what the views returned -> the CSVs and the facts for the manifest, or a thrown refusal.
- * snapshot = { lastCopy: raw_last_copy rows, tabBatch: raw_tab_batch rows, header: raw_header rows, rows: raw_row rows }
+ * snapshot = { lastCopy: raw_last_copy rows, tabBatch: raw_tab_batch rows, header: raw_header rows, rows: raw_row rows,
+ *              writer: writer_tab_pull rows (empty or missing on a database without 0009) }
  */
 export function buildPull(snapshot, { expectedTabs = ALL_TABS, keepRowHashes = false } = {}) {
   const lc = new Map(snapshot.lastCopy.map(r => [r.tab, r]));
   const tb = new Map(snapshot.tabBatch.map(r => [r.tab, r.newest_applied_batch_id]));
   const hd = new Map(snapshot.header.map(r => [r.tab, r.headers]));
+  const wr = new Map((snapshot.writer ?? []).map(r => [r.tab, r]));
   for (const t of lc.keys()) if (!expectedTabs.includes(t)) throw new Error(`refused: ${t} is enabled tonight but not expected (${expectedTabs.join(',')})`);
   for (const t of expectedTabs) {
     const c = lc.get(t);
     if (!c) throw new Error(`refused: ${t} is not in tonight's list (not enabled?)`);
+    if (wr.has(t)) {
+      if (wr.get(t).write_event_id === null || wr.get(t).write_event_id === undefined) throw new Error(`refused: ${t}: no write_event id (writer tab)`);
+      if (!hd.get(t)) throw new Error(`refused: ${t}: no header list`);
+      continue;                                    // writer tab: no copy status, no copy batch (checked by rows below)
+    }
     if (!GOOD.includes(c.status)) throw new Error(`refused: ${t} is not good tonight (${c.status})`);
     // the rows pulled are the rows that copy left: no later import (plan 60 B1)
     if (asId(tb.get(t)) !== asId(c.base_batch_id)) {
@@ -66,14 +76,20 @@ export function buildPull(snapshot, { expectedTabs = ALL_TABS, keepRowHashes = f
     if (!hd.get(t)) throw new Error(`refused: ${t}: no header list`);
   }
   // review m6: tabs may come from different hourly copies of the same night (accepted by the plan); the manifest says so
-  const copies = [...new Set(expectedTabs.map(t => lc.get(t).copy_id ?? 'none'))].sort();
+  const copies = [...new Set(expectedTabs.filter(t => !wr.has(t)).map(t => lc.get(t).copy_id ?? 'none'))].sort();
   const out = { schema_version: snapshot.header[0]?.schema_version ?? null, copies, mixed_copies: copies.length > 1, tabs: {},
     rowHashes: keepRowHashes ? {} : undefined };
   for (const t of expectedTabs) {
     const c = lc.get(t), headers = hd.get(t), cols = csvColumns(headers);
     const rows = sortRows(snapshot.rows.filter(r => r.tab === t));
-    if (rows.length !== Number(c.row_count)) throw new Error(`refused: ${t}: ${rows.length} rows but the copy had ${c.row_count}`);
-    if (keysetHash(rows.map(r => r.row_key)) !== c.keyset_sha256) throw new Error(`refused: ${t}: key set differs from the copy`);
+    const w = wr.get(t);
+    if (w) {
+      if (rows.length !== Number(w.row_count)) throw new Error(`refused: ${t}: ${rows.length} rows but the database had ${w.row_count} (writer tab)`);
+      if (keysetHash(rows.map(r => r.row_key)) !== w.keyset_sha256) throw new Error(`refused: ${t}: key set differs from the database (writer tab)`);
+    } else {
+      if (rows.length !== Number(c.row_count)) throw new Error(`refused: ${t}: ${rows.length} rows but the copy had ${c.row_count}`);
+      if (keysetHash(rows.map(r => r.row_key)) !== c.keyset_sha256) throw new Error(`refused: ${t}: key set differs from the copy`);
+    }
     const pairs = [], csvRows = [];
     for (const r of rows) {
       const raw = r.row_raw;
@@ -82,7 +98,15 @@ export function buildPull(snapshot, { expectedTabs = ALL_TABS, keepRowHashes = f
       csvRows.push(cols.map(h => raw[h]));
     }
     const csv = toCsv(cols, csvRows);
-    out.tabs[t] = { csv, rows: rows.length, copy_id: c.copy_id, copy_utc: c.copy_utc instanceof Date ? c.copy_utc.toISOString() : c.copy_utc,
+    if (w) {
+      out.tabs[t] = { csv, rows: rows.length, owner: 'writer', write_event_id: String(w.write_event_id), copy_id: null, copy_utc: null,
+        export_group: c.export_group instanceof Date ? c.export_group.toISOString().slice(0, 10) : c.export_group, status: c.status,
+        base_batch_id: 'none', keyset_sha256: w.keyset_sha256, header_sha256: sha(headers.join('\n')),
+        combined_sha256: combinedHash(pairs), csv_sha256: sha(csv) };
+      if (keepRowHashes) out.rowHashes[t] = pairs;
+      continue;
+    }
+    out.tabs[t] = { csv, rows: rows.length, owner: 'copy', copy_id: c.copy_id, copy_utc: c.copy_utc instanceof Date ? c.copy_utc.toISOString() : c.copy_utc,
       export_group: c.export_group instanceof Date ? c.export_group.toISOString().slice(0, 10) : c.export_group, status: c.status,
       base_batch_id: asId(c.base_batch_id), keyset_sha256: c.keyset_sha256, header_sha256: sha(headers.join('\n')),
       combined_sha256: combinedHash(pairs), csv_sha256: sha(csv) };
@@ -91,7 +115,8 @@ export function buildPull(snapshot, { expectedTabs = ALL_TABS, keepRowHashes = f
   return out;
 }
 
-/** Read the four views in ONE read-only REPEATABLE READ transaction (one consistent picture). */
+/** Read the views in ONE read-only REPEATABLE READ transaction (one consistent picture): the four of 0008 and, where
+ *  0009 is in, research.writer_tab_pull (absent before 0009: plan 60 step 2 and step 5 run before it). */
 export async function readSnapshot(client, tabs) {
   await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
   try {
@@ -99,8 +124,10 @@ export async function readSnapshot(client, tabs) {
     const tabBatch = (await client.query('SELECT tab, newest_applied_batch_id::text AS newest_applied_batch_id FROM research.raw_tab_batch')).rows;
     const header = (await client.query('SELECT tab, headers, schema_version FROM research.raw_header')).rows;
     const rows = (await client.query('SELECT tab, row_key, sheet_row, row_raw FROM research.raw_row WHERE tab = ANY($1)', [tabs])).rows;
+    const hasWriter = (await client.query(`SELECT to_regclass('research.writer_tab_pull') IS NOT NULL AS x`)).rows[0].x;
+    const writer = hasWriter ? (await client.query('SELECT tab, write_event_id::text AS write_event_id, row_count::text AS row_count, keyset_sha256 FROM research.writer_tab_pull')).rows : [];
     await client.query('COMMIT');
-    return { lastCopy, tabBatch, header, rows };
+    return { lastCopy, tabBatch, header, rows, writer };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;
