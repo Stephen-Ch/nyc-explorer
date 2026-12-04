@@ -80,7 +80,7 @@ jobs:
           path: playwright-report
 
   nightly-scripts:
-    # plan 47: export.gs, alarm.gs and keygen under fake Apps Script services (no database needed)
+    # plan 47: export.gs, alarm.gs, keygen and (stage 4) writer.gs + the all-files test under fake Apps Script services
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -141,6 +141,12 @@ jobs:
       - name: Database tests
         run: npm ci && npm test
         working-directory: db/test
+        env:
+          DB_TEST_ISOLATED: '1'
+          DB_TEST_PGHOST: localhost
+      - name: Nightly scripts against the real door (plan 47 stage 4 PR 2, writer.db.test.mjs)
+        run: npm run test:db
+        working-directory: tools/nightly
         env:
           DB_TEST_ISOLATED: '1'
           DB_TEST_PGHOST: localhost
