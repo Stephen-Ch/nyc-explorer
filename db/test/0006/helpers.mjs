@@ -35,7 +35,7 @@ let n = 0;
 const made = [];
 export async function dropAll() {
   for (const d of made.splice(0)) await q('postgres', `DROP DATABASE IF EXISTS ${ident(d)} WITH (FORCE)`);
-  for (const r of ['nyc_reader', 'nyc_loader', 'nyc_door', 'importer']) await q('postgres', `DROP ROLE IF EXISTS ${r}`);
+  for (const r of ['nyc_writer', 'nyc_wdoor', 'nyc_reader', 'nyc_loader', 'nyc_door', 'importer']) await q('postgres', `DROP ROLE IF EXISTS ${r}`);
 }
 // Neon's Data API roles, made once per server (never dropped: Neon owns them, 0006 must not create them)
 async function dataApiRoles() {

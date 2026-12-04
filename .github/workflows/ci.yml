@@ -112,3 +112,35 @@ jobs:
       - name: Place points tests (plan 61 step 1, no network)
         run: npm test
         working-directory: tools/place-points
+
+  db-tests:
+    # plan 47 stage 4 PR 1: the migration tests (0006-0009) on throwaway PostgreSQL + PostGIS, 16 (local) and 18 (Neon)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ 'postgis/postgis:16-3.4', 'postgis/postgis:18-3.6' ]
+    services:
+      postgres:
+        image: ${{ matrix.image }}
+        env:
+          POSTGRES_PASSWORD: unused
+          POSTGRES_HOST_AUTH_METHOD: trust
+          # sort order as on Neon (C.UTF-8); the 0008 tests compare sorted lists
+          POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C.UTF-8'
+        ports: [ '5432:5432' ]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Database tests
+        run: npm ci && npm test
+        working-directory: db/test
+        env:
+          DB_TEST_ISOLATED: '1'
+          DB_TEST_PGHOST: localhost
