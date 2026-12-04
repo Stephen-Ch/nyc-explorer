@@ -18,14 +18,14 @@ BEGIN
      AND has_function_privilege('nyc_writer', p.oid, 'EXECUTE') AND NOT has_function_privilege('nyc_loader', p.oid, 'EXECUTE')
      AND NOT has_function_privilege('nyc_door', p.oid, 'EXECUTE');
   IF n <> 11 THEN RAISE EXCEPTION 'expected 11 writer door functions, found %', n; END IF;
-  IF EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace IN ('api'::regnamespace, 'research'::regnamespace) AND p.proacl IS NOT NULL
-             AND EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)) THEN RAISE EXCEPTION 'a function has a PUBLIC grant'; END IF;
+  IF EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace IN ('api'::regnamespace, 'research'::regnamespace)
+             AND has_function_privilege('public', p.oid, 'EXECUTE')) THEN RAISE EXCEPTION 'a function can be run by PUBLIC'; END IF;
   IF EXISTS (SELECT 1 FROM pg_class c WHERE c.relnamespace = 'research'::regnamespace AND has_table_privilege('public', c.oid, 'SELECT')) THEN
     RAISE EXCEPTION 'a research table or view is readable by PUBLIC';
   END IF;
   -- nothing switched on yet: tabs still copy-owned, fence open, no writer rows
   IF EXISTS (SELECT 1 FROM research.tab_schema WHERE owner <> 'copy') THEN RAISE EXCEPTION 'a tab is already writer-owned'; END IF;
-  IF research.fence_closed() THEN RAISE EXCEPTION 'the writer fence is closed'; END IF;
+  IF (SELECT closed FROM research.writer_fence WHERE id = 1) THEN RAISE EXCEPTION 'the writer fence is closed'; END IF;
   IF EXISTS (SELECT 1 FROM research.write_event) OR EXISTS (SELECT 1 FROM research.log_row) THEN RAISE EXCEPTION 'writer rows already exist'; END IF;
   IF (SELECT prosrc FROM pg_proc WHERE oid = 'research.queue_hook(bigint, text, text, jsonb)'::regprocedure) NOT LIKE '%STOPPED: queue not installed%' THEN
     RAISE EXCEPTION 'queue_hook is not the stub';

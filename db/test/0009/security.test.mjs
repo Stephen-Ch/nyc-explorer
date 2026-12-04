@@ -40,7 +40,7 @@ test('C9 1 + test 23: owners, security types, settings, grants; no PUBLIC; api h
   const pub = (await q(db, `SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'research'::regnamespace
       AND has_table_privilege('public', c.oid, 'SELECT') UNION ALL
     SELECT p.proname FROM pg_proc p WHERE p.pronamespace IN ('research'::regnamespace, 'api'::regnamespace)
-      AND p.proacl IS NOT NULL AND EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)`)).rows;
+      AND has_function_privilege('public', p.oid, 'EXECUTE')`)).rows;
   assert.deepEqual(pub, [], 'no PUBLIC grant on research or api objects');
   const view = (await q(db, `SELECT relowner::regrole::text o FROM pg_class WHERE oid = 'research.live_story_rows'::regclass`)).rows[0];
   assert.equal(view.o, 'nyc_wdoor');
@@ -171,4 +171,57 @@ test('db/smoke/0009_smoke.sql passes right after 0009; env_guard refuses a misma
   const p = await freshDb9({ env: 'production', writer: false });
   await q(p, guard.replaceAll('__TARGET__', 'production'));
   await assert.rejects(q(p, guard.replaceAll('__TARGET__', 'rehearsal')), /environment guard/);
+});
+
+// Review 1 findings 1, 2, 6: built and run by a non-superuser CREATEROLE owner, like Neon's neondb_owner
+test('non-superuser owner (like Neon): 0009 up, smoke, owner reads, fence, down', async () => {
+  const fs = await import('node:fs');
+  const { readMigration, BASE, M6, M7, M8 } = await import('../0006/helpers.mjs');
+  const DB = `own9_${process.pid}`;
+  await q('postgres', `DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  for (const r of ['nyc_writer', 'nyc_wdoor', 'nyc_reader', 'nyc_loader', 'nyc_door', 'importer']) await q('postgres', `DROP ROLE IF EXISTS ${r}`);
+  await q('postgres', `DO $$BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticator') THEN CREATE ROLE authenticator LOGIN NOINHERIT; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'owner47') THEN CREATE ROLE owner47 LOGIN CREATEROLE; END IF; END$$`);
+  await q('postgres', `CREATE DATABASE ${DB} OWNER owner47`);
+  try {
+    await q(DB, `CREATE EXTENSION IF NOT EXISTS postgis`);
+    await q(DB, `ALTER DATABASE ${DB} SET nyc.env = 'local'`);
+    for (const f of [...BASE, M6, M7, M8, M9]) await q(DB, readMigration(f), [], 'owner47');
+    const smoke = fs.readFileSync(new URL('../../smoke/0009_smoke.sql', import.meta.url), 'utf8');
+    assert.equal((await q(DB, smoke, [], 'owner47')).at(-1).rows[0].result, 'ALL PASS');
+    assert.equal((await q(DB, `SELECT research.copy_fresh() x`, [], 'owner47')).rows[0].x, true);
+    await q(DB, `SELECT count(*) FROM research.live_story_rows`, [], 'owner47');
+    await q(DB, readMigration(M9_DOWN), [], 'owner47');
+    await q(DB, readMigration(M9), [], 'owner47');
+    assert.equal((await q(DB, `SELECT research.close_writer_fence('drill') r`, [], 'owner47')).rows[0].r.closed, true);
+  } finally {
+    await q('postgres', `DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  }
+});
+
+// Review 1 finding 3: the duplicate checks need a fresh snapshot after the lock, so only READ COMMITTED is accepted
+test('a writer call under REPEATABLE READ is STOPPED, nothing stored', async () => {
+  const db = await freshDb9({ hook: true });
+  const c = await writer(db);
+  try {
+    await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ');
+    const r = await putResult(c, fileArgs(resultObj({ a: 1 })));
+    assert.equal(r.status, 'STOPPED'); assert.match(r.reason, /read committed/);
+    await c.query('COMMIT');
+  } finally { await c.end(); }
+  assert.equal((await q(db, `SELECT count(*)::int n FROM research.import_batch WHERE unit_id LIKE 'WR-%'`)).rows[0].n, 0);
+});
+
+// Review 1 finding 4: a statement timeout is a cancel and is never caught: no batch, no writer_log row
+test('statement timeout during put_result: error to the caller, nothing stored, no writer_log row', async () => {
+  const db = await freshDb9({ hook: true });
+  const c = await writer(db, { timeout: '1s' });
+  try {
+    await c.query(`SET test.hook_mode = 'sleep2'`);
+    await assert.rejects(putResult(c, fileArgs(resultObj({ a: 1 }))), e => e.code === '57014');
+  } finally { await c.end(); }
+  const n = (await q(db, `SELECT (SELECT count(*) FROM research.import_batch WHERE unit_id LIKE 'WR-%')::int b,
+    (SELECT count(*) FROM research.writer_log)::int l`)).rows[0];
+  assert.deepEqual(n, { b: 0, l: 0 });
 });
