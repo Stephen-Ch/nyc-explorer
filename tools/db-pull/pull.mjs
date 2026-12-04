@@ -27,7 +27,7 @@ try {
     meta: { target, host: conn.host, database: conn.database, node: process.version,
             git: { head, uncommitted_changes: dirty === null ? 'unknown' : dirty !== '' } } });
   console.log('');
-  for (const [t, x] of Object.entries(m.tabs)) console.log(`  ${t.padEnd(12)} ${String(x.rows).padStart(5)} rows  copy ${x.copy_id}  combined ${x.combined_sha256.slice(0, 12)}`);
+  for (const [t, x] of Object.entries(m.tabs)) console.log(`  ${t.padEnd(12)} ${String(x.rows).padStart(5)} rows  ${x.owner === 'writer' ? `writer event ${x.write_event_id}` : `copy ${x.copy_id}`}  combined ${x.combined_sha256.slice(0, 12)}`);
   console.log(`\n  DONE: ${outDir}`);
   process.exitCode = 0;
 } catch (e) {

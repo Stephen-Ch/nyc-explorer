@@ -15,7 +15,10 @@ sheet-shaped CSV per tab plus `manifest.json` into a new folder under `pullsRoot
 Writer-owned tabs (plan 47 stage 4, after cutover: STORIES and STORY_TEXT): no copy to match. The pull reads their
 live rows as the database holds them, checks row count and key-set hash against `research.writer_tab_pull` (0009), and
 records the newest `write_event` id it read as `write_event_id` in the manifest (`owner: writer`). No mirror check is
-needed: for these tabs the database is the truth. A database without 0009 has no such view and nothing changes.
+needed: for these tabs the database is the truth. Their manifest `status` is null; tonight's copy status is kept as
+`tonight_status` for information only. The count and key-set check guards the pull's own handling of the rows; one state
+comes from the single transaction. A database without 0009 has no such view: the checks are as before, and the manifest
+only gains `owner: copy` per tab.
 
 It reads the views in one read-only REPEATABLE READ transaction, so rows and event id are one state. Rows are ordered by key, byte-wise (id, then
 run_id), never by sheet row. `X__urls` columns are dropped from the CSV only where they follow X, AFTER hashing.

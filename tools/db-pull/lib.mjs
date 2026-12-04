@@ -5,6 +5,8 @@
 // Plan 47 stage 4 PR 3: a writer-owned tab (STORIES, STORY_TEXT after cutover) has no copy to match. Its rows are read
 // as the database holds them, checked against research.writer_tab_pull (0009) in the same snapshot, and the manifest
 // records the newest write_event id read. No mirror requirement: for these tabs the database is the truth.
+// The row count and key-set check against the view guards the pull's own handling of the rows (both come from raw_row
+// in the same snapshot); one state is guaranteed by the transaction, not by that check (review 1).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -100,7 +102,8 @@ export function buildPull(snapshot, { expectedTabs = ALL_TABS, keepRowHashes = f
     const csv = toCsv(cols, csvRows);
     if (w) {
       out.tabs[t] = { csv, rows: rows.length, owner: 'writer', write_event_id: String(w.write_event_id), copy_id: null, copy_utc: null,
-        export_group: c.export_group instanceof Date ? c.export_group.toISOString().slice(0, 10) : c.export_group, status: c.status,
+        export_group: c.export_group instanceof Date ? c.export_group.toISOString().slice(0, 10) : c.export_group,
+        status: null, tonight_status: c.status,             // review 2: tonight's copy status is not the pull's verdict here
         base_batch_id: 'none', keyset_sha256: w.keyset_sha256, header_sha256: sha(headers.join('\n')),
         combined_sha256: combinedHash(pairs), csv_sha256: sha(csv) };
       if (keepRowHashes) out.rowHashes[t] = pairs;
