@@ -204,3 +204,38 @@ test('env_unmark: refused while whoami exists; after 0009 down it removes both o
   assert.equal(await catalog(db), before);
   assert.equal((await q(db, `SELECT to_regprocedure('research.env_now()') f`)).rows[0].f, null);
 });
+
+// ---- code review fold (PASS WITH FIXES, minors 2-5) ----
+test('review m2: env_mark and env_unmark refuse a branch value that is not a Neon branch id shape', async () => {
+  const db = await freshDb9({ env: null, apply9: false });
+  await setBranch(db, 'BR_Not_A_Branch');
+  await assert.rejects(q(db, markSql('rehearsal', 'BR_Not_A_Branch')), /not a branch id/);
+  await assert.rejects(q(db, unmarkSql('rehearsal', 'BR_Not_A_Branch')), /not a branch id/);
+});
+
+test('review m3: the marker table has no column grants after marking and after 0009', async () => {
+  const n = async db => (await q(db, `SELECT count(*)::int n FROM pg_attribute WHERE attrelid = 'research.env_marker'::regclass AND attacl IS NOT NULL`)).rows[0].n;
+  const db = await freshDb9({ env: 'local', apply9: false });
+  assert.equal(await n(db), 0);
+  await applyFile(db, M9);
+  assert.equal(await n(db), 0);
+});
+
+test('review m4: env_unmark for local works; a wrong env or an unmarked branch is refused', async () => {
+  const db = await freshDb9({ env: 'local', apply9: false });
+  await assert.rejects(q(db, unmarkSql('rehearsal', FAKE_BRANCH)), /branch/);
+  await setBranch(db, FAKE_BRANCH);
+  await assert.rejects(q(db, unmarkSql('rehearsal', FAKE_BRANCH)), /reads unmarked, not rehearsal/);
+  await setBranch(db, null);
+  await q(db, unmarkSql('local'));
+  assert.equal((await q(db, `SELECT to_regclass('research.env_marker') t`)).rows[0].t, null);
+  await assert.rejects(q(db, unmarkSql('local')), /no marker/);
+});
+
+test('review m5: the 0009 smoke test fails when nyc_wdoor cannot run env_now()', async () => {
+  const fs = await import('node:fs');
+  const db = await freshDb9({ env: 'local', writer: false });
+  const smoke = fs.readFileSync(new URL('../../smoke/0009_smoke.sql', import.meta.url), 'utf8');
+  await q(db, `REVOKE EXECUTE ON FUNCTION research.env_now() FROM nyc_wdoor`);
+  await assert.rejects(q(db, smoke), /env_now/);
+});
