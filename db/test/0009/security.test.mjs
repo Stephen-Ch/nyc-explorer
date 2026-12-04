@@ -238,6 +238,10 @@ test('PR 3: research.writer_tab_pull: owner, grants, and what it shows', async (
   for (const [role, want] of [['nyc_reader', true], ['nyc_door', false], ['nyc_loader', false], ['nyc_writer', false], ['nyc_wdoor', false], ['importer', false], ['public', false]]) {
     assert.equal((await q(db, `SELECT has_table_privilege($1, 'research.writer_tab_pull', 'SELECT') x`, [role])).rows[0].x, want, role);
   }
+  // review 7: everything nyc_reader can read in research and api, as one complete list
+  const reads = (await q(db, `SELECT c.relname FROM pg_class c WHERE c.relnamespace IN ('research'::regnamespace, 'api'::regnamespace)
+     AND c.relkind IN ('r','v','m','S','p') AND has_table_privilege('nyc_reader', c.oid, 'SELECT') ORDER BY 1`)).rows.map(r => r.relname);
+  assert.deepEqual(reads, ['raw_header', 'raw_last_copy', 'raw_row', 'raw_tab_batch', 'writer_tab_pull']);
   const empty = (await q(db, `SELECT tab, write_event_id::text e, row_count::int n, keyset_sha256 k FROM research.writer_tab_pull ORDER BY tab`)).rows;
   const shaEmpty = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
   assert.deepEqual(empty, [{ tab: 'STORIES', e: '0', n: 0, k: shaEmpty }, { tab: 'STORY_TEXT', e: '0', n: 0, k: shaEmpty }]);

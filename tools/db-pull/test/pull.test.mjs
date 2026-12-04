@@ -300,3 +300,11 @@ test('9: an edit and a retire through the writer show in the next pull; nyc_read
   for (const t of ['write_event', 'writer_log', 'log_row'])
     assert.equal((await q(db, `SELECT has_table_privilege('nyc_reader', 'research.${t}', 'SELECT') x`)).rows[0].x, false, t);
 });
+
+test('9 (review 4): on a 0009 database with writer-owned story tabs, a copy-owned tab is still refused when not good tonight', async () => {
+  const { db, g } = await writerWorld();
+  await withLoader(db, c => putTab(c, { group: g, tab: 'AREAS', headers: payload('AREAS', []).headers, rows: [], utc: ago(10) }));
+  const out = tmp();
+  await assert.rejects(pullAsReader(db, out), /AREAS is not good tonight \(STOPPED\)/);
+  assert.deepEqual(fs.readdirSync(out), [], 'nothing written');
+});

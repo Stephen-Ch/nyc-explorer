@@ -123,6 +123,8 @@ test('9 (unit): a writer-owned tab passes with no good copy and an old TAB batch
   const t = b.tabs.STORY_TEXT;
   assert.equal(t.owner, 'writer'); assert.equal(t.write_event_id, '42'); assert.equal(t.rows, 2);
   assert.equal(t.copy_id, null); assert.equal(t.base_batch_id, 'none');
+  // review 2: tonight's status (MISSING here) is not the pull's verdict on a writer tab; kept only as tonight_status
+  assert.equal(t.status, null); assert.equal(t.tonight_status, 'MISSING');
   assert.deepEqual(b.copies, [], 'a writer tab names no copy'); assert.equal(b.mixed_copies, false);
   assert.equal(t.csv.split('\n')[0], '"story_id","run_id","story_text","link"');
   // copy-owned tabs say so too
