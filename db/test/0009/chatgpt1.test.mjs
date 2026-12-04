@@ -39,7 +39,9 @@ test('F2: same Drive file id with changed content is STOPPED; same content is AL
 test('F3: a tab switched to writer the same night shows MISSING until its first MIRROR_OK, not the old PASS', async () => {
   const db = await freshDb9({ writer: false });
   const g = await nyDate(db);
-  await withLoader(db, c => putTab(c, { group: g, tab: 'STORIES', rows: rowsFor('STORIES', 1), utc: ago(5) }));
+  const r = await withLoader(db, c => putTab(c, { group: g, tab: 'STORIES', rows: rowsFor('STORIES', 1), utc: ago(5) }));
+  assert.equal(r.status, 'PASS');   // round 2 minor: the copy success must really exist before the switch
+  assert.equal(tabStatus(await withLoader(db, c => tonight(c)), 'STORIES'), 'PASS');
   await setWriterOwned(db);
   const t = await withLoader(db, c => tonight(c));
   assert.equal(tabStatus(t, 'STORIES'), 'MISSING');
@@ -81,4 +83,27 @@ test('F5: down waits for an owner change in flight, then refuses it; owner chang
     await a.query('COMMIT');
     assert.match(await down, /writer-owned/);
   } finally { await a.end(); }
+});
+
+test('F5b (round 2): with the import lock already held, an owner change fails at once with RETRY, no deadlock; down goes on', async () => {
+  const db = await freshDb9({ writer: false });
+  const a = await owner(db);
+  try {
+    await a.query('BEGIN');
+    await a.query(`SELECT pg_advisory_xact_lock(hashtext('research.import'))`);   // as down holds it
+    const t0 = Date.now();
+    await assert.rejects(q(db, `SET statement_timeout = '3s'; UPDATE research.tab_schema SET owner = 'writer' WHERE tab IN ('STORIES','STORY_TEXT')`), /RETRY: .*import lock/);
+    assert.ok(Date.now() - t0 < 2000, 'refused at once, not after a wait');
+    await a.query('ROLLBACK');
+  } finally { await a.end(); }
+  // down holding the lock first while an owner change is tried: down still completes
+  const b = await owner(db);
+  try {
+    const fs = await import('node:fs');
+    const down = fs.readFileSync(new URL('../../migrations/0009_writers.down.sql', import.meta.url), 'utf8');
+    await b.query(down.replace(/COMMIT;\s*$/, ''));     // down's work done, lock still held, not committed
+    await assert.rejects(q(db, `SET statement_timeout = '3s'; UPDATE research.tab_schema SET owner = 'copy' WHERE tab = 'STORIES'`), /RETRY|does not exist/);
+    await b.query('COMMIT');
+  } finally { await b.end(); }
+  assert.equal((await q(db, `SELECT count(*)::int n FROM core.schema_migrations WHERE version = '0009'`)).rows[0].n, 0);
 });

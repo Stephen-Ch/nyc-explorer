@@ -29,9 +29,9 @@ export async function freshDb9({ env = 'local', apply9 = true, writer = true, ho
 }
 export async function applyFile(db, f) { return q(db, mig(f)); }
 
-// cutover item 11 in one transaction: sequence restart + both owners
+// cutover item 11 in one transaction: the import lock first (round 2), then sequence restart + both owners
 export async function setWriterOwned(db, seq = 900) {
-  await q(db, `BEGIN; ALTER SEQUENCE research.story_id_seq RESTART WITH ${seq};
+  await q(db, `BEGIN; SELECT pg_advisory_xact_lock(hashtext('research.import')); ALTER SEQUENCE research.story_id_seq RESTART WITH ${seq};
     UPDATE research.tab_schema SET owner = 'writer' WHERE tab IN ('STORIES','STORY_TEXT'); COMMIT;`);
 }
 
