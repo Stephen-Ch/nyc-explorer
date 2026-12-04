@@ -323,14 +323,22 @@ function wFile_(run, cfg, f, inbox) {
   }, 'part1');
   run.counts.files++;
   var status = ans && ans.status;
+  // ChatGPT round 3: the answer belongs to the bytes sent; a file replaced meanwhile is never moved on it. It stays in
+  // its inbox folder, pending (its size or time differs from the cache), and the next run sends the new bytes.
+  var replaced = function () {
+    if (wSameVersion_(f)) return false;
+    run.notes.push(f.name + ' was replaced while it was being handled: left in place for the next run');
+    return true;
+  };
   if (status === 'PASS' || status === 'ALREADY') {
     delete c.next;                                          // tries kept: a logs_done refusal keeps counting (review 6)
     // PASS or ALREADY: the batch's events may not be copied yet (a lost reply), so both tabs are work (review 1)
     WRITER.TABS.forEach(function (t) { wTabSet_(props, t, { behind: true }); });
-    if (f.kind === 'edit') { wMove_(f, 'edits/done'); props.deleteProperty('w.f.' + f.id); return; }
-    c.acc = sha; c.batch = ans.batch_id;
+    if (f.kind === 'edit') { if (!replaced()) wMove_(f, 'edits/done'); props.deleteProperty('w.f.' + f.id); return; }
+    c.acc = sha; c.batch = ans.batch_id;                    // the accepted version: size and time as listed
     wFileSave_(props, f.id, c);
-    wDropPending_(inbox, f);
+    var changed = !wSameVersion_(f);
+    if (!changed) wDropPending_(inbox, f);
     if (!ans.logs_done) {
       var r = wReconcile_(run, cfg, ans.batch_id, ans.logs);
       if (r.short) { run.notes.push(f.name + ': ' + r.short + '; next run repeats'); return; }   // review 5: stays in results
@@ -343,8 +351,11 @@ function wFile_(run, cfg, f, inbox) {
       var ld = wCall_(run, cfg, 'logs_done', { batch_id: ans.batch_id, keys: r.keys }, 'part1');
       if (!ld || ld.status !== 'PASS') { wRetryFile_(run, f, c, inbox, 'logs_done ' + ((ld && ld.reason) || JSON.stringify(ld))); return; }
     }
+    if (replaced()) return;                                  // logs of the accepted batch are done; the new bytes wait
     wMove_(f, 'results/done');
     props.deleteProperty('w.f.' + f.id);
+  } else if (replaced()) {
+    return;
   } else if (status === 'STOPPED') {
     wStopFile_(f, f.kind === 'result' ? 'results/stopped' : 'edits/stopped', 'STOPPED: ' + (ans.reason || ''));
     props.deleteProperty('w.f.' + f.id);
@@ -369,6 +380,10 @@ function wRetryFile_(run, f, c, inbox, why) {
   }
 }
 
+// the file still has the size and modified time it was listed with
+function wSameVersion_(f) {
+  try { return f.file.getSize() === f.size && f.file.getLastUpdated().getTime() === f.mtime; } catch (e) { return false; }
+}
 function wDropPending_(inbox, f) {
   inbox.pendingFiles = inbox.pendingFiles.filter(function (x) { return x.id !== f.id; });
 }
