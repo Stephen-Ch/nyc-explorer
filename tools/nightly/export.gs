@@ -66,7 +66,8 @@ function nightly() {
   var hour = Number(Utilities.formatDate(new Date(), TZ, 'H'));
   if (hour < WINDOW_HOURS.from || hour >= WINDOW_HOURS.to) return;           // before any Neon call
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(0)) return;                                              // another run holds it
+  // plan 47 stage 4: the writer (writer.gs) shares this lock but never runs 0:45-6:45am; 30 seconds is only a guard
+  if (!lock.tryLock(30000)) return;                                          // another run holds it
   try { runExport_({ ignoreBusy: false }); } finally { lock.releaseLock(); }
 }
 
@@ -99,7 +100,7 @@ function verifyOnly() {
   if (!lock.tryLock(30000)) throw new Error('another export run is going; try again in a few minutes');
   try {
     var cfg = config_(props);
-    var answer = callDb_(cfg, 'tonight', {});
+    var answer = copyTabsOnly_(callDb_(cfg, 'tonight', {}));
     var tabs = answer.tabs || [];
     var notGood = tabs.filter(function (t) { return GOOD.indexOf(t.status) < 0; });
     if (!tabs.length || notGood.length) {
@@ -283,7 +284,9 @@ function runExport_(opts) {
     try { first = callDb_(cfg, 'tonight', {}); }
     catch (e) { st.notes.push('database unreachable (first tonight): ' + e.message); return; }
     // verifyNow sends every enabled tab from a fresh copy, so the proof compares against a new snapshot (ChatGPT 2)
-    st.todo = first.tabs.filter(function (t) { return opts.allTabs || GOOD.indexOf(t.status) < 0; }).map(function (t) { return t.tab; });
+    // plan 47 stage 4: a writer-owned tab (tonight() owner 'writer') changes only through the writer: never sent here
+    st.todo = first.tabs.filter(function (t) { return t.owner !== 'writer' && (opts.allTabs || GOOD.indexOf(t.status) < 0); })
+      .map(function (t) { return t.tab; });
     st.todo = st.todo.filter(function (t) { return LAST_TABS.indexOf(t) < 0; })
       .concat(LAST_TABS.filter(function (t) { return st.todo.indexOf(t) >= 0; }));      // plan 60: unproven tabs last
     var tracker = SpreadsheetApp.openById(cfg.trackerId);
@@ -501,10 +504,14 @@ function trashCopy_(props, id, st) {
 function writeStatus_(cfg, st, answer) {
   var tabs = {}, open = [], limit = '', allGood = false;
   if (answer) {
-    answer.tabs.forEach(function (t) { tabs[t.tab] = { s: t.status, h: t.hours_since_good == null ? null : Number(t.hours_since_good) }; });
+    answer.tabs.forEach(function (t) {
+      tabs[t.tab] = { s: t.status, h: t.hours_since_good == null ? null : Number(t.hours_since_good) };
+      if (t.owner === 'writer') tabs[t.tab].o = 'w';            // plan 47 stage 4: mirrorCheck's row judges these
+    });
     open = answer.open_batches || [];
     limit = answer.statement_timeout || '';
-    allGood = answer.tabs.length > 0 && answer.tabs.every(function (t) { return GOOD.indexOf(t.status) >= 0; }) && !open.length && !st.stuck.length;
+    var mine = answer.tabs.filter(function (t) { return t.owner !== 'writer'; });
+    allGood = mine.length > 0 && mine.every(function (t) { return GOOD.indexOf(t.status) >= 0; }) && !open.length && !st.stuck.length;
   }
   Object.keys(st.stopped).forEach(function (t) { st.notes.push(t + ' STOPPED: ' + st.stopped[t]); });
   var row = [new Date().toISOString(), answer ? answer.export_group : st.group, allGood ? 'yes' : 'no', JSON.stringify(tabs),
@@ -529,7 +536,7 @@ function verifyRows_(copyName, cfg, answer) {
   var clock = function () { return new Date().getTime(); };
   var t0 = clock(), tonightMs = 'given', readMs = [], hashMs = 0;
   cfg = cfg || config_(PropertiesService.getScriptProperties());
-  if (!answer) { answer = callDb_(cfg, 'tonight', {}); tonightMs = clock() - t0; }
+  if (!answer) { answer = copyTabsOnly_(callDb_(cfg, 'tonight', {})); tonightMs = clock() - t0; }
   var out = SpreadsheetApp.openById(cfg.statusId).getSheetByName('verify');
   // the run id names the copy the database was just filled from (ChatGPT r2-1)
   var run = 'v-' + Utilities.formatDate(new Date(), 'UTC', "yyyyMMdd'T'HHmmss'Z'") + '-' + Utilities.getUuid().slice(0, 8) + '@' + copyName;
@@ -608,6 +615,14 @@ function verifyRows_(copyName, cfg, answer) {
       .concat(combined.map(function (c) { return [stamp, 'verify-combined ' + c[0], run, c[1]]; })));
   }
   catch (e) { console.log('verify-timing row not written: ' + e.message + ' (' + run + ' ' + detail + ')'); }
+}
+
+/** Plan 47 stage 4: tonight()'s answer without the writer-owned tabs (verify tools skip them; mirrorCheck checks them). */
+function copyTabsOnly_(answer) {
+  var out = {};
+  Object.keys(answer || {}).forEach(function (k) { out[k] = answer[k]; });
+  out.tabs = ((answer && answer.tabs) || []).filter(function (t) { return t.owner !== 'writer'; });
+  return out;
 }
 
 /** The one shared piece: sha256 hex of the row's cells in header order, each as <UTF-8 byte length>:<text>.

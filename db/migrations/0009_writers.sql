@@ -526,7 +526,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, research, pg_temp AS $$
   WITH g AS (SELECT (now() AT TIME ZONE 'America/New_York')::date AS d),
   per AS (
-    SELECT s.tab,
+    SELECT s.tab, s.owner,
       (SELECT n FROM research.nightly_run n, g WHERE n.tab = s.tab AND n.export_group = g.d AND n.status = ANY (CASE WHEN s.owner = 'writer' THEN ARRAY['MIRROR_OK'] ELSE ARRAY['PASS','ALREADY','NOTHING_NEW'] END)
         ORDER BY n.copy_utc DESC, n.run_row_id DESC LIMIT 1) AS good,
       (SELECT max(n.run_row_id) FROM research.nightly_run n, g WHERE n.tab = s.tab AND n.export_group = g.d
@@ -548,6 +548,7 @@ SET search_path = pg_catalog, research, pg_temp AS $$
     'statement_timeout', current_setting('statement_timeout'),
     'tabs', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'tab', p.tab,
+        'owner', p.owner,                    -- PR 2: export.gs leaves writer tabs out, mirrorCheck marks them for the alarm
         'status', CASE WHEN p.bad_later THEN (p.bad).status
                        WHEN (p.good).run_row_id IS NOT NULL THEN
                          CASE WHEN (p.good).base_batch_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM research.import_batch b

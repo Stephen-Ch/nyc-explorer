@@ -10,6 +10,9 @@
  *
  * Triggers: dailyCheck() every day at 7:00am; weeklyAlive() every day at 7:05am (does its work on Mondays only).
  *
+ * Plan 47 stage 4: a tab marked o:"w" in the status row is writer-owned; it is good only with MIRROR_OK, and once any
+ * tab is writer-owned only today's 6:30am mirrorCheck row is judged ("no mirrorCheck row today" otherwise).
+ *
  * Every check writes a row to the "alarm" tab (checked / mail error / weekly). NYC session start reads BOTH the
  * "status" and "alarm" tabs (ChatGPT 6): a mail error, or no "checked" row today, means the alarm is not working.
  */
@@ -41,12 +44,16 @@ function check_(values, expected, now) {
   if (!expected.length) out.push('the alarm has no expected tab list (Script Property EXPECTED_TABS)');
   if (!last) return out.concat(['no status row today (the export did not run, or died before writing)']);
   var t = new Date(last[0]);
-  if (isNaN(t.getTime()) || Utilities.formatDate(t, TZ, 'yyyy-MM-dd') !== today || Number(Utilities.formatDate(t, TZ, 'H')) < 1) {
-    return out.concat(['no status row today (newest is ' + last[0] + ')']);
-  }
   var group = last[1], tabs, note = last[7] || '';
-  if (/database unreachable/.test(note)) out.push('database unreachable: ' + note.slice(0, 300));
   try { tabs = JSON.parse(last[3] || '{}'); } catch (e) { tabs = null; }
+  // plan 47 stage 4 (contract C7): once a tab is writer-owned (o:'w'), only today's 6:30am mirrorCheck row is judged
+  var writerTabs = tabs ? Object.keys(tabs).filter(function (k) { return tabs[k] && tabs[k].o === 'w'; }) : [];
+  var isToday = !isNaN(t.getTime()) && Utilities.formatDate(t, TZ, 'yyyy-MM-dd') === today && Number(Utilities.formatDate(t, TZ, 'H')) >= 1;
+  if (writerTabs.length && (!isToday || group !== today || note.indexOf('mirrorCheck') !== 0)) {
+    return out.concat(['no mirrorCheck row today (newest is ' + last[0] + (note.indexOf('mirrorCheck') === 0 ? '' : ', an export row') + ')']);
+  }
+  if (!isToday) return out.concat(['no status row today (newest is ' + last[0] + ')']);
+  if (/database unreachable/.test(note)) out.push('database unreachable: ' + note.slice(0, 300));
   if (!tabs) { out.push('status row tab list unreadable'); return out; }
   var names = Object.keys(tabs);
   if (!names.length) out.push('no tabs in the newest status row');
@@ -54,7 +61,7 @@ function check_(values, expected, now) {
   expected.forEach(function (tab) {
     var x = tabs[tab];
     if (!x) { if (names.length) out.push(tab + ': missing from the status row'); return; }
-    if (GOOD.indexOf(x.s) < 0) out.push(tab + ': ' + x.s);
+    if ((x.o === 'w' ? ['MIRROR_OK'] : GOOD).indexOf(x.s) < 0) out.push(tab + ': ' + x.s);
     if (x.h == null || Number(x.h) > STALE_HOURS) out.push(tab + ': no good import for over ' + STALE_HOURS + ' hours');
   });
   names.forEach(function (tab) { if (expected.indexOf(tab) < 0) out.push(tab + ': not expected'); });

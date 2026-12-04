@@ -56,9 +56,38 @@ Session start (NYC): Claude reads both tabs of the status sheet (`status`, `alar
 
 To pause: Script Property `paused` = yes in the export project (stops `nightly`, `verifyNow`, `selfTest` and `drillStop`). `verifyNow` writes verify rows only after a fresh copy came back good for every tab. To shut the door at once: `REVOKE nyc_loader FROM authenticator` (attended).
 
+## Plan 47 stage 4: the writer (part 1 PR 2)
+STORIES and STORY_TEXT move from "copied into the database" to "changed only through the database" at cutover (contract
+C8). Until then nothing here runs: the writer is installed with `writer_paused` set and no triggers.
+
+| File | Project | What it does |
+|---|---|---|
+| `writer.gs` | NYC nightly export (same project as `export.gs`) | Every 10 min outside 0:45-6:45am: inbox result/edit files to `api.put_result`/`put_edit`, result logs appended to RUNLOG/SUMMARY/FILES by key, tracker copy of both tabs (`events_since`, one rich-text row each, read back, `copy_done`), the queue tick, a row in the status sheet's `writer` tab. `mirrorCheck` (6:30am): copy, `mirror_result` per tab, the morning `status` row |
+| `constants.gs` | production project only | Pins: endpoint, tracker, status sheet, inbox folders (folders filled at install) |
+| `rehearsal/constants.gs` | "NYC rehearsal" project only | Rehearsal pins; tracker name must start `SCRATCH-` |
+| `queue.gs` | both | Stub queue tick (part 2 replaces it at cutover item 10) |
+
+- Pins: the writer refuses before any call when `DB_URL`, `TRACKER_ID` or `STATUS_SHEET_ID` name anything but the pins, when
+  the folders are not pinned, and after its first call when `api.whoami()` is not the pinned environment.
+- Token: role `nyc_writer`, sub `nyc-writer` (same key, kid and audience as the export).
+- `export.gs`: leaves writer-owned tabs out of the to-do, the verify tools and its own all-good (`tonight()` now names each
+  tab's `owner`); marks them `o:"w"` in the status row. The night lock wait is 30 seconds.
+- `alarm.gs` and `session-check.mjs`: a writer tab is good only with `MIRROR_OK`; once any tab is writer-owned, the last
+  row must be today's `mirrorCheck` row, else "no mirrorCheck row today".
+- Leading apostrophe (step 0 item 4): a cell whose text starts with `'` is written with one extra `'`.
+- Attended, from the editor (contract C12, also while `writer_paused`): `stopCheck()` (30-second lock probe, "drained" or
+  "busy"), `recoverLogs()` (pages `unfinished_logs`, appends by key, `logs_done`), `rebuildStories()` / `rebuildStoryText()`
+  (rewrite the tab from `tab_snapshot`, differing rows saved to a report first, no cursor moves).
+  `writeQueueTab` belongs to part 2 (PR B).
+- Script Properties: `writer_paused`, and the writer's own `w.*` keys (file and tab backoff, wake counters, cached copy
+  state, heartbeat, tick `alarmText`). Part 2 uses `q47.*`.
+
 ## Tests
 - `npm test` here: export, alarm and keygen under fake Apps Script services and a fake clock (no database).
-- `DB_TEST_ISOLATED=1 npm run test:db`: the exported payload through the real door and the verify hashes, plan 60's two
+- `npm test` also runs `writer.test.mjs` (writer under a fake door) and `writer-export.test.mjs` (export, alarm and
+  session-check with writer tabs; all production .gs files loaded together, test P7/11b).
+- `DB_TEST_ISOLATED=1 npm run test:db` also runs `writer.db.test.mjs`: the writer against the real 0009 door through a psql
+  bridge (also in CI). Before that: the exported payload through the real door and the verify hashes, plan 60's two
   tabs and combined hashes (`test/db60.test.mjs`) (needs the
   throwaway local PostgreSQL 16 server that `db/test` uses, with `cd db/test && npm ci` done first).
 
