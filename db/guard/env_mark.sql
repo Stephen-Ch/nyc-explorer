@@ -20,6 +20,9 @@ BEGIN
   IF v_env NOT IN ('production','rehearsal','local') THEN
     RAISE EXCEPTION 'env_mark: env % is not production, rehearsal or local; nothing written', v_env;
   END IF;
+  IF v_branch !~ '^(br-[a-z0-9-]+)?$' THEN
+    RAISE EXCEPTION '%: "%" is not a branch id (br-...); nothing %', 'env_mark', v_branch, 'written';
+  END IF;
   -- 1. the branch typed from the checklist must be the live branch ('absent' means empty, never NULL: review 1 m1)
   IF v_env = 'local' THEN
     IF v_branch <> '' OR v_live <> '' THEN

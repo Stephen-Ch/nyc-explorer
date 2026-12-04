@@ -15,6 +15,9 @@ BEGIN
   IF v_env NOT IN ('production','rehearsal','local') THEN
     RAISE EXCEPTION 'env_unmark: env % is not production, rehearsal or local; nothing removed', v_env;
   END IF;
+  IF v_branch !~ '^(br-[a-z0-9-]+)?$' THEN
+    RAISE EXCEPTION '%: "%" is not a branch id (br-...); nothing %', 'env_unmark', v_branch, 'removed';
+  END IF;
   IF (v_env = 'local' AND (v_branch <> '' OR v_live <> '')) OR (v_env <> 'local' AND (v_branch = '' OR v_branch IS DISTINCT FROM v_live)) THEN
     RAISE EXCEPTION 'env_unmark: checklist branch "%" is not the live branch "%"; nothing removed', v_branch, v_live;
   END IF;

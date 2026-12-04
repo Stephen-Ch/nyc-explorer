@@ -7,6 +7,9 @@ BEGIN
   IF NOT (coalesce(research.env_now(), 'unmarked') IN ('production','rehearsal','local')) THEN
     RAISE EXCEPTION 'environment marker is %', coalesce(research.env_now(), 'unmarked');
   END IF;
+  IF NOT has_function_privilege('nyc_wdoor', 'research.env_now()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'nyc_wdoor cannot run research.env_now() (amendment 3 grant missing)';
+  END IF;
   -- roles: no login, nyc_writer reachable only by authenticator WITH INHERIT FALSE, SET TRUE
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('nyc_writer','nyc_wdoor') AND (rolcanlogin OR rolinherit OR rolsuper)) THEN
     RAISE EXCEPTION 'nyc_writer or nyc_wdoor can log in, inherits or is superuser';
