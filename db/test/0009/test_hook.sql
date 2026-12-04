@@ -7,6 +7,8 @@ DO $$BEGIN
     RAISE EXCEPTION 'test hook: nyc.env is %, not local or rehearsal; refused', coalesce(current_setting('nyc.env', true), 'unset');
   END IF;
 END$$;
+-- queue_hook belongs to nyc_wdoor: the temporary-membership pattern of 0007 (a non-superuser owner cannot replace it otherwise)
+GRANT nyc_wdoor TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
 CREATE TABLE research.test_hook_call (
   call_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, batch_id bigint, assignment_id text, editor text, payload jsonb, rows_seen integer);
 GRANT SELECT, INSERT ON research.test_hook_call TO nyc_wdoor;
@@ -23,3 +25,4 @@ BEGIN
   IF m = 'sleep2' THEN PERFORM pg_sleep(2); END IF;
   RETURN jsonb_build_object('hook', 'test', 'rows_seen', n);
 END $$;
+REVOKE nyc_wdoor FROM CURRENT_USER;
