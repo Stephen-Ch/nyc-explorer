@@ -246,9 +246,12 @@ test('9: writer-owned STORIES and STORY_TEXT: the pull passes with no mirror row
     assert.equal(m.tabs[tab].owner, 'writer', tab);
     assert.equal(m.tabs[tab].write_event_id, await maxEvent(db, tab), tab);
     assert.equal(m.tabs[tab].rows, live.length, tab);
-    // cell for cell what the database holds (key order; liveRows orders by key with the server's collation, so sort here)
-    const byKey = [...live].sort((x, y) => Buffer.compare(Buffer.from(x.row_key), Buffer.from(y.row_key)));
-    if (tab === 'STORIES') assert.equal(fs.readFileSync(path.join(pullDir, 'STORIES.csv'), 'utf8'), csvOf(byKey, tab));
+    // cell for cell what the database holds, both tabs (ChatGPT PR 3 round 1, finding 2). Order written out here, not
+    // taken from lib.mjs: by id, then run_id, byte-wise (README); STORIES keys have no run part.
+    const b = s => Buffer.from(s, 'utf8');
+    const byKey = [...live].sort((x, y) => { const [i1, r1 = ''] = x.row_key.split('@'), [i2, r2 = ''] = y.row_key.split('@');
+      return Buffer.compare(b(i1), b(i2)) || Buffer.compare(b(r1), b(r2)); });
+    assert.equal(fs.readFileSync(path.join(pullDir, `${tab}.csv`), 'utf8'), csvOf(byKey, tab), tab);
   }
   assert.equal(m.tabs.STORIES.rows, 3 + 2, 'the 3 copied rows plus the 2 the writer added');
   assert.equal(m.tabs.AREAS.owner, 'copy'); assert.equal(m.tabs.AREAS.write_event_id, undefined);
@@ -270,9 +273,14 @@ test('9: rows and event id come from one snapshot: a writer commit between the p
   const c = new pg.Client({ host: HOST, user: 'nyc_reader', database: db });
   await c.connect();
   try {
-    let n = 0, landed = false;
-    // after the first read inside the pull's transaction, another session commits a second result
-    const spy = { query: async (...a) => { const r = await c.query(...a); if (++n === 2) { const w = await withWriter(db, x => putResult(x, fileArgs(result(2)))); assert.equal(w.status, 'PASS'); landed = true; } return r; } };
+    let landed = false;
+    // ChatGPT PR 3 round 1, finding 1: another session commits a second result right after the pull's row read returns
+    // and before it reads writer_tab_pull, so a view read in any other snapshot would disagree with the rows
+    const spy = { query: async (...a) => {
+      const sql = String(a[0]);
+      if (/writer_tab_pull/.test(sql) && !/to_regclass/.test(sql)) assert.ok(landed, 'the commit landed before the view read');
+      const r = await c.query(...a);
+      if (/FROM research\.raw_row/.test(sql)) { const w = await withWriter(db, x => putResult(x, fileArgs(result(2)))); assert.equal(w.status, 'PASS'); landed = true; } return r; } };
     const m = await runPull({ client: spy, outDir: tmp(), expectedTabs: TABS, meta: { host: 'local-test' } });
     assert.ok(landed, 'the second result committed during the pull');
     assert.notEqual(await maxEvent(db, 'STORIES'), ev1, 'it did commit');
