@@ -102,8 +102,10 @@ test('F5b (round 2): with the import lock already held, an owner change fails at
     const fs = await import('node:fs');
     const down = fs.readFileSync(new URL('../../migrations/0009_writers.down.sql', import.meta.url), 'utf8');
     await b.query(down.replace(/COMMIT;\s*$/, ''));     // down's work done, lock still held, not committed
-    await assert.rejects(q(db, `SET statement_timeout = '3s'; UPDATE research.tab_schema SET owner = 'copy' WHERE tab = 'STORIES'`), /RETRY|does not exist/);
-    await b.query('COMMIT');
+    const late = q(db, `SET statement_timeout = '10s'; UPDATE research.tab_schema SET owner = 'copy' WHERE tab = 'STORIES'`).then(() => 'ran', e => e.message);
+    await sleep(500);
+    await b.query('COMMIT');                                 // down never waits for the owner change: no deadlock
+    assert.match(await late, /owner.*does not exist/, 'the waiting owner change then finds the column gone');
   } finally { await b.end(); }
   assert.equal((await q(db, `SELECT count(*)::int n FROM core.schema_migrations WHERE version = '0009'`)).rows[0].n, 0);
 });

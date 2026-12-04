@@ -648,11 +648,17 @@ BEGIN
   RETURN r;
 END $$;
 
--- ChatGPT code review 1 F5: an owner change (cutover item 11, the way back) takes the import lock first, so it
--- serialises with every writer call, undo, put_tab and the down migration
+-- ChatGPT code review 1 F5 and 2: an owner change (cutover item 11, the way back) must run under the import lock, so it
+-- serialises with every writer call, undo, put_tab and the down migration. The UPDATE has already locked tab_schema when
+-- this trigger runs, so waiting here could deadlock with a holder that later touches tab_schema (the down migration):
+-- the trigger only tries the lock and refuses at once. The owner change takes the lock itself first:
+--   BEGIN; SELECT pg_advisory_xact_lock(hashtext('research.import')); ALTER SEQUENCE ...; UPDATE research.tab_schema ...; COMMIT;
 CREATE FUNCTION research.tab_owner_lock() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
-  PERFORM pg_advisory_xact_lock(hashtext('research.import'));
+  IF NOT pg_try_advisory_xact_lock(hashtext('research.import')) THEN
+    RAISE EXCEPTION 'RETRY: owner change needs the import lock; take it first (SELECT pg_advisory_xact_lock(hashtext(''research.import''))) and try again'
+      USING ERRCODE = 'lock_not_available';
+  END IF;
   RETURN NULL;
 END $$;
 REVOKE ALL ON FUNCTION research.tab_owner_lock() FROM PUBLIC;
