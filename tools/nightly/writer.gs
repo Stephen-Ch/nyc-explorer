@@ -6,7 +6,7 @@
  *
  * What it does, every 10 minutes outside 0:45-6:45am New York (trigger writer):
  *   1. result__A<n>.json and edit__...json files from the Drive inbox go to the database (api.put_result / put_edit),
- *      at most 4 a run, oldest first; result logs are appended to RUNLOG, SUMMARY and FILES by their keys, read back,
+ *      at most 4 a run: result files first, then edit files, each oldest first (contract C7 step 2); result logs are appended to RUNLOG, SUMMARY and FILES by their keys, read back,
  *      confirmed (api.logs_done), and only then the file moves to done (contract C7).
  *   2. the tracker tabs STORIES and STORY_TEXT get every database change (api.events_since), written as one rich-text
  *      row each, read back, and only then the copy cursor moves (api.copy_done).
@@ -292,6 +292,7 @@ function wListInbox_(run) {
   return out;
 }
 
+// contract C7 step 2 on purpose: ALL due result files first, then edit files, each group oldest first (not one merged order)
 function wDueFiles_(run, inbox) {
   var now = Date.now();
   var ok = function (f) { var c = wFileCache_(run.props, f.id); return !(c.next > now); };
