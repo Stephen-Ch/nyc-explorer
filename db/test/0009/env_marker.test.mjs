@@ -17,7 +17,7 @@ after(cleanup);
 // every object in research and api with its kind, owner and ACL, plus every column ACL: equal before and after = unchanged
 async function catalog(db) {
   return (await q(db, `SELECT
-    (SELECT string_agg(c.relname || ':' || c.relkind || ':' || c.relowner::regrole::text || ':' || coalesce(c.relacl::text, ''), ',' ORDER BY c.relname)
+    (SELECT string_agg(c.relname || ':' || c.relkind::text || ':' || c.relowner::regrole::text || ':' || coalesce(c.relacl::text, ''), ',' ORDER BY c.relname)
        FROM pg_class c WHERE c.relnamespace IN ('research'::regnamespace, 'api'::regnamespace)) || '|' ||
     (SELECT string_agg(p.oid::regprocedure::text || ':' || p.proowner::regrole::text || ':' || coalesce(p.proacl::text, '') || ':' || md5(p.prosrc), ','
        ORDER BY p.oid::regprocedure::text) FROM pg_proc p WHERE p.pronamespace IN ('research'::regnamespace, 'api'::regnamespace)) || '|' ||
@@ -151,8 +151,8 @@ test('A4 local: after marking, only the owner has any right on the marker table,
   assert.equal((await q(db, `SELECT count(*)::int n FROM pg_default_acl WHERE defaclnamespace = 'research'::regnamespace`)).rows[0].n, 0);
 });
 
-test('A4 local after 0009: nyc_wdoor alone may run env_now(); the row stays owner-only; whoami answers through the writer', async () => {
-  const db = await freshDb9({ env: 'local' });
+test('A4 local after 0009: nyc_wdoor alone may run env_now(); the row stays owner-only; down revokes it', async () => {
+  const db = await freshDb9({ env: 'local', writer: false });
   assert.deepEqual(await privileged(db), ['nyc_wdoor EXECUTE env_now']);
   const r = (await q(db, `SELECT has_schema_privilege('nyc_wdoor', 'research', 'USAGE') u, has_schema_privilege('nyc_wdoor', 'research', 'CREATE') c`)).rows[0];
   assert.equal(r.u, true); assert.equal(r.c, false);

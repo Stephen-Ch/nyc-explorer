@@ -411,6 +411,7 @@ GRANT nyc_wdoor, nyc_writer TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
 DROP FUNCTION research.close_writer_fence(text);
 DROP TRIGGER tab_schema_owner_lock ON research.tab_schema;
 DROP FUNCTION research.tab_owner_lock();
+REVOKE EXECUTE ON FUNCTION research.env_now() FROM nyc_wdoor;   -- amendment 3; the marker itself stays (it belongs to the branch)
 DROP OWNED BY nyc_wdoor, nyc_writer;
 REVOKE nyc_wdoor, nyc_writer FROM CURRENT_USER;
 DROP ROLE nyc_writer;

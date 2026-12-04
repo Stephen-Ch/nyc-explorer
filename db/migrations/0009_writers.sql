@@ -15,7 +15,8 @@
 --    fence_closed(), view live_story_rows; owner SQL close_writer_fence() (attended, contract C8).
 -- 7. View writer_tab_pull for the plan 60 pull (part 1 section 3, PR 3): per writer-owned tab the newest write_event id,
 --    the live row count and the key-set hash, read by nyc_reader in the pull's one snapshot (SELECT only).
--- Runs as the owner of schema research, after 0008, only on a database marked with nyc.env (contract C11).
+-- Runs as the owner of schema research, after 0008, only on a branch marked by db/guard/env_mark.sql (contract C11,
+-- amendment 3: research.env_now(), a one-row table tied to neon.branch_id).
 -- Way back: 0009_writers.down.sql, only while no writer batch exists. Tested on PostgreSQL 16 (local) and 18 (CI).
 BEGIN;
 
@@ -25,10 +26,13 @@ DO $$BEGIN
   IF current_user::text <> (SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'research') THEN
     RAISE EXCEPTION 'run 0009 as the owner of schema research';
   END IF;
-  -- contract C11: a positive marker; an unmarked branch is refused
-  IF coalesce(current_setting('nyc.env', true), '') NOT IN ('production','rehearsal','local') THEN
-    RAISE EXCEPTION 'nyc.env is %: mark the database first (ALTER DATABASE ... SET nyc.env, contract C11)',
-      coalesce(nullif(current_setting('nyc.env', true), ''), 'unset');
+  -- contract C11 (amendment 3): a positive marker; an unmarked or copied branch is refused
+  IF to_regprocedure('research.env_now()') IS NULL THEN
+    RAISE EXCEPTION 'environment marker missing: run db/guard/env_mark.sql first (contract C11, amendment 3)';
+  END IF;
+  IF NOT (coalesce(research.env_now(), 'unmarked') IN ('production','rehearsal','local')) THEN
+    RAISE EXCEPTION 'environment marker is %: run db/guard/env_mark.sql for this branch first (contract C11, amendment 3)',
+      coalesce(research.env_now(), 'unmarked');
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticator') THEN RAISE EXCEPTION 'role authenticator missing (Data API off?)'; END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('nyc_writer','nyc_wdoor')) THEN
@@ -1164,7 +1168,7 @@ END $$;
 CREATE FUNCTION api.writer_health()
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, research, pg_temp AS $$
   SELECT jsonb_build_object('status', 'PASS',
-    'env', coalesce(nullif(current_setting('nyc.env', true), ''), 'unmarked'),
+    'env', coalesce(research.env_now(), 'unmarked'),
     'fence', (SELECT jsonb_build_object('closed', f.closed, 'closed_utc', f.closed_utc, 'final_write_event', f.final_write_event,
                                         'final_queue_event', f.final_queue_event) FROM research.writer_fence f WHERE f.id = 1),
     'copy_fresh', research.copy_fresh(),
@@ -1183,10 +1187,11 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog,
     'queue_alarm', research.queue_alarm())
 $$;
 
--- api.whoami: the nyc.env marker, 'unmarked' when unset (contract C11); each project refuses a mismatch
+-- api.whoami: the environment marker, research.env_now() (contract C11, amendment 3): 'unmarked' on a branch with no
+-- marker of its own (a copy of a marked branch included); each project refuses a mismatch
 CREATE FUNCTION api.whoami()
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS
-$$ SELECT coalesce(nullif(current_setting('nyc.env', true), ''), 'unmarked') $$;
+$$ SELECT coalesce(research.env_now(), 'unmarked') $$;
 
 -- ---------- 7b. the pull's view of writer-owned tabs (part 1 section 3, PR 3) ----------
 -- Owned by the schema owner like the 0008 views (it reads as the owner). Per writer-owned tab: the newest write_event id
@@ -1215,6 +1220,8 @@ REVOKE ALL ON FUNCTION research.queue_hook(bigint, text, text, jsonb), research.
 REVOKE ALL ON research.live_story_rows FROM PUBLIC;
 -- nyc_wdoor: only what the door functions do
 GRANT USAGE ON SCHEMA research TO nyc_wdoor;
+-- amendment 3: whoami and writer_health (owner nyc_wdoor) read the marker; only nyc_wdoor besides its owner may run it
+GRANT EXECUTE ON FUNCTION research.env_now() TO nyc_wdoor;
 GRANT EXECUTE ON FUNCTION research.begin_import(text, text, jsonb, timestamptz), research.finish_import(bigint),
   research.utf8_sha256(text), research.has_blank_key(jsonb) TO nyc_wdoor;
 GRANT SELECT ON research.import_batch, research.tab_row, research.tab_schema, research.run_file, research.nightly_run TO nyc_wdoor;

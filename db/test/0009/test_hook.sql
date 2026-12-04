@@ -1,10 +1,13 @@
 -- TEST ONLY (plan 47 stage 4, contract C8): a queue_hook that part 1's tests can steer. Never on production:
--- it refuses unless nyc.env is 'local' or 'rehearsal'. Loaded after 0009 as the owner of schema research.
+-- it refuses unless the environment marker (research.env_now(), amendment 3) is 'local' or 'rehearsal'.
+-- Loaded after 0009 as the owner of schema research.
 -- Mode from the session setting test.hook_mode: ok (default), stopped, retry, plain, sleep2.
 -- Every call is written to research.test_hook_call with how many of the calling batch's rows it sees.
-DO $$BEGIN
-  IF coalesce(current_setting('nyc.env', true), '') NOT IN ('local','rehearsal') THEN
-    RAISE EXCEPTION 'test hook: nyc.env is %, not local or rehearsal; refused', coalesce(current_setting('nyc.env', true), 'unset');
+DO $$DECLARE v text := 'unmarked';
+BEGIN
+  IF to_regprocedure('research.env_now()') IS NOT NULL THEN v := coalesce(research.env_now(), 'unmarked'); END IF;
+  IF NOT (v IN ('local','rehearsal')) THEN
+    RAISE EXCEPTION 'test hook: the environment marker is %, not local or rehearsal; refused', v;
   END IF;
 END$$;
 -- queue_hook belongs to nyc_wdoor: the temporary-membership pattern of 0007 (a non-superuser owner cannot replace it otherwise)
