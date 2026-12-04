@@ -168,6 +168,7 @@ function rebuildTab(tab) {
       }
     });
     snap.rows.forEach(function (r) { if (!model.index[r.row_key]) diffs.push({ key: r.row_key, tracker: [], database: r.row }); });
+    model.unkeyed.forEach(function (n) { diffs.push({ key: '(no key)', sheet_row: n, tracker: [model.states[n]], database: null }); });
     if (diffs.length) wReport_(cfg, 'rebuild__' + tab, { tab: tab, event_id: snap.event_id, differences: diffs });
     snap.rows.forEach(function (r) { wHeadersFit_(model, r.row); });
     // clear, then write in chunks; numbers kept as text
@@ -253,7 +254,7 @@ function wTick_(run, cfg, inbox) {
     awake: wAwake_(run),
     copyFresh: props.getProperty('w.copyFresh') === 'true',
     copyFreshUtc: props.getProperty('w.copyFreshUtc') || null,
-    pendingResults: inbox.pending.slice(),
+    pendingResults: wPendingIds_(inbox),
     scanComplete: inbox.scanComplete,
   };
   var out;
@@ -269,7 +270,8 @@ function wTick_(run, cfg, inbox) {
 /** Lists results and edits (names only). pending = assignment ids of result files the database has not accepted at
  *  their current bytes; scanComplete = the whole results folder was listed (contract G1). */
 function wListInbox_(run) {
-  var out = { results: [], edits: [], pending: [], scanComplete: false };
+  // pendingFiles by Drive file id (ChatGPT 5: two files may share a name); the tick gets their assignment ids
+  var out = { results: [], edits: [], pendingFiles: [], scanComplete: false };
   var list = function (key, re) {
     var it = DriveApp.getFolderById(WRITER_PINS.folders[key]).getFiles(), found = [];
     while (it.hasNext()) {
@@ -287,7 +289,7 @@ function wListInbox_(run) {
   out.results.forEach(function (f) {
     var c = wFileCache_(run.props, f.id);
     var accepted = c.acc && c.size === f.size && c.mtime === f.mtime;     // changed bytes: pending again (ChatGPT round 4)
-    if (!accepted) out.pending.push(WRITER.RESULT_NAME.exec(f.name)[1]);
+    if (!accepted) out.pendingFiles.push({ id: f.id, aid: WRITER.RESULT_NAME.exec(f.name)[1] });
   });
   return out;
 }
@@ -368,8 +370,12 @@ function wRetryFile_(run, f, c, inbox, why) {
 }
 
 function wDropPending_(inbox, f) {
-  var aid = WRITER.RESULT_NAME.exec(f.name);
-  if (aid) inbox.pending = inbox.pending.filter(function (x) { return x !== aid[1]; });
+  inbox.pendingFiles = inbox.pendingFiles.filter(function (x) { return x.id !== f.id; });
+}
+function wPendingIds_(inbox) {
+  var ids = [];
+  inbox.pendingFiles.forEach(function (x) { if (ids.indexOf(x.aid) < 0) ids.push(x.aid); });
+  return ids;
 }
 
 // move, then read the parents back (a file leaves the pending set only after a move the writer read back)
@@ -567,12 +573,15 @@ function wReadTab_(sheet, tab) {
   var keyAt = WRITER.KEYS[tab].map(function (k) { return headers.indexOf(k); });
   if (keyAt.some(function (i) { return i < 0; })) throw new Error(tab + ' has no ' + WRITER.KEYS[tab].join(' or ') + ' column');
   var links = (LINK_COLUMNS[tab] || []).filter(function (h) { return headers.indexOf(h) >= 0; });
-  var model = { tab: tab, headers: headers, ncols: headers.length, links: links, states: {}, index: {}, lastRow: shown.length };
+  var model = { tab: tab, headers: headers, ncols: headers.length, links: links, states: {}, index: {}, unkeyed: [], lastRow: shown.length };
   for (var i = 1; i < shown.length; i++) {
     var st = wSheetState_(model, shown[i], formulas[i], rich[i]);
     model.states[i + 1] = st;
     var key = keyAt.map(function (k) { return st.text[k]; });
-    if (key.every(function (x) { return x === ''; })) continue;
+    if (key.every(function (x) { return x === ''; })) {
+      if (st.text.some(function (t) { return t !== ''; })) model.unkeyed.push(i + 1);     // ChatGPT 4
+      continue;
+    }
     key = key.join('@');
     (model.index[key] = model.index[key] || []).push(i + 1);
   }
@@ -620,6 +629,13 @@ function wSame_(a, b) {
 
 /** ONE setRichTextValues for the row (or clear it for a retire), then read it back. Returns '' or why it differs. */
 function wWriteRow_(sheet, model, key, rowNum, target) {
+  // ChatGPT 3: the row is read again right before the write; a change since the tab read (a hand edit, a moved row) stops
+  var expect = rowNum ? model.states[rowNum] : null, at = rowNum || model.lastRow + 1;
+  if (at <= sheet.getMaxRows()) {
+    var now = wRowBack_(sheet, model, at);
+    var blank = !now.text.some(function (t) { return t !== ''; }) && !Object.keys(now.urls).some(function (h) { return now.urls[h].length; });
+    if (expect ? !wSame_(now, expect) : !blank) return 'tracker row ' + at + ' (' + key + ') changed during the copy';
+  }
   if (target === null) {
     if (!rowNum) return '';
     sheet.getRange(rowNum, 1, 1, model.ncols).clearContent();
@@ -693,10 +709,14 @@ function wMirrorRun_(run, cfg) {
       }
     } catch (e) { if (e.wStop) throw e; results[tab] = 'error: ' + e.message; }
   });
-  var tonight = null, health = null;
-  wCheck_(run);                                              // review 4: the pause check before this door call too
-  try { tonight = callDb_(cfg, 'tonight', {}); } catch (e) { run.notes.push('database unreachable (tonight): ' + e.message); }
+  var tonight = null, health = null, unverified = '';
+  // ChatGPT 2: writer_health first (its whoami check verifies the environment); tonight() only after that worked
   try { health = wCall_(run, cfg, 'writer_health', {}, null); } catch (e) { if (e.wStop) throw e; run.notes.push('writer_health: ' + e.message); }
+  if (!run.whoami) unverified = 'environment not verified (whoami did not answer): tonight() not read';
+  else {
+    wCheck_(run);                                            // review 4: the pause check before this door call too
+    try { tonight = callDb_(cfg, 'tonight', {}); } catch (e) { run.notes.push('database unreachable (tonight): ' + e.message); }
+  }
   if (health && health.status === 'PASS') {
     props.setProperty('w.copyFresh', String(!!health.copy_fresh));
     props.setProperty('w.copyFreshUtc', new Date().toISOString());
@@ -704,7 +724,7 @@ function wMirrorRun_(run, cfg) {
       if (WRITER.TABS.indexOf(t.tab) >= 0) wTabSet_(props, t.tab, { stopped: !!t.stopped, behind: Number(t.behind) > 0 });
     });
   }
-  var problems = short.map(function (t) { return t + ' ' + results[t]; }).concat(wHealthProblems_(run, cfg, health));
+  var problems = (unverified ? [unverified] : []).concat(short.map(function (t) { return t + ' ' + results[t]; }), wHealthProblems_(run, cfg, health));
   run.notes.unshift('mirrorCheck ' + WRITER.TABS.map(function (t) { return t + ' ' + (results[t] || 'not checked'); }).join('; '));
   wCheck_(run);
   wMirrorStatusRow_(run, cfg, tonight, problems);
@@ -823,6 +843,7 @@ function wCall_(run, cfg, fn, args, budget) {
   return wFetch_(run, cfg, fn, args);
 }
 function wFetch_(run, cfg, fn, args) {
+  wCheck_(run);                    // ChatGPT 1: right before EVERY fetch, also the call that follows whoami
   var resp;
   try {
     resp = UrlFetchApp.fetch(cfg.url + '/rpc/' + fn, {
