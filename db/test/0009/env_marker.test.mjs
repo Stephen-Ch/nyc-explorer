@@ -167,7 +167,8 @@ async function privileged(db) {
   return (await q(db, `WITH r AS (SELECT oid, rolname FROM pg_roles WHERE rolname !~ '^pg_' AND NOT rolsuper
         AND oid <> (SELECT nspowner FROM pg_namespace WHERE nspname = 'research'))
     SELECT r.rolname || ' ' || x.what AS v FROM r CROSS JOIN LATERAL (
-      SELECT p || ' table' AS what FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
+      SELECT p || ' table' AS what FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']
+          || CASE WHEN current_setting('server_version_num')::int >= 170000 THEN ARRAY['MAINTAIN'] ELSE ARRAY[]::text[] END) p
         WHERE has_table_privilege(r.oid, 'research.env_marker', p)
       UNION ALL
       SELECT p || ' ' || a.attname FROM unnest(ARRAY['SELECT','INSERT','UPDATE','REFERENCES']) p,
@@ -238,4 +239,24 @@ test('review m5: the 0009 smoke test fails when nyc_wdoor cannot run env_now()',
   const smoke = fs.readFileSync(new URL('../../smoke/0009_smoke.sql', import.meta.url), 'utf8');
   await q(db, `REVOKE EXECUTE ON FUNCTION research.env_now() FROM nyc_wdoor`);
   await assert.rejects(q(db, smoke), /env_now/);
+});
+
+// ---- ChatGPT code review 1 (APPROVE WITH CHANGES) ----
+test('ChatGPT 1: 0009 down refuses on a copied branch (catalog intact); after re-marking the copy it runs', async () => {
+  const db = await freshDb9({ env: 'rehearsal', writer: false });
+  await setBranch(db, 'br-child-after-0009');
+  assert.equal(await envNow(db), 'unmarked');
+  const before = await catalog(db);
+  await assert.rejects(applyFile(db, M9_DOWN), /environment marker/);
+  assert.equal(await catalog(db), before);
+  await q(db, markSql('rehearsal', 'br-child-after-0009'));
+  await applyFile(db, M9_DOWN);
+  assert.equal((await q(db, `SELECT to_regprocedure('api.whoami()') f`)).rows[0].f, null);
+});
+
+test('ChatGPT 2: the privilege check sees MAINTAIN on PostgreSQL 17 and later', async t => {
+  const db = await freshDb9({ env: 'local', writer: false });
+  if ((await q(db, `SELECT current_setting('server_version_num')::int v`)).rows[0].v < 170000) return t.skip('MAINTAIN exists from PostgreSQL 17');
+  await q(db, `GRANT MAINTAIN ON research.env_marker TO nyc_wdoor`);
+  assert.ok((await privileged(db)).includes('nyc_wdoor MAINTAIN table'));
 });
