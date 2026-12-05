@@ -260,3 +260,9 @@ test('ChatGPT 2: the privilege check sees MAINTAIN on PostgreSQL 17 and later', 
   await q(db, `GRANT MAINTAIN ON research.env_marker TO nyc_wdoor`);
   assert.ok((await privileged(db)).includes('nyc_wdoor MAINTAIN table'));
 });
+
+test('ChatGPT 1 (own check): 0009 down with the marker function gone refuses with a clear message', async () => {
+  const db = await freshDb9({ env: 'local', writer: false });
+  await q(db, `DROP FUNCTION research.env_now()`);
+  await assert.rejects(applyFile(db, M9_DOWN), /environment marker is missing/);
+});
