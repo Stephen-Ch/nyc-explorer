@@ -158,7 +158,7 @@ test('end to end: the stub hook (no test hook) STOPs every result: file to resul
   assert.equal(s.sheet('RUNLOG').length, 1);
 });
 
-test('end to end 27: a database whose nyc.env is not the pinned environment: refused after whoami, nothing written', async () => {
+test('end to end 27: a database whose environment marker is not the pinned environment: refused after whoami, nothing written', async () => {
   const db = await freshDb9({ env: 'rehearsal', hook: true });
   const s = dbWorld(db);
   s.drop('result__A1.json', JSON.stringify(resultObj({ a: 1, n: 1 })));

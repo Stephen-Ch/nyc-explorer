@@ -14,6 +14,15 @@ DO $$BEGIN
   IF current_user::text <> (SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'research') THEN
     RAISE EXCEPTION 'run 0009.down as the owner of schema research';
   END IF;
+  -- amendment 3 (ChatGPT code review 1): the marker of this branch, before any write; a copy reads unmarked until re-marked
+  -- separate IFs: PL/pgSQL plans a whole expression, so a missing function must never reach the call
+  IF to_regprocedure('research.env_now()') IS NULL THEN
+    RAISE EXCEPTION 'environment marker is missing: run db/guard/env_mark.sql for this branch first; 0009.down refused';
+  END IF;
+  IF NOT (coalesce(research.env_now(), 'unmarked') IN ('production','rehearsal','local')) THEN
+    RAISE EXCEPTION 'environment marker is %: run db/guard/env_mark.sql for this branch first; 0009.down refused',
+      coalesce(research.env_now(), 'unmarked');
+  END IF;
   IF EXISTS (SELECT 1 FROM research.import_batch WHERE unit_id ~ '^(WR-A[0-9]+|WE-[0-9]+)$') OR EXISTS (SELECT 1 FROM research.write_event)
      OR EXISTS (SELECT 1 FROM research.log_row) OR EXISTS (SELECT 1 FROM research.run_file WHERE kind IN ('result','edit'))
      OR EXISTS (SELECT 1 FROM research.nightly_run WHERE status IN ('MIRROR_OK','MIRROR_DIFF')) THEN
@@ -411,6 +420,7 @@ GRANT nyc_wdoor, nyc_writer TO CURRENT_USER WITH INHERIT TRUE, SET TRUE;
 DROP FUNCTION research.close_writer_fence(text);
 DROP TRIGGER tab_schema_owner_lock ON research.tab_schema;
 DROP FUNCTION research.tab_owner_lock();
+REVOKE EXECUTE ON FUNCTION research.env_now() FROM nyc_wdoor;   -- amendment 3; the marker itself stays (it belongs to the branch)
 DROP OWNED BY nyc_wdoor, nyc_writer;
 REVOKE nyc_wdoor, nyc_writer FROM CURRENT_USER;
 DROP ROLE nyc_writer;

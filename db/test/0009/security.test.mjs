@@ -2,7 +2,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { requireIsolated, cleanup, loader, withLoader } from '../0006/helpers.mjs';
-import { freshDb9, withWriter, writer, resultObj, fileArgs, putResult, putEdit, call, q, applyFile, M9, M9_DOWN, HOOK_SQL, liveRows } from './helpers9.mjs';
+import { freshDb9, markEnv, markSql, withWriter, writer, resultObj, fileArgs, putResult, putEdit, call, q, applyFile, M9, M9_DOWN, HOOK_SQL, liveRows } from './helpers9.mjs';
 
 requireIsolated();
 after(cleanup);
@@ -11,8 +11,8 @@ const WRITER_FNS = ['put_result', 'put_edit', 'unfinished_logs', 'logs_done', 'e
 
 test('C11: 0009 refuses an unmarked database; whoami answers the marker', async () => {
   const db = await freshDb9({ env: null, apply9: false });
-  await assert.rejects(applyFile(db, M9), /nyc\.env/);
-  await q(db, `ALTER DATABASE "${db}" SET nyc.env = 'local'`);
+  await assert.rejects(applyFile(db, M9), /environment marker/);
+  await markEnv(db, 'local');
   await applyFile(db, M9);
   assert.equal(await withWriter(db, c => call(c, 'whoami')), 'local');
 });
@@ -187,8 +187,9 @@ test('non-superuser owner (like Neon): 0009 up, smoke, owner reads, fence, down'
   await q('postgres', `CREATE DATABASE ${DB} OWNER owner47`);
   try {
     await q(DB, `CREATE EXTENSION IF NOT EXISTS postgis`);
-    await q(DB, `ALTER DATABASE ${DB} SET nyc.env = 'local'`);
-    for (const f of [...BASE, M6, M7, M8, M9]) await q(DB, readMigration(f), [], 'owner47');
+    for (const f of [...BASE, M6, M7, M8]) await q(DB, readMigration(f), [], 'owner47');
+    await q(DB, markSql('local'), [], 'owner47');   // amendment 3 R1: the marker is written by the owner of research
+    await q(DB, readMigration(M9), [], 'owner47');
     const smoke = fs.readFileSync(new URL('../../smoke/0009_smoke.sql', import.meta.url), 'utf8');
     assert.equal((await q(DB, smoke, [], 'owner47')).at(-1).rows[0].result, 'ALL PASS');
     assert.equal((await q(DB, `SELECT research.copy_fresh() x`, [], 'owner47')).rows[0].x, true);
