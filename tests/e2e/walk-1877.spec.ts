@@ -26,12 +26,12 @@ const open1877 = async (page: Page, graphStatus = 200) => {
   await stub(page, graphStatus);
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await page.locator('[data-testid="era-option"][data-era="1877"]').click();
+  await page.getByTestId('era-picker').selectOption('1877');
   await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(12);
 };
 
 const pickEra = (page: Page, era: 'today' | '1877') =>
-  page.locator(`[data-testid="era-option"][data-era="${era}"]`).click();
+  page.getByTestId('era-picker').selectOption(era);
 
 const walk = async (page: Page, fromId: string, toId: string) => {
   await page.getByTestId('walk-from').selectOption(fromId);

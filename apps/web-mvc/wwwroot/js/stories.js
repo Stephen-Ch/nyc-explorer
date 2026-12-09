@@ -59,7 +59,7 @@
     style.textContent = [
       '[data-testid="story-card"] { position:fixed; top:1rem; right:1rem; bottom:1rem; width:360px; max-width:calc(100vw - 2rem); background:#fff; padding:1rem; box-shadow:0 8px 16px rgba(0,0,0,0.2); overflow:auto; z-index:1000; box-sizing:border-box; }',
       '@media (max-width: 600px) { [data-testid="story-card"] { left:0; right:0; bottom:0; top:auto; width:auto; max-width:none; max-height:60vh; } }',
-      '[data-testid="story-pin"]:focus-visible, [data-testid="story-card"] button:focus-visible, [data-testid="story-card"] a:focus-visible, [data-testid="era-option"]:focus-visible { outline:2px solid #222; outline-offset:2px; }',
+      '[data-testid="story-pin"]:focus-visible, [data-testid="story-card"] button:focus-visible, [data-testid="story-card"] a:focus-visible, #era-select:focus-visible { outline:2px solid #222; outline-offset:2px; }',
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -338,15 +338,33 @@
     positionStoryButtons();
   }
 
+  // Plan 63: 1877 keeps its old file address; other eras use stories.<era>.v1.json.
+  const storyFileFor = (era) => (era === '1877' ? '/content/stories.v1.json' : `/content/stories.${era}.v1.json`);
+  const currentEra = () => (window.__nycGetEra ? window.__nycGetEra() : 'today');
+  let storyRequest = 0; // bumped on every era change; an answer for an older request is ignored
+
   function loadStories() {
+    const era = currentEra();
+    if (era === 'today') {
+      return Promise.resolve(null);
+    }
     if (!storyPromise) {
-      storyPromise = fetch('/content/stories.v1.json', { cache: 'no-store' })
+      storyRequest += 1;
+      const request = storyRequest;
+      const isStale = () => request !== storyRequest;
+      storyPromise = fetch(storyFileFor(era), { cache: 'no-store' })
         .then(async (response) => {
+          if (isStale()) {
+            return null;
+          }
           if (!response.ok) {
             throw new Error(`Stories request failed: ${response.status}`);
           }
 
           const payload = await response.json();
+          if (isStale()) {
+            return null;
+          }
           if (!payload || !Array.isArray(payload.groups)) {
             throw new Error('Stories payload is invalid');
           }
@@ -356,8 +374,11 @@
           return payload;
         })
         .catch((error) => {
+          if (isStale()) {
+            return null;
+          }
           console.error('[story-fetch]', error);
-          setStoryError('Unable to load 1877 stories.');
+          setStoryError(`Unable to load ${era} stories.`);
           storyData = null;
           removeStoryMarkers();
           closeCard(false);
@@ -366,12 +387,13 @@
         });
     }
 
-    return storyPromise.then((payload) => {
-      if (!payload || !Array.isArray(payload.groups)) {
+    const promise = storyPromise;
+    return promise.then((payload) => {
+      if (promise !== storyPromise || !payload || !Array.isArray(payload.groups)) {
         return null;
       }
 
-      if (!window.__nycGetEra || window.__nycGetEra() !== '1877') {
+      if (currentEra() === 'today') {
         return payload;
       }
 
@@ -382,9 +404,15 @@
   }
 
   function handleEraChange(newEra) {
-    if (newEra !== '1877') {
-      closeCard(false);
-      removeStoryMarkers();
+    // Plan 63: every era change starts clean; a request still out for the old era is now stale.
+    storyRequest += 1;
+    storyPromise = null;
+    storyData = null;
+    keptIds = null;
+    clearStoryError();
+    closeCard(false);
+    removeStoryMarkers();
+    if (newEra === 'today') {
       return;
     }
 
@@ -429,7 +457,7 @@
   walkScript.async = false;
   document.body.appendChild(walkScript);
 
-  if (window.__nycGetEra && window.__nycGetEra() === '1877') {
+  if (currentEra() !== 'today') {
     loadStories();
   }
 })();

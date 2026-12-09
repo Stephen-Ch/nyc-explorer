@@ -17,7 +17,7 @@ test('same street point: message, no line, no list', async ({ page }) => {
   await page.route('**/content/walk-graph.v1.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: GRAPH }));
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await page.locator('[data-testid="era-option"][data-era="1877"]').click();
+  await page.getByTestId('era-picker').selectOption('1877');
   await page.getByTestId('walk-from').selectOption('fx-jumel');
   await page.getByTestId('walk-to').selectOption('fx-irving');
   await page.getByTestId('walk-go').click();

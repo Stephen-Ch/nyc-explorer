@@ -53,7 +53,7 @@ const open1877 = async (page: Page) => {
   await page.route('**/content/walk-graph.v1.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: GRAPH }));
   await page.goto('/');
   await page.waitForLoadState('networkidle');
-  await page.locator('[data-testid="era-option"][data-era="1877"]').click();
+  await page.getByTestId('era-picker').selectOption('1877');
   await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(12);
 };
 const walk = async (page: Page, fromId: string, toId: string) => {
@@ -220,7 +220,7 @@ test.describe('PLAN-62 P5 — real files', () => {
     expect(counts.size, 'the real file carries interests').toBeGreaterThan(0);
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await page.locator('[data-testid="era-option"][data-era="1877"]').click();
+    await page.getByTestId('era-picker').selectOption('1877');
     const want = [...counts.entries()].sort((a, b) => LABELS[a[0]].localeCompare(LABELS[b[0]])).map(([t, n]) => chipText(t, n));
     await expect(page.getByTestId('walk-interest')).toHaveText(want);
   });
@@ -229,7 +229,7 @@ test.describe('PLAN-62 P5 — real files', () => {
     const c = realCase();
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await page.locator('[data-testid="era-option"][data-era="1877"]').click();
+    await page.getByTestId('era-picker').selectOption('1877');
     await walk(page, c.from, c.to);
     await expect(items(page)).toHaveCount(c.all.length);
     expect(await itemIds(page)).toEqual(c.all);
