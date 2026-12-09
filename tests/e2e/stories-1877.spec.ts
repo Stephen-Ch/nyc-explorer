@@ -22,7 +22,7 @@ const stubStories = async (page: Page, status = 200) => {
 };
 
 const pickEra = async (page: Page, era: 'today' | '1877') => {
-  await page.locator(`[data-testid="era-option"][data-era="${era}"]`).click();
+  await page.getByTestId('era-picker').selectOption(era);
 };
 
 const pin = (page: Page, id: string) => page.locator(`[data-testid="story-pin"][data-point-id="${id}"]`);
@@ -36,9 +36,7 @@ test.describe('PLAN-41 slice 1a — 1877 stories', () => {
 
     const picker = page.getByTestId('era-picker');
     await expect(picker).toBeVisible();
-    await expect(picker).toHaveAttribute('role', 'group');
-    await expect(page.locator('[data-testid="era-option"][data-era="today"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-testid="era-option"][data-era="1877"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(picker).toHaveValue('today');
 
     expect(await page.locator('[data-testid="poi-marker"]').count()).toBeGreaterThan(0);
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(0);
@@ -50,7 +48,7 @@ test.describe('PLAN-41 slice 1a — 1877 stories', () => {
     await page.waitForLoadState('networkidle');
 
     await pickEra(page, '1877');
-    await expect(page.locator('[data-testid="era-option"][data-era="1877"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('era-picker')).toHaveValue('1877');
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(3);
     await expect(page.locator('[data-testid="poi-marker"]')).toHaveCount(0);
     await expect(page.locator('.leaflet-marker-icon')).toHaveCount(3);
@@ -114,7 +112,7 @@ test.describe('PLAN-41 slice 1a — 1877 stories', () => {
     await pickEra(page, '1877');
 
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(3);
-    const era1877 = page.locator('[data-testid="era-option"][data-era="1877"]');
+    const era1877 = page.getByTestId('era-picker');
     await era1877.focus();
     let reached = false;
     for (let i = 0; i < 60 && !reached; i += 1) {
