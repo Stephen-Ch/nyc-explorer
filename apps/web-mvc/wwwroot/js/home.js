@@ -21,8 +21,8 @@ if (Array.isArray(window.__nycEraListForTest)) {
       ERAS.push(era);
     }
   });
-  ERAS.sort();
 }
+ERAS.sort(); // oldest first, whatever order the list is written in
 
 const eraTitleEl = document.querySelector('h1');
 let eraSelect = null;

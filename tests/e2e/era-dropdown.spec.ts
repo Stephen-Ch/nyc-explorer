@@ -76,6 +76,9 @@ const open = async (page: Page) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 };
+// Lets the page finish handling an answer before a 'nothing happened' check (two frames, then a task).
+const settle = (page: Page) =>
+  page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
 const pickEra = (page: Page, era: string) => page.getByTestId('era-picker').selectOption(era);
 const pinIds = async (page: Page) =>
   (await page.locator('[data-testid="story-pin"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-point-id') || ''))).sort();
@@ -125,6 +128,7 @@ test.describe('PLAN-63 era drop-down', () => {
       await pickEra(page, era);
       await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(groups.length);
       expect(await pinIds(page)).toEqual(ids(groups));
+      await expect(page.locator('.leaflet-marker-icon')).toHaveCount(groups.length); // map pictures too, no old-era leftovers
       await expect(page.locator('[data-testid="poi-marker"]')).toHaveCount(0);
     }
 
@@ -192,17 +196,18 @@ test.describe('PLAN-63 era drop-down', () => {
     const late = page.waitForResponse('**/content/stories.1902.v1.json');
     held.release();
     await late;
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    await settle(page);
+
+    // Positive signal first: a 1877 walk draws after the late answer was handled.
+    await page.getByTestId('walk-from').selectOption(G1877[0].id);
+    await page.getByTestId('walk-to').selectOption(G1877[1].id);
+    await page.getByTestId('walk-go').click();
+    await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(1);
 
     expect(await pinIds(page)).toEqual(ids(G1877));
     expect((await optionValues(page, 'walk-from')).sort()).toEqual(ids(G1877));
     expect((await optionValues(page, 'walk-to')).sort()).toEqual(ids(G1877));
     await expect(page.locator('#walk-title')).toHaveText('Walk in 1877');
-
-    await page.getByTestId('walk-from').selectOption(G1877[0].id);
-    await page.getByTestId('walk-to').selectOption(G1877[1].id);
-    await page.getByTestId('walk-go').click();
-    await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(1);
   });
 
   test('P3b: fast switch, a late 1902 failure shows no error and keeps 1877 pins', async ({ page }) => {
@@ -219,7 +224,7 @@ test.describe('PLAN-63 era drop-down', () => {
     const late = page.waitForResponse('**/content/stories.1902.v1.json');
     held.release(500);
     await late;
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    await settle(page);
 
     expect(await pinIds(page)).toEqual(ids(G1877));
     await expect(page.getByTestId('stories-error')).toHaveText('');
@@ -247,7 +252,9 @@ test.describe('PLAN-63 era drop-down', () => {
     await page.getByTestId('walk-from').selectOption(G1877[0].id);
     await page.getByTestId('walk-to').selectOption(G1877[1].id);
     await page.getByTestId('walk-go').click();
-    await graph.seen; // the graph request is still open
+    await graph.seen; // the graph request (started when 1877 opened) is still open, so Go is waiting on it
+    await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(0);
+    await expect(page.getByTestId('walk-message')).toHaveText('');
 
     await pickEra(page, '1902');
     await expect(page.locator('#walk-title')).toHaveText('Walk in 1902');
@@ -259,7 +266,7 @@ test.describe('PLAN-63 era drop-down', () => {
     const done = page.waitForResponse('**/content/walk-graph.v1.json');
     graph.release();
     await done;
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+    await settle(page);
 
     await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(0);
     await expect(page.getByTestId('walk-message')).toHaveText('');

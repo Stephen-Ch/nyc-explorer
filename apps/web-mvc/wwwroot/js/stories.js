@@ -59,7 +59,7 @@
     style.textContent = [
       '[data-testid="story-card"] { position:fixed; top:1rem; right:1rem; bottom:1rem; width:360px; max-width:calc(100vw - 2rem); background:#fff; padding:1rem; box-shadow:0 8px 16px rgba(0,0,0,0.2); overflow:auto; z-index:1000; box-sizing:border-box; }',
       '@media (max-width: 600px) { [data-testid="story-card"] { left:0; right:0; bottom:0; top:auto; width:auto; max-width:none; max-height:60vh; } }',
-      '[data-testid="story-pin"]:focus-visible, [data-testid="story-card"] button:focus-visible, [data-testid="story-card"] a:focus-visible, [data-testid="era-option"]:focus-visible { outline:2px solid #222; outline-offset:2px; }',
+      '[data-testid="story-pin"]:focus-visible, [data-testid="story-card"] button:focus-visible, [data-testid="story-card"] a:focus-visible, #era-select:focus-visible { outline:2px solid #222; outline-offset:2px; }',
     ].join('\n');
     document.head.appendChild(style);
   }
