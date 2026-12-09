@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { parse } from 'csv-parse/sync';
+import { fileURLToPath } from 'node:url';
 
 const HOOK = 'hook (fresh wording)';
 const NEED = {
@@ -17,6 +18,7 @@ const NEED = {
   latlon: ['kind', 'id', 'place_id', 'lat', 'lon', 'confidence'],
   names: ['place_id', 'era', 'name', 'evidence'],
   index: ['candidate_id', 'place_id', 'year', 'disposition', 'interests'],
+  extra: ['era', 'place_id', 'slugs'],
 };
 
 // Plan 62: the 22 interest slugs, as in core.interest (migrations 0001 + 0003; 19th-century-history removed there).
@@ -27,6 +29,33 @@ export const INTEREST_SLUGS = Object.freeze([
   'theater-entertainment', 'waterfront-maritime', 'womens-history',
 ]);
 const SLUG_SET = new Set(INTEREST_SLUGS);
+
+// Plan 64: four more interests that live only in repo files (core.interest stays at 22). interests-extra.json is the
+// catalog (slug -> label, also copied into walk-core.js INTEREST_LABELS); extra-interests.csv holds the tags.
+export const EXTRA_LABELS = Object.freeze(JSON.parse(fs.readFileSync(fileURLToPath(new URL('./interests-extra.json', import.meta.url)), 'utf8')));
+const EXTRA_SET = new Set(Object.keys(EXTRA_LABELS));
+for (const s of EXTRA_SET) if (SLUG_SET.has(s)) throw new Error(`interests-extra.json: ${s} is already one of the 22`);
+
+// Plan 64: the tags file (era, place_id, slugs). Every row is checked (exact 4-digit era, catalog slugs only, no
+// duplicate (era, place_id), at least one slug); a row of THIS era must name a place in the points file. Rows of other
+// eras are otherwise ignored. Returns Map place_id -> Set of slugs for this era.
+function readExtra(file, era, points) {
+  const out = new Map(), seen = new Set();
+  for (const r of readCsv(file, 'extra')) {
+    const e = r.era, pid = r.place_id.trim();
+    if (!pid) throw new Error(`extra interests: blank place_id on a ${e} row`);
+    if (!/^\d{4}$/.test(e)) throw new Error(`extra interests: bad era "${e}" for ${pid}`);
+    if (seen.has(e + '|' + pid)) throw new Error(`extra interests: duplicate row ${e} ${pid}`);
+    seen.add(e + '|' + pid);
+    const slugs = r.slugs.split(';').map(x => x.trim()).filter(Boolean);
+    if (!slugs.length) throw new Error(`extra interests: ${e} ${pid} has no slugs`);
+    for (const slug of slugs) if (!EXTRA_SET.has(slug)) throw new Error(`extra interests: ${e} ${pid}: "${slug}" is not in interests-extra.json`);
+    if (e !== String(era)) continue;
+    if (!points.has('place|' + pid)) throw new Error(`extra interests: ${pid} (${e}) is not a place in the points file`);
+    out.set(pid, new Set(slugs));
+  }
+  return out;
+}
 
 // Plan 62: place_id -> sorted interests, from the INDEX rows of this era that are not dropped. A slug outside the 22
 // on one of those rows stops the export; other years are not read.
@@ -40,7 +69,7 @@ function readInterests(file, era) {
     for (const raw of r.interests.split(';')) {
       const slug = raw.trim();
       if (!slug) continue;
-      if (!SLUG_SET.has(slug)) throw new Error(`${pid}: interest "${slug}" is not one of the 22 (INDEX ${r.candidate_id})`);
+      if (!SLUG_SET.has(slug)) throw new Error(`${pid}: interest "${slug}" is not one of the 22 (INDEX ${r.candidate_id}; plan 64 slugs go in extra-interests.csv)`);
       out.get(pid).add(slug);
     }
   }
@@ -137,7 +166,7 @@ export function newestTexts(rows) {
   return out;
 }
 
-export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, latlonCsv, eraNamesCsv, indexCsv }) {
+export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, latlonCsv, eraNamesCsv, indexCsv, extraInterestsCsv }) {
   const { era, ids } = readList(storyList);
   const stories = uniqueBy(readCsv(storiesCsv, 'stories'), 'story_id', 'stories');
   const newestText = newestTexts(readCsv(storyTextCsv, 'text'));
@@ -148,6 +177,8 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
   const eraNames = readEraNames(eraNamesCsv, era, points);
   // Plan 62: interests only when the INDEX pull is given (export.mjs always gives it).
   const interests = indexCsv ? readInterests(indexCsv, era) : null;
+  // Plan 64: extra tags only when the tags file is given (export.mjs always gives it).
+  const extra = extraInterestsCsv ? readExtra(extraInterestsCsv, era, points) : null;
   const dropped = [], linksDropped = [], groups = new Map();
   for (const id of ids) {
     const s = stories.get(id);
@@ -175,13 +206,15 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
       if (!(lat > 40.6 && lat < 40.9 && lng > -74.1 && lng < -73.9)) throw new Error(`${gid}: bad lat/lng "${gl.lat}", "${gl.lon}"`);
       const conf = req(gl.confidence, 'confidence', gid).toLowerCase();
       const group = { id: gid, name: req(gp.name, 'name', gid), lat, lng, approx: conf !== 'high' };
-      if (interests) group.interests = [...(interests.get(gid) ?? [])];
+      if (interests || extra) group.interests = [...new Set([...(interests?.get(gid) ?? []), ...(extra?.get(gid) ?? [])])].sort();
       group.stories = [];
       groups.set(gid, group);
     }
     groups.get(gid).stories.push({ id, hook, text, source, link });
   }
 
+  // Plan 64: a tags-file place with no exported group this era (its stories dropped out) is reported, not an error.
+  const extraSkipped = extra ? [...extra.keys()].filter(pid => !groups.has(pid)).sort() : [];
   let namesReplaced = 0;
   for (const [pid, name] of eraNames) {
     const g = groups.get(pid);
@@ -190,7 +223,7 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
   }
   const sorted = [...groups.values()].sort((a, b) => a.id.localeCompare(b.id));
   for (const g of sorted) g.stories.sort((a, b) => a.id.localeCompare(b.id));
-  return { version: 1, era, groups: sorted, dropped, linksDropped, namesReplaced };
+  return { version: 1, era, groups: sorted, dropped, linksDropped, namesReplaced, extraSkipped };
 }
 
 // ---------------------------------------------------------------- plan 60: hashes and the all-era file
