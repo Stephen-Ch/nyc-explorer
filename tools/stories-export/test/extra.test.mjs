@@ -122,6 +122,11 @@ test('P2: a duplicate (era, place_id) or a row with no slugs stops the export', 
   assert.throws(() => L.exportStories(world(BASE, [ex('1877', 'academy', ' ; ')])), /extra interests.*academy.*no slugs/);
 });
 
+test('P2: a blank place_id stops the export with a clear message, in any era (PR #36 Copilot note)', () => {
+  assert.throws(() => L.exportStories(world(BASE, [ex('1877', '  ', 'transit')])), /extra interests.*blank place_id.*1877/);
+  assert.throws(() => L.exportStories(world(BASE, [ex('1852', '', 'transit')])), /extra interests.*blank place_id.*1852/);
+});
+
 test('P2: a place with no kept INDEX row still gets its tags-file tags', () => {
   const out = L.exportStories(world(BASE, [ex('1877', 'statue', 'parks-public-space')]));
   assert.deepEqual(tagsOf(out, 'statue'), ['parks-public-space']);

@@ -43,6 +43,7 @@ function readExtra(file, era, points) {
   const out = new Map(), seen = new Set();
   for (const r of readCsv(file, 'extra')) {
     const e = r.era, pid = r.place_id.trim();
+    if (!pid) throw new Error(`extra interests: blank place_id on a ${e} row`);
     if (!/^\d{4}$/.test(e)) throw new Error(`extra interests: bad era "${e}" for ${pid}`);
     if (seen.has(e + '|' + pid)) throw new Error(`extra interests: duplicate row ${e} ${pid}`);
     seen.add(e + '|' + pid);
