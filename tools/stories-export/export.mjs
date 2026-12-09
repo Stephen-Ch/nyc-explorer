@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Plan 41 step 3 CLI (plan 60: also the all-era file and the hash manifest). Usage:
-// node export.mjs --story-list <txt> --stories <csv> --story-text <csv> --points <csv> --latlon <csv> --era-names <csv> --index <csv> --out <json>
+// node export.mjs --story-list <txt> --stories <csv> --story-text <csv> --points <csv> --latlon <csv> --era-names <csv> --index <csv> --extra-interests <csv> --out <json>
 //   plan 62: --index (INDEX pull) is required; each place gets its era's interests.
 //   plan 64: --extra-interests <csv> (tools/stories-export/extra-interests.csv) is required; its tags for this era join INDEX's.
 //   [--areas <csv> --area-hooks <csv> --all-out <json>]      plan 60: the all-era file stories-all.v1.json (not served)

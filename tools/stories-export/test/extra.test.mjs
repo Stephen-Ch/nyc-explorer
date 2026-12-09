@@ -193,7 +193,7 @@ test('P5: check-extra fails when a place carries a new slug the file does not gi
 
 test('P4: the real extra-interests.csv: header, exact eras, no duplicates, catalog slugs only', () => {
   const text = fs.readFileSync(path.join(ROOT, 'extra-interests.csv'), 'utf8');
-  const [head, ...lines] = text.trim().split('\n');
+  const [head, ...lines] = text.trim().split(/\r?\n/);
   assert.equal(head, 'era,place_id,slugs');
   const seen = new Set();
   for (const line of lines) {

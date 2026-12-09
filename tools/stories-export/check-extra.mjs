@@ -3,6 +3,8 @@
 // Usage: node check-extra.mjs --stories <content/stories*.json> --extra-interests <extra-interests.csv>
 // For each catalog slug: the groups carrying it in the stories file must equal the tags-file places of that file's era,
 // less places with no group in the file (printed as not in this export). Exit 1 on any difference.
+// Compare its 'not in this export' line with the exporter's 'extra interests skipped' list: they must name the same
+// places. Era format and slugs are not re-checked here; the exporter already stopped on those before writing the file.
 import fs from 'node:fs';
 import { parse } from 'csv-parse/sync';
 import { EXTRA_LABELS } from './lib.mjs';
