@@ -79,7 +79,7 @@
 
     const title = document.createElement('h2');
     title.id = 'walk-title';
-    title.textContent = 'Walk in 1877';
+    title.textContent = `Walk in ${window.__nycGetEra()}`;
     panel.appendChild(title);
 
     // Plan 62: interests sit above From/To. Filled from the story file (fillInterests); hidden while it has none.
@@ -193,10 +193,11 @@
   const restoreTodayControls = () => {
     HIDDEN_IDS.forEach((id) => {
       const element = byId(id);
-      if (!element) {
+      // Plan 63: only put back what was hidden (an era change from Today must not wipe the inline display)
+      if (!element || !previousDisplay.has(id)) {
         return;
       }
-      element.style.display = previousDisplay.has(id) ? previousDisplay.get(id) : '';
+      element.style.display = previousDisplay.get(id);
       previousDisplay.delete(id);
     });
   };
@@ -416,7 +417,7 @@
         }
         return;
       }
-      if (runToken !== goRunToken || !panel || window.__nycGetEra() !== '1877') {
+      if (runToken !== goRunToken || !panel || window.__nycGetEra() === 'today') {
         return;
       }
       clearWalkVisuals();
@@ -480,13 +481,13 @@
   };
 
   const onStoriesLoaded = () => {
-    if (window.__nycGetEra && window.__nycGetEra() === '1877') {
+    if (window.__nycGetEra && window.__nycGetEra() !== 'today') {
       fillSelects(getStoryGroups());
       fillInterests(getStoryGroups());
     }
   };
 
-  const enter1877 = () => {
+  const enterEra = () => {
     if (!ensurePanel()) {
       return;
     }
@@ -498,24 +499,24 @@
   };
 
   const enterToday = () => {
-    goRunToken += 1; // a Go still waiting for the walk file must not draw after leaving 1877
+    goRunToken += 1; // a Go still waiting for the walk file must not draw after leaving its era
     clearWalkVisuals();
     setMessage('');
     removePanel();
     restoreTodayControls();
   };
 
+  // Plan 63: every era change drops the old panel (lists, chips, picks, line, waiting Go), then builds a fresh one.
   window.__nycOnEra((era) => {
-    if (era === '1877') {
-      enter1877();
-      return;
-    }
     enterToday();
+    if (era !== 'today') {
+      enterEra();
+    }
   });
 
   document.addEventListener('nyc:stories-loaded', onStoriesLoaded);
 
-  if (window.__nycGetEra && window.__nycGetEra() === '1877') {
-    enter1877();
+  if (window.__nycGetEra && window.__nycGetEra() !== 'today') {
+    enterEra();
   }
 })();

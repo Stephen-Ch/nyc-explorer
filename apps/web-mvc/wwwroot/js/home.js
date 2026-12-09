@@ -12,31 +12,41 @@ const overlay = document.getElementById('poi-overlay');
 const routeSteps = document.getElementById('route-steps');
 const eraListeners = [];
 
+// Plan 63: one era drop-down. ERAS lists the story eras, oldest first; install (step 4) adds '1852' and '1902'.
+const ERAS = ['1877'];
+// Test-only hook: tests may add four-digit eras before this script runs (Playwright addInitScript).
+if (Array.isArray(window.__nycEraListForTest)) {
+  window.__nycEraListForTest.forEach((era) => {
+    if (typeof era === 'string' && /^\d{4}$/.test(era) && !ERAS.includes(era)) {
+      ERAS.push(era);
+    }
+  });
+  ERAS.sort();
+}
+
 const eraTitleEl = document.querySelector('h1');
+let eraSelect = null;
 if (eraTitleEl) {
-  const eraPicker = document.createElement('div');
-  eraPicker.setAttribute('data-testid', 'era-picker');
-  eraPicker.setAttribute('role', 'group');
-  eraPicker.setAttribute('aria-label', 'Era');
-  eraPicker.setAttribute('style', 'display:flex; gap:0.5rem; margin:0.5rem 0 1rem;');
+  const eraRow = document.createElement('div');
+  eraRow.setAttribute('style', 'display:flex; align-items:center; gap:0.5rem; margin:0.5rem 0 1rem;');
+  const eraLabel = document.createElement('label');
+  eraLabel.htmlFor = 'era-select';
+  eraLabel.textContent = 'Era';
+  eraRow.appendChild(eraLabel);
 
-  const createEraButton = (era, label) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('data-testid', 'era-option');
-    button.setAttribute('data-era', era);
-    button.textContent = label;
-    button.setAttribute('aria-pressed', String(era === currentEra));
-    button.addEventListener('click', () => window.__nycSetEra(era));
-    return button;
-  };
-
-  const todayButton = createEraButton('today', 'Today');
-  const storyButton = createEraButton('1877', '1877');
-  eraPicker.appendChild(todayButton);
-  eraPicker.appendChild(storyButton);
-  eraTitleEl.insertAdjacentElement('afterend', eraPicker);
-  window.__nycEraButtons = [todayButton, storyButton];
+  eraSelect = document.createElement('select');
+  eraSelect.id = 'era-select';
+  eraSelect.setAttribute('data-testid', 'era-picker');
+  ['today', ...ERAS].forEach((era) => {
+    const option = document.createElement('option');
+    option.value = era;
+    option.textContent = era === 'today' ? 'Today' : era;
+    eraSelect.appendChild(option);
+  });
+  eraSelect.value = currentEra;
+  eraSelect.addEventListener('change', () => window.__nycSetEra(eraSelect.value));
+  eraRow.appendChild(eraSelect);
+  eraTitleEl.insertAdjacentElement('afterend', eraRow);
 }
 
 window.__nycMap = map;
@@ -50,15 +60,17 @@ window.__nycOnEra = (fn) => {
     }
   };
 };
+let eraStarted = false;
 window.__nycSetEra = (era) => {
-  const nextEra = era === '1877' ? '1877' : 'today';
+  const nextEra = ERAS.includes(era) ? era : 'today';
+  if (eraStarted && nextEra === currentEra) {
+    return; // plan 63: picking the same era again does nothing
+  }
+  eraStarted = true;
   currentEra = nextEra;
 
-  if (window.__nycEraButtons) {
-    window.__nycEraButtons.forEach((button) => {
-      const isSelected = button.getAttribute('data-era') === currentEra;
-      button.setAttribute('aria-pressed', String(isSelected));
-    });
+  if (eraSelect && eraSelect.value !== currentEra) {
+    eraSelect.value = currentEra;
   }
 
   erasForMarkers();
@@ -110,7 +122,7 @@ const renderRoute = (list) => {
 
 const erasForMarkers = () => {
   poiMarkers.forEach((marker) => {
-    if (currentEra === '1877') {
+    if (currentEra !== 'today') {
       map.removeLayer(marker);
       return;
     }
@@ -128,7 +140,7 @@ function placeButtons() {
 
   overlay.innerHTML = '';
 
-  if (currentEra === '1877') {
+  if (currentEra !== 'today') {
     return;
   }
 
