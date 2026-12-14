@@ -1,10 +1,11 @@
 -- ExplorerWalks database, migration 0007a (plan stories-cap-4mb, plans/plan-stories-cap-4mb-draft7.md, approved Dec 12 2026):
 -- api.put_tab refuses payloads over 4,000,000 bytes instead of 2,000,000. Nothing else changes: the body differs from 0006
 -- only in that number and its message; owner nyc_door, rights, SECURITY DEFINER and settings are kept (CREATE OR REPLACE
--- keeps grants and owner; the guards check them before and after).
+-- keeps grants and owner; the guards check them, and volatility, parallel safety, strict, leakproof, before and after).
 -- A production hotfix after 0007 and before 0008. One DO statement, no EXCEPTION handler: any failed check rolls back
 -- all of it, the temporary membership and the schema_migrations row included.
--- Never run on a database that has 0009 (it would remove 0009's put_tab checks): the guard refuses. 0009 itself sets
+-- The guard refuses a database that has 0008. Never run on a database that has 0009 (it would remove 0009's put_tab
+-- checks): the guard refuses that too. 0009 itself sets
 -- the same 4,000,000. Way back: 0007a_put_tab_4mb.down.sql, only with Stephen's yes (see the plan's Way back).
 -- Runs as the owner of schema research. Tested on PostgreSQL 16 (local) and 18 (CI), also as a non-superuser owner.
 DO $m$
@@ -15,6 +16,9 @@ BEGIN
   IF EXISTS (SELECT 1 FROM core.schema_migrations WHERE version = '0009') THEN
     RAISE EXCEPTION '0009 is applied: never run 0007a on it (0009 already has the 4,000,000 limit)';
   END IF;
+  IF EXISTS (SELECT 1 FROM core.schema_migrations WHERE version = '0008') THEN
+    RAISE EXCEPTION '0008 is applied: 0007a runs only after 0007 and before 0008';
+  END IF;
   IF current_user::text <> (SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'research') THEN
     RAISE EXCEPTION 'run 0007a as the owner of schema research';
   END IF;
@@ -24,6 +28,9 @@ BEGIN
   IF p.proargtypes::text <> '1082 25 1184 25 25 3802 3802' OR p.prorettype <> 'jsonb'::regtype THEN RAISE EXCEPTION 'put_tab arguments or return type differ'; END IF;
   IF p.proowner::regrole::text <> 'nyc_door' THEN RAISE EXCEPTION 'put_tab owner is %, not nyc_door', p.proowner::regrole; END IF;
   IF NOT p.prosecdef THEN RAISE EXCEPTION 'put_tab is not SECURITY DEFINER'; END IF;
+  IF p.provolatile <> 'v' OR p.proparallel <> 'u' OR p.proisstrict OR p.proleakproof OR p.prokind <> 'f' OR p.proretset THEN
+    RAISE EXCEPTION 'put_tab attributes differ (volatile %, parallel %, strict %, leakproof %)', p.provolatile, p.proparallel, p.proisstrict, p.proleakproof;
+  END IF;
   IF p.proacl::text IS DISTINCT FROM '{nyc_door=X/nyc_door,nyc_loader=X/nyc_door}' THEN RAISE EXCEPTION 'put_tab rights differ: %', p.proacl; END IF;
   IF p.proconfig::text IS DISTINCT FROM '{"search_path=pg_catalog, research, pg_temp",lock_timeout=3s}' THEN RAISE EXCEPTION 'put_tab settings differ: %', p.proconfig; END IF;
   IF md5(p.prosrc) <> '8151144b08156288a27e647899401e58' THEN RAISE EXCEPTION 'put_tab body is not the 0006 body (md5 %)', md5(p.prosrc); END IF;
@@ -219,6 +226,9 @@ END $$$fn$;
   IF p.proargtypes::text <> '1082 25 1184 25 25 3802 3802' OR p.prorettype <> 'jsonb'::regtype THEN RAISE EXCEPTION 'put_tab arguments or return type differ'; END IF;
   IF p.proowner::regrole::text <> 'nyc_door' THEN RAISE EXCEPTION 'put_tab owner is %, not nyc_door', p.proowner::regrole; END IF;
   IF NOT p.prosecdef THEN RAISE EXCEPTION 'put_tab is not SECURITY DEFINER'; END IF;
+  IF p.provolatile <> 'v' OR p.proparallel <> 'u' OR p.proisstrict OR p.proleakproof OR p.prokind <> 'f' OR p.proretset THEN
+    RAISE EXCEPTION 'put_tab attributes differ (volatile %, parallel %, strict %, leakproof %)', p.provolatile, p.proparallel, p.proisstrict, p.proleakproof;
+  END IF;
   IF p.proacl::text IS DISTINCT FROM '{nyc_door=X/nyc_door,nyc_loader=X/nyc_door}' THEN RAISE EXCEPTION 'put_tab rights differ: %', p.proacl; END IF;
   IF p.proconfig::text IS DISTINCT FROM '{"search_path=pg_catalog, research, pg_temp",lock_timeout=3s}' THEN RAISE EXCEPTION 'put_tab settings differ: %', p.proconfig; END IF;
   IF md5(p.prosrc) <> '1fea1051c774dc92a3767ac4b3790e38' THEN RAISE EXCEPTION 'put_tab body is not the 0007a body (md5 %)', md5(p.prosrc); END IF;

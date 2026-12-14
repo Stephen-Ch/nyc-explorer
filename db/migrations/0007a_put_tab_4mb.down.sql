@@ -18,6 +18,9 @@ BEGIN
   IF p.proargtypes::text <> '1082 25 1184 25 25 3802 3802' OR p.prorettype <> 'jsonb'::regtype THEN RAISE EXCEPTION 'put_tab arguments or return type differ'; END IF;
   IF p.proowner::regrole::text <> 'nyc_door' THEN RAISE EXCEPTION 'put_tab owner is %, not nyc_door', p.proowner::regrole; END IF;
   IF NOT p.prosecdef THEN RAISE EXCEPTION 'put_tab is not SECURITY DEFINER'; END IF;
+  IF p.provolatile <> 'v' OR p.proparallel <> 'u' OR p.proisstrict OR p.proleakproof OR p.prokind <> 'f' OR p.proretset THEN
+    RAISE EXCEPTION 'put_tab attributes differ (volatile %, parallel %, strict %, leakproof %)', p.provolatile, p.proparallel, p.proisstrict, p.proleakproof;
+  END IF;
   IF p.proacl::text IS DISTINCT FROM '{nyc_door=X/nyc_door,nyc_loader=X/nyc_door}' THEN RAISE EXCEPTION 'put_tab rights differ: %', p.proacl; END IF;
   IF p.proconfig::text IS DISTINCT FROM '{"search_path=pg_catalog, research, pg_temp",lock_timeout=3s}' THEN RAISE EXCEPTION 'put_tab settings differ: %', p.proconfig; END IF;
   IF md5(p.prosrc) <> '1fea1051c774dc92a3767ac4b3790e38' THEN RAISE EXCEPTION 'put_tab body is not the 0007a body (md5 %)', md5(p.prosrc); END IF;
@@ -211,6 +214,9 @@ END $$$fn$;
   IF p.proargtypes::text <> '1082 25 1184 25 25 3802 3802' OR p.prorettype <> 'jsonb'::regtype THEN RAISE EXCEPTION 'put_tab arguments or return type differ'; END IF;
   IF p.proowner::regrole::text <> 'nyc_door' THEN RAISE EXCEPTION 'put_tab owner is %, not nyc_door', p.proowner::regrole; END IF;
   IF NOT p.prosecdef THEN RAISE EXCEPTION 'put_tab is not SECURITY DEFINER'; END IF;
+  IF p.provolatile <> 'v' OR p.proparallel <> 'u' OR p.proisstrict OR p.proleakproof OR p.prokind <> 'f' OR p.proretset THEN
+    RAISE EXCEPTION 'put_tab attributes differ (volatile %, parallel %, strict %, leakproof %)', p.provolatile, p.proparallel, p.proisstrict, p.proleakproof;
+  END IF;
   IF p.proacl::text IS DISTINCT FROM '{nyc_door=X/nyc_door,nyc_loader=X/nyc_door}' THEN RAISE EXCEPTION 'put_tab rights differ: %', p.proacl; END IF;
   IF p.proconfig::text IS DISTINCT FROM '{"search_path=pg_catalog, research, pg_temp",lock_timeout=3s}' THEN RAISE EXCEPTION 'put_tab settings differ: %', p.proconfig; END IF;
   IF md5(p.prosrc) <> '8151144b08156288a27e647899401e58' THEN RAISE EXCEPTION 'put_tab body is not the 0006 body (md5 %)', md5(p.prosrc); END IF;

@@ -26,7 +26,7 @@ const BODY_0006 = putTabBody(M6);
 const MD5_0006 = '8151144b08156288a27e647899401e58';   // production, read-only, Dec 14 2026 (status/2026-12-14-cap4mb-step0.md)
 
 const fn = async db => (await q(db, `SELECT p.proargtypes::text args, p.prorettype::regtype::text ret, p.proowner::regrole::text owner,
-    p.prosecdef, p.proacl::text acl, p.proconfig::text config, md5(p.prosrc) md5
+    p.prosecdef, p.provolatile, p.proparallel, p.proisstrict, p.proleakproof, p.proacl::text acl, p.proconfig::text config, md5(p.prosrc) md5
   FROM pg_proc p WHERE p.oid = 'api.put_tab(date,text,timestamptz,text,text,jsonb,jsonb)'::regprocedure`)).rows[0];
 const versions = async db => (await q(db, `SELECT string_agg(version, ',' ORDER BY version) v FROM core.schema_migrations`)).rows[0].v;
 const stopped = (r, re) => { assert.equal(r.status, 'STOPPED', JSON.stringify(r).slice(0, 300)); assert.match(r.reason, re); };
@@ -90,6 +90,13 @@ test('0007a guards: refused (nothing changed) without 0007, twice, with 0009, or
   assert.deepEqual(await fn(nine), fp9);
   assert.ok(v9.includes('0009'));
 
+  // review (PR #38, ChatGPT) 4: the documented order is enforced, 0008 refused too
+  const eight = await freshDb({ with8: true });
+  const fp8 = await fn(eight);
+  await q(eight, `DELETE FROM core.schema_migrations WHERE version = '0007a'`);
+  await assert.rejects(q(eight, readMigration(M7A)), /0008 is applied/);
+  assert.deepEqual(await fn(eight), fp8);
+
   const body = await freshDb({ with7: true });
   await q(body, `UPDATE pg_proc SET prosrc = prosrc || ' ' WHERE oid = 'api.put_tab(date,text,timestamptz,text,text,jsonb,jsonb)'::regprocedure`);
   await assert.rejects(q(body, readMigration(M7A)), /put_tab body is not the 0006 body/);
@@ -119,6 +126,7 @@ const TAMPER = {
   rights: [`GRANT EXECUTE ON FUNCTION ${FN} TO importer`, /put_tab rights differ/],
   settings: [`ALTER FUNCTION ${FN} RESET lock_timeout`, /put_tab settings differ/],
   security: [`ALTER FUNCTION ${FN} SECURITY INVOKER`, /put_tab is not SECURITY DEFINER/],
+  attributes: [`ALTER FUNCTION ${FN} STABLE`, /put_tab attributes differ/],   // review (PR #38, ChatGPT) 3
   args: [`ALTER FUNCTION ${FN} RENAME TO put_tab_old; CREATE FUNCTION api.put_tab(x int) RETURNS jsonb LANGUAGE sql AS 'SELECT NULL::jsonb'`,
     /put_tab arguments or return type differ/],
 };
@@ -182,18 +190,21 @@ test('0007a up and down as a non-superuser CREATEROLE owner (like Neon neondb_ow
   const name = `door_t_owner7a_${process.pid}`;
   await q('postgres', `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
   await q('postgres', `CREATE DATABASE ${name} OWNER owner7a`);
-  const admin = async () => (await q(name, `SELECT admin_option, inherit_option, set_option FROM pg_auth_members
-      WHERE roleid = 'nyc_door'::regrole AND member = 'owner7a'::regrole`)).rows;
+  // review (PR #38, ChatGPT) 1: production (read-only, Dec 14 2026) has one row, ADMIN only, granted by Neon's superuser
+  // cloud_admin, not by the runner; here the same shape: one row, granted by a superuser
+  const admin = async () => (await q(name, `SELECT m.admin_option, m.inherit_option, m.set_option,
+      (SELECT rolsuper FROM pg_roles WHERE oid = m.grantor) AS grantor_super FROM pg_auth_members m
+      WHERE m.roleid = 'nyc_door'::regrole AND m.member = 'owner7a'::regrole`)).rows;
   try {
     await q(name, `CREATE EXTENSION postgis; CREATE EXTENSION btree_gist; CREATE EXTENSION pg_trgm;`);
     await q('postgres', `GRANT authenticator TO owner7a WITH ADMIN OPTION`).catch(() => {});
     for (const f of [...BASE, M6, M7]) await q(name, readMigration(f), [], 'owner7a');
     const before = await fn(name);
     await q(name, readMigration(M7A), [], 'owner7a');
-    assert.deepEqual(await admin(), [{ admin_option: true, inherit_option: false, set_option: false }]);
+    assert.deepEqual(await admin(), [{ admin_option: true, inherit_option: false, set_option: false, grantor_super: true }]);
     assert.equal((await fn(name)).md5, md5(putTabBody(M7A)));
     await q(name, readMigration(M7A_DOWN), [], 'owner7a');
-    assert.deepEqual(await admin(), [{ admin_option: true, inherit_option: false, set_option: false }]);
+    assert.deepEqual(await admin(), [{ admin_option: true, inherit_option: false, set_option: false, grantor_super: true }]);
     assert.deepEqual(await fn(name), before);
   } finally {
     await q('postgres', `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`).catch(() => {});
