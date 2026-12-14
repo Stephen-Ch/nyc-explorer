@@ -174,7 +174,7 @@ test('0009: put_tab keeps 4,000,000 (exactly 4,000,000 PASS, 4,000,001 STOPPED);
   assert.equal(await versions(before), '0001,0002,0003,0004,0005,0006,0007,0007a,0008');
   const fp8 = await fn(before);
   assert.equal(fp8.md5, md5(putTabBody(M7A)));
-  const db = await freshDb9();
+  const db = await freshDb9({ writer: false });          // STORIES copy-owned: put_tab handles it, as before cutover
   const body9 = putTabBody(M9);
   assert.ok(body9.includes('> 4000000 THEN') && body9.includes('over 4,000,000)') && !body9.includes('2000000'), '0009 put_tab at 4,000,000');
   const g = await nyDate(db);
