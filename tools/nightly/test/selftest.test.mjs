@@ -128,11 +128,15 @@ test('A3 T6: exact argument names; tab SELFTEST_13G; copy_id shape; New York dat
   assert.match(bodies.record_result.entries[0].message, /^selftest 13g /);
 });
 
-test('A3 T6b: STORIES over 1 MB: FAIL; size counts UTF-8 bytes plus 2 per cell, not characters', () => {
-  const big = Array.from({ length: 30 }, (_, i) => [`ST${String(i + 1).padStart(3, '0')}`, 'x'.repeat(40000), '', '', 'n']);
-  const a = setup({ storiesRows: big });
+test('A3 T6b: STORIES over 3.6 MB: FAIL, 1.2 MB: PASS (plan stories-cap-4mb); size counts UTF-8 bytes plus 2 per cell, not characters', () => {
+  const rows = n => Array.from({ length: n }, (_, i) => [`ST${String(i + 1).padStart(3, '0')}`, 'x'.repeat(40000), '', '', 'n']);
+  const a = setup({ storiesRows: rows(91) });                  // about 3.64 MB
   assert.throws(() => a.ctx.selfTest(), /check failed/);
   assert.equal(byCheck(a.rows()).stories_size[2], 'FAIL');
+  assert.match(byCheck(a.rows()).stories_size[3], /over 3\.6 MB/);
+  const m = setup({ storiesRows: rows(30) });                  // about 1.2 MB: failed under the old 1 MB line
+  m.ctx.selfTest();
+  assert.equal(byCheck(m.rows()).stories_size[2], 'PASS');
   // one row of 3-byte characters: bytes are about 3x the characters
   const b = setup({ storiesRows: [['ST001', '中'.repeat(1000), '', '', '']] });
   b.ctx.selfTest();
