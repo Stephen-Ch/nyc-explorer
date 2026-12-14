@@ -22,3 +22,8 @@ route-inline-trimmed.js
 
 # python caches
 scripts/draft/__pycache__/
+
+# local backups of the state files (history kept in CURRENT-STATE-ARCHIVE.md)
+CURRENT-STATE*.backup*.md
+CURRENT-STATE.before-close-*.md
+PR-CHECK-REPORT.md
