@@ -112,6 +112,40 @@ test('0007a guards: refused (nothing changed) without 0007, twice, with 0009, or
   await assert.rejects(q(two, readMigration(M7A)), /exactly one api\.put_tab/);
 });
 
+// review (PR #38) m1: every guard of both files refuses, with nothing changed
+const FN = `api.put_tab(date,text,timestamptz,text,text,jsonb,jsonb)`;
+const TAMPER = {
+  owner: [`ALTER FUNCTION ${FN} OWNER TO importer`, /put_tab owner is importer/],
+  rights: [`GRANT EXECUTE ON FUNCTION ${FN} TO importer`, /put_tab rights differ/],
+  settings: [`ALTER FUNCTION ${FN} RESET lock_timeout`, /put_tab settings differ/],
+  security: [`ALTER FUNCTION ${FN} SECURITY INVOKER`, /put_tab is not SECURITY DEFINER/],
+  args: [`ALTER FUNCTION ${FN} RENAME TO put_tab_old; CREATE FUNCTION api.put_tab(x int) RETURNS jsonb LANGUAGE sql AS 'SELECT NULL::jsonb'`,
+    /put_tab arguments or return type differ/],
+};
+for (const [file, label] of [[M7A, 'up'], [M7A_DOWN, 'down']]) {
+  test(`0007a ${label} guards: owner, rights, settings, security, arguments; and only the owner of research may run it`, async () => {
+    for (const [k, [sql, re]] of Object.entries(TAMPER)) {
+      const db = await freshDb({ with7: true });
+      if (label === 'down') await q(db, readMigration(M7A));
+      await q(db, sql);
+      const v = await versions(db);
+      await assert.rejects(q(db, readMigration(file)), re, `${label} ${k}`);
+      assert.equal(await versions(db), v, `${label} ${k}: nothing changed`);
+    }
+    const db = await freshDb({ with7: true });
+    if (label === 'down') await q(db, readMigration(M7A));
+    await q('postgres', `DROP ROLE IF EXISTS someone7a`).catch(() => {});
+    await q('postgres', `CREATE ROLE someone7a LOGIN`);
+    try {
+      await q(db, `GRANT USAGE ON SCHEMA core TO someone7a; GRANT SELECT ON core.schema_migrations TO someone7a`);
+      await assert.rejects(q(db, readMigration(file), [], 'someone7a'), /owner of schema research/);
+    } finally {
+      await q(db, `REVOKE ALL ON core.schema_migrations FROM someone7a; REVOKE ALL ON SCHEMA core FROM someone7a`).catch(() => {});
+      await q('postgres', `DROP ROLE IF EXISTS someone7a`).catch(() => {});
+    }
+  });
+}
+
 // ---------------------------------------------------------------- 0007a down
 
 test('0007a down: back to 2,000,000 and the 0006 body; refused unless 0007a is applied and 0009 is not', async () => {

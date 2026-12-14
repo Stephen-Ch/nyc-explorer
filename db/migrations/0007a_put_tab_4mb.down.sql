@@ -219,6 +219,11 @@ END $$$fn$;
              AND (inherit_option OR set_option)) THEN
     RAISE EXCEPTION 'temporary nyc_door membership still there';
   END IF;
+  -- and a non-superuser runner (Neon's neondb_owner) still holds that ADMIN membership, which 0008 and 0009 need
+  IF NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AND NOT EXISTS (SELECT 1 FROM pg_auth_members
+      WHERE roleid = 'nyc_door'::regrole AND member = current_user::regrole AND admin_option) THEN
+    RAISE EXCEPTION 'the runner lost its ADMIN membership in nyc_door';
+  END IF;
 
   DELETE FROM core.schema_migrations WHERE version = '0007a';
 END $m$;

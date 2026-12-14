@@ -227,6 +227,11 @@ END $$$fn$;
              AND (inherit_option OR set_option)) THEN
     RAISE EXCEPTION 'temporary nyc_door membership still there';
   END IF;
+  -- and a non-superuser runner (Neon's neondb_owner) still holds that ADMIN membership, which 0008 and 0009 need
+  IF NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AND NOT EXISTS (SELECT 1 FROM pg_auth_members
+      WHERE roleid = 'nyc_door'::regrole AND member = current_user::regrole AND admin_option) THEN
+    RAISE EXCEPTION 'the runner lost its ADMIN membership in nyc_door';
+  END IF;
 
   INSERT INTO core.schema_migrations (version, note) VALUES ('0007a', 'api.put_tab payload limit 4,000,000 bytes (plan stories-cap-4mb)');
 END $m$;
