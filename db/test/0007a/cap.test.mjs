@@ -26,7 +26,7 @@ const BODY_0006 = putTabBody(M6);
 const MD5_0006 = '8151144b08156288a27e647899401e58';   // production, read-only, Dec 14 2026 (status/2026-12-14-cap4mb-step0.md)
 
 const fn = async db => (await q(db, `SELECT p.proargtypes::text args, p.prorettype::regtype::text ret, p.proowner::regrole::text owner,
-    p.prosecdef, p.provolatile, p.proparallel, p.proisstrict, p.proleakproof, p.proacl::text acl, p.proconfig::text config, md5(p.prosrc) md5
+    p.prosecdef, p.provolatile, p.proparallel, p.proisstrict, p.proleakproof, p.prokind, p.proretset, p.proacl::text acl, p.proconfig::text config, md5(p.prosrc) md5
   FROM pg_proc p WHERE p.oid = 'api.put_tab(date,text,timestamptz,text,text,jsonb,jsonb)'::regprocedure`)).rows[0];
 const versions = async db => (await q(db, `SELECT string_agg(version, ',' ORDER BY version) v FROM core.schema_migrations`)).rows[0].v;
 const stopped = (r, re) => { assert.equal(r.status, 'STOPPED', JSON.stringify(r).slice(0, 300)); assert.match(r.reason, re); };
