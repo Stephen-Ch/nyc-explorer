@@ -40,12 +40,12 @@ const WOOD = [217, 183, 126];
 const TOL = 30;
 // ---- Plan 70 (tools/3d-check/PLAN-70.md) ----
 const OVAL = { cx: 10, cn: 40, a: 55, b: 114, rotDeg: 25 };   // x east, n north (= -z); a across, b along; long axis 25 deg east of north
-const F2_CAM = { x: 35, z: 107.5, bearing: 12.5 };             // bearing: degrees clockwise from north
+const F2_CAM = { x: 35, z: 107.5, bearing: 192.5 };             // bearing: degrees clockwise from north
 const F2_WOOD = 51424327, F2_BRICK = 51423569;
 // On-screen colours, measured in the pinned F2 view (see RUN-NOTES-70.md); tolerance TOL per channel.
-const PANE_SCREEN = [40, 48, 56];
-const BRICK_WALL_SCREEN = [150, 80, 60];
-const WOOD_WALL_SCREEN = [200, 175, 130];
+const PANE_SCREEN = [18, 23, 27];
+const BRICK_WALL_SCREEN = [95, 48, 32];
+const WOOD_WALL_SCREEN = [118, 98, 66];
 const STORES = 'with stores under';
 function ovalRadialOff(x, z) {          // signed distance along the ray from the oval centre (m): + outside
   const n = -z; const dx = x - OVAL.cx, dn = n - OVAL.cn; const t = OVAL.rotDeg * Math.PI / 180;
@@ -386,12 +386,12 @@ async function main() {
     const stats = {};
     for (const [tag, id] of [['wood', F2_WOOD], ['brick', F2_BRICK]]) {
       const f = byId.get(id); const ring = f.geometry.coordinates[0].map(([lo, la]) => [toX(lo), toZ(la)]);
-      // facing-wall point: outline point nearest the camera, 3 m up
+      // facing-wall point: middle of the outline edge (at least 3 m long) whose middle is nearest the camera, 3 m up
       let best = null;
       for (let i = 0; i < ring.length - 1; i++) {
-        const [ax, az] = ring[i], [bx, bz] = ring[i + 1]; const vx = bx - ax, vz = bz - az;
-        const t = Math.max(0, Math.min(1, ((F2_CAM.x - ax) * vx + (F2_CAM.z - az) * vz) / (vx * vx + vz * vz)));
-        const px = ax + t * vx, pz = az + t * vz; const d = Math.hypot(px - F2_CAM.x, pz - F2_CAM.z);
+        const [ax, az] = ring[i], [bx, bz] = ring[i + 1];
+        if (Math.hypot(bx - ax, bz - az) < 3) continue;
+        const px = (ax + bx) / 2, pz = (az + bz) / 2; const d = Math.hypot(px - F2_CAM.x, pz - F2_CAM.z);
         if (!best || d < best.d) best = { d, px, pz };
       }
       const h = /wood/.test(f.properties.materials || '') ? 7 : 10.5;
