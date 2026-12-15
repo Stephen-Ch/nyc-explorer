@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Union Square, 1854 (3D sample) - NYC Explorer</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #bcd3e6; font: 14px/1.4 Georgia, 'Times New Roman', serif; color: #222; }
+  canvas#c { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+  canvas#c:active { cursor: grabbing; }
+  .panel { position: fixed; background: rgba(250, 246, 236, 0.94); border: 1px solid #8a7a5a; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #banner { top: 10px; left: 50%; transform: translateX(-50%); padding: 6px 14px; font-weight: bold; text-align: center; max-width: 80vw; }
+  #controls { bottom: 10px; left: 50%; transform: translateX(-50%); padding: 5px 12px; font-size: 13px; text-align: center; max-width: 90vw; }
+  #aboutBtn { position: fixed; top: 10px; right: 10px; font: inherit; padding: 6px 12px; background: #faf6ec; border: 1px solid #8a7a5a; border-radius: 6px; cursor: pointer; }
+  #about { top: 52px; right: 10px; width: 360px; max-height: 70vh; overflow: auto; padding: 10px 14px; font-size: 13px; }
+  #about h2, #card h2 { font-size: 16px; margin: 4px 0 8px; }
+  #about p { margin: 6px 0; }
+  #card { left: 10px; top: 60px; width: 300px; padding: 10px 14px; font-size: 13px; }
+  #card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+  #card dt { font-weight: bold; }
+  #card dd { margin: 0; }
+  #card .src { margin-top: 8px; font-size: 12px; color: #444; }
+  .close { float: right; font: inherit; border: none; background: none; cursor: pointer; font-size: 16px; }
+  #status { top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 10px 16px; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D view of building outlines near Union Square, 1854"></canvas>
+<div id="banner" class="panel">Historical building outlines; heights and appearance are illustrative.</div>
+<div id="controls" class="panel">W/S move, A/D or mouse turn (drag) &middot; click a building for its card &middot; no collision: you can walk through buildings</div>
+<button id="aboutBtn" type="button" aria-expanded="false" aria-controls="about">About</button>
+<aside id="about" class="panel" hidden>
+  <button class="close" type="button" data-close="about" aria-label="Close">&times;</button>
+  <h2>About this sample</h2>
+  <p><b>What you see:</b> 610 selected building outlines near Union Square as drawn in William Perris' 1854 fire-insurance atlas. This is not a complete reconstruction of any block.</p>
+  <p><b>Selection rule:</b> an outline is included when the average of its outer-ring vertices (closing vertex excluded) lies inside latitude 40.7335 to 40.7375 and longitude -73.9935 to -73.9875, bounds inclusive.</p>
+  <p><b>Outlines:</b> NYPL Space/Time Directory, "Perris Atlas Footprints" (traced by NYPL librarians), CC0 public domain dedication.</p>
+  <p><b>Heights are estimated:</b> the atlas has no height or storey field. Heights here are a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey. Colours are by material: red-brown brick or stone, tan wood or framed, grey unknown.</p>
+  <p><b>Names</b> are shown as written in the atlas, spelling included.</p>
+  <p><b>Known limits:</b> a few outlines overlap one another; streets and the park are not drawn (the ground is a plain 10 m grid for scale); there is no collision, so you can walk through buildings.</p>
+  <p><b>Software:</b> three.js 0.170.0 (MIT licence, see three.LICENSE.txt beside this page).</p>
+</aside>
+<aside id="card" class="panel" hidden aria-live="polite"></aside>
+<div id="status" class="panel">Loading outlines&hellip;</div>
+
+<script type="module">
+import * as THREE from './three.module.min.js';
+
+// Pinned in tools/3d-check/PLAN.md: metres, x east, z south, y up.
+const LON0 = -73.9905, LAT0 = 40.7355;
+const KX = Math.cos(LAT0 * Math.PI / 180) * 111320, KZ = 110540;
+const toX = (lon) => (lon - LON0) * KX;
+const toZ = (lat) => -(lat - LAT0) * KZ;
+const STOREY = 3.5, EYE = 1.7;
+const WALK_START = { x: toX(-73.99075), z: toZ(40.7353) };
+const MOVE_SPEED = 6;                 // m/s
+const TURN_SPEED = Math.PI / 2;       // rad/s
+
+const STYLE = {
+  brick: { roof: 0x9c4a32, wall: 0xa85a40, storeys: 3, label: 'brick' },
+  wood:  { roof: 0xd9b77e, wall: 0xcfae78, storeys: 2, label: 'wood' },
+  other: { roof: 0x9a9a9a, wall: 0x9a9a9a, storeys: 2, label: 'unknown' },
+};
+function kind(m) {
+  if (m === 'brick or stone' || m === 'brick') return 'brick';
+  if (m === 'wood or framed') return 'wood';
+  return 'other';
+}
+
+const params = new URLSearchParams(location.search);
+const view = params.get('view');
+const focusId = params.has('focus') ? Number(params.get('focus')) : null;
+let mode = view === 'overview' ? 'overview' : (focusId !== null && Number.isFinite(focusId) ? 'focus' : 'walk');
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbcd3e6);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 3000);
+camera.rotation.order = 'YXZ';
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6a6a60, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(-200, 300, 150);
+scene.add(sun);
+
+// Ground: plain 10 m grid for scale and a sense of motion (not historical data).
+const gridCanvas = document.createElement('canvas');
+gridCanvas.width = gridCanvas.height = 64;
+const g2 = gridCanvas.getContext('2d');
+g2.fillStyle = '#5b5f57'; g2.fillRect(0, 0, 64, 64);
+g2.fillStyle = '#6e7269'; g2.fillRect(0, 0, 32, 32); g2.fillRect(32, 32, 32, 32);
+const gridTex = new THREE.CanvasTexture(gridCanvas);
+gridTex.colorSpace = THREE.SRGBColorSpace;
+gridTex.wrapS = gridTex.wrapT = THREE.RepeatWrapping;
+gridTex.repeat.set(200, 200);                 // 4000 m / 20 m per texture = 10 m squares
+gridTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshBasicMaterial({ map: gridTex }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.05;
+scene.add(ground);
+
+const mats = {};
+for (const k of Object.keys(STYLE)) {
+  mats[k] = [
+    new THREE.MeshBasicMaterial({ color: STYLE[k].roof }),      // caps (roof): flat colour
+    new THREE.MeshLambertMaterial({ color: STYLE[k].wall }),    // walls: lit
+  ];
+}
+
+const buildings = new THREE.Group();
+scene.add(buildings);
+const centres = new Map();
+let yaw = 0;
+
+function placeCamera() {
+  if (mode === 'overview') {
+    camera.position.set(0, 400, 0);
+    camera.up.set(0, 0, -1);
+    camera.lookAt(0, 0, 0);
+  } else if (mode === 'focus' && centres.has(focusId)) {
+    const c = centres.get(focusId);
+    camera.position.set(c.x, 40, c.z);
+    camera.up.set(0, 0, -1);
+    camera.lookAt(c.x, 0, c.z);
+  } else {
+    mode = 'walk';
+    camera.up.set(0, 1, 0);
+    camera.position.set(WALK_START.x, EYE, WALK_START.z);
+    yaw = 0;
+    camera.rotation.set(0, yaw, 0);
+  }
+}
+
+function buildMesh(f) {
+  const ring = f.geometry.coordinates[0].slice(0, -1);   // closing vertex excluded
+  let sx = 0, sy = 0;
+  // Shape space: (x east, y north). After rotateX(-PI/2): world (x, height, -y) = (x, height, z south).
+  const pts = ring.map(([lon, lat]) => { sx += lon; sy += lat; return new THREE.Vector2(toX(lon), -toZ(lat)); });
+  const holes = f.geometry.coordinates.slice(1).map((r) => new THREE.Path(r.slice(0, -1).map(([lon, lat]) => new THREE.Vector2(toX(lon), -toZ(lat)))));
+  const shape = new THREE.Shape(pts);
+  shape.holes = holes;
+  const k = kind(f.properties.materials);
+  const h = STYLE[k].storeys * STOREY;
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geo, mats[k]);
+  mesh.userData = { building: true, id: f.properties.id, props: f.properties, storeys: STYLE[k].storeys, heightM: h };
+  centres.set(f.properties.id, { x: toX(sx / ring.length), z: toZ(sy / ring.length) });
+  return mesh;
+}
+
+// ---------- card (data strings via textContent only) ----------
+const card = document.getElementById('card');
+const highlight = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffff66 }));
+highlight.visible = false;
+scene.add(highlight);
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+function showCard(mesh) {
+  const p = mesh.userData.props;
+  card.replaceChildren();
+  const close = el('button', '×', 'close'); close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.addEventListener('click', hideCard);
+  card.append(close);
+  const title = p.name ? p.name : [p.number, p.street].filter(Boolean).join(' ') || 'Building';
+  card.append(el('h2', title));
+  const dl = el('dl');
+  const row = (k, v) => { if (v === null || v === undefined || v === '') return; dl.append(el('dt', k), el('dd', String(v))); };
+  if (p.name) row('Name (as written in the atlas)', p.name);
+  row('Street', p.street);
+  row('Number', p.number);
+  row('Use', p.use);
+  row('Materials', p.materials ?? 'not recorded');
+  row('Class', p.class);
+  row('Stores', p.stores);
+  row('Atlas id', p.id);
+  card.append(dl);
+  const src = el('div', undefined, 'src');
+  src.append(el('div', 'Outline: Perris atlas 1854 (NYPL, CC0)'));
+  src.append(el('div', `Height: estimated (${mesh.userData.storeys} storeys at 3.5 m, by material)`));
+  if (p.name) src.append(el('div', 'Names as written in the atlas.'));
+  card.append(src);
+  card.hidden = false;
+  highlight.geometry.dispose();
+  highlight.geometry = new THREE.EdgesGeometry(mesh.geometry);
+  highlight.visible = true;
+}
+function hideCard() { card.hidden = true; highlight.visible = false; }
+
+// ---------- about ----------
+const about = document.getElementById('about');
+const aboutBtn = document.getElementById('aboutBtn');
+aboutBtn.addEventListener('click', () => { about.hidden = !about.hidden; aboutBtn.setAttribute('aria-expanded', String(!about.hidden)); });
+document.querySelector('[data-close="about"]').addEventListener('click', () => { about.hidden = true; aboutBtn.setAttribute('aria-expanded', 'false'); });
+
+// ---------- input ----------
+const keys = new Set();
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); }
+  if (e.code === 'Escape') { hideCard(); about.hidden = true; }
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+let down = null;
+const raycaster = new THREE.Raycaster();
+canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, lastX: e.clientX, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (!down) return;
+  const dx = e.clientX - down.lastX; down.lastX = e.clientX;
+  down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
+  if (mode === 'walk') { yaw -= dx * 0.005; }
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (!down) return;
+  const wasClick = down.moved < 5; down = null;
+  if (!wasClick) return;
+  const r = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObjects(buildings.children, false)[0];
+  if (hit) showCard(hit.object); else hideCard();
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+});
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.25);
+  if (mode === 'walk') {
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) yaw += TURN_SPEED * dt;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) yaw -= TURN_SPEED * dt;
+    let f = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+    camera.position.x += -Math.sin(yaw) * f * MOVE_SPEED * dt;
+    camera.position.z += -Math.cos(yaw) * f * MOVE_SPEED * dt;
+    camera.position.y = EYE;
+    camera.rotation.set(0, yaw, 0);
+  }
+  renderer.render(scene, camera);
+}
+
+// ---------- load ----------
+const status = document.getElementById('status');
+try {
+  const res = await fetch('./union-square-1854.json');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  for (const f of data.features) buildings.add(buildMesh(f));
+  placeCamera();
+  status.hidden = true;
+  window.__scene3d = { scene, camera, ready: true, mode };
+  renderer.setAnimationLoop(tick);
+} catch (err) {
+  status.textContent = 'Could not load the building outlines (' + err.message + ').';
+}
+</script>
+</body>
+</html>

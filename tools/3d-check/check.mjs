@@ -239,7 +239,7 @@ async function main() {
     const page = await open('');
     const cam = () => page.evaluate(() => {
       const c = window.__scene3d.camera; c.updateMatrixWorld(true); const e = c.matrixWorld.elements;
-      return { x: e[12], y: e[13], z: e[14], heading: Math.atan2(-e[8], -e[10]) * 180 / Math.PI };
+      return { x: e[12], y: e[13], z: e[14], heading: Math.atan2(-e[8], e[10]) * 180 / Math.PI /* forward = -col2; 0 = north (-z), positive = west */ };
     });
     const c0 = await cam();
     assert(Math.hypot(c0.x - WALK_START.x, c0.z - WALK_START.z) < 1 && Math.abs(c0.y - 1.7) < 0.01, `start at walk start (${c0.x.toFixed(1)}, ${c0.y.toFixed(2)}, ${c0.z.toFixed(1)}), eye 1.7 m`, bag);
