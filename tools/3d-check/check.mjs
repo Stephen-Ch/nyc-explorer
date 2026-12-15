@@ -80,12 +80,12 @@ const onRingUV = (u, v) => (u / (OVAL.a - 3)) ** 2 + (v / (OVAL.b - 3)) ** 2 <= 
 const OPEN_R = 25, JET_MIN_TOP = 10;
 // ---- Plan 73 (tools/3d-check/PLAN-73.md): house heights and fronts, pinned here from the plan, not read from the page ----
 const PROFILE73 = {   // height m, card height sentence, T1 sample row (m above ground, in a window storey above any shop band)
-  'A':      { h: 15.5, sent: '4 storeys over a raised basement, about 15.5 m', row: 6.8 },
-  'A-shop': { h: 15.5, sent: 'a shop front and sign band, then 3 storeys, about 15.5 m', row: 6.8 },
-  'B':      { h: 14.0, sent: '3 storeys and an attic over a raised basement, about 14.0 m', row: 6.8 },
-  'B0':     { h: 12.0, sent: '3 storeys over a raised basement, about 12.0 m', row: 6.8 },
-  'C':      { h: 14.0, sent: '4 storeys, no basement, about 14.0 m', row: 5.3 },
-  'E':      { h: 17.5, sent: '5 storeys with a shop front on the ground floor, about 17.5 m', row: 5.3 },
+  'A':      { h: 15.5, sent: '4 storeys over a raised basement, about 15.5 m', row: 6.8, rows: [3.3, 6.8, 10.3, 13.8] },
+  'A-shop': { h: 15.5, sent: 'a shop front and sign band, then 3 storeys, about 15.5 m', row: 6.8, rows: [6.8, 10.3, 13.8] },
+  'B':      { h: 14.0, sent: '3 storeys and an attic over a raised basement, about 14.0 m', row: 6.8, rows: [3.3, 6.8, 10.3] },
+  'B0':     { h: 12.0, sent: '3 storeys over a raised basement, about 12.0 m', row: 6.8, rows: [3.3, 6.8, 10.3] },
+  'C':      { h: 14.0, sent: '4 storeys, no basement, about 14.0 m', row: 5.3, rows: [5.3, 8.8, 12.3] },
+  'E':      { h: 17.5, sent: '5 storeys with a shop front on the ground floor, about 17.5 m', row: 5.3, rows: [5.3, 8.8, 12.3, 15.8] },
 };
 const TWO = 'Two sources', BEST = 'Best reading', ONE = 'One source';
 const ROWP = 'Row prints (Bachmann, Bornet)';
@@ -118,7 +118,7 @@ const HOUSES73 = [
   [51400015, 'B', 'brick', BEST, WEST], [51399985, 'B', 'brick', BEST, WEST], [51399991, 'B', 'brick', BEST, WEST], [51399971, 'B', 'brick', BEST, WEST],
   [51399969, 'B', 'brick', BEST, WEST], [51399961, 'B', 'brick', BEST, WEST], [51399959, 'B', 'brick', BEST, WEST],
   [51399957, 'B', 'brown', BEST, WEST + '. Brownstone front: one source, Courier 1851 ("new free stone house")'],
-  [51400013, 'B', 'brick', BEST, 'NYT 1862 ad (3 storeys, high basement, attics)'],
+  [51400013, 'B', 'brick', BEST, 'NYT 1862 ad (3 storeys, high basement, attics); Daytonian on No. 35 says the same; row prints and the later atlas (No. 27) say 4'],
   [51399965, 'B', 'brick', BEST, 'Daytonian (three and a half storeys over an English basement); later atlas shows 4 storeys'],
   [51399993, 'B', 'brick', BEST, UNNUM], [51399995, 'B', 'brick', BEST, UNNUM], [51399997, 'B', 'brick', BEST, UNNUM],
   [51399987, 'B0', 'brick', ONE, 'Smillie 1849 (a lower corner house). Number not in the atlas'],
@@ -140,9 +140,11 @@ const H3_BROADWAY = ['1', '3', '5', '7', '19', '23', '31', '33', '35', '37', '39
 const matName73 = (h) => `wall:house-${h.profile.replace('-shop', '')}${h.colour === 'brick' ? '' : '-' + h.colour}:${/shop|^E$/.test(h.profile) ? 'shop' : 'plain'}`;
 const OLD_HEIGHT = (m) => (m === 'brick' || m === 'brick or stone' ? 10.5 : 7);
 const TEX_W_M = 7.8, PANE73 = [40, 48, 56], TOL73 = 12, GAP73 = 0.3;
+// Review fold: wall base colours, read in a strip between windows (2.4 to 3.0 m) over the T1 sample storey; at least half its pixels within TOL73.
+const WALL73 = { brick: [168, 90, 64], brown: [122, 86, 68], cream: [228, 216, 188] };
 const ABOUT73 = [
   'Heights are estimated: the atlas has no height or storey field. The 58 listed houses, those facing the square plus Broadway 862 to 868, take their heights from prints, newspaper ads and later atlases; each of their cards names its sources and says how sure it is (Two sources, Best reading or One source). Their sizes use guessed measures: 3.5 m a storey, 1.5 m a raised basement, 2.0 m an attic. Every other building is a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey.',
-  "Facades of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. They are not drawings of the real buildings.",
+  "Facades of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings.",
 ];
 function ovalRadialOff(x, z) {          // signed distance along the ray from the oval centre (m): + outside
   const n = -z; const dx = x - OVAL.cx, dn = n - OVAL.cn; const t = OVAL.rotDeg * Math.PI / 180;
@@ -615,15 +617,19 @@ async function main() {
     assert(badName === 0 && badRep === 0, `house materials: ${badName} wrong names, ${badRep} wrong texture repeats${exT.length ? ' e.g. ' + exT.join(', ') : ''}`, bagT1);
     // T1 (b): read each house material's texture canvas.
     const want = {};
-    for (const h of H73.values()) want[matName73(h)] = { h: PROFILE73[h.profile].h, row: PROFILE73[h.profile].row };
+    for (const h of H73.values()) want[matName73(h)] = { h: PROFILE73[h.profile].h, row: PROFILE73[h.profile].row, rows: PROFILE73[h.profile].rows, colour: h.colour };
     const tex = await page.evaluate(({ names }) => {
       const out = {};
       window.__scene3d.scene.traverse((o) => {
         if (!(o.isMesh && o.userData && o.userData.house === true)) return;
         const m = o.material[1]; if (!names[m.name] || out[m.name] || !m.map || !m.map.image) return;
-        const cv = m.map.image, g = cv.getContext('2d');
-        const y = Math.round(cv.height - names[m.name].row * cv.width / 7.8);
-        out[m.name] = { w: cv.width, hgt: cv.height, y, px: Array.from(g.getImageData(0, y, cv.width, 1).data) };
+        const cv = m.map.image, cp = document.createElement('canvas'); cp.width = cv.width; cp.height = cv.height;
+        const g = cp.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0);   // read a copy: many reads on the page's canvas print a browser warning
+        const ppm = cv.width / 7.8, yOf = (mm) => Math.round(cv.height - mm * ppm);
+        const y = yOf(names[m.name].row);
+        const rows = names[m.name].rows.map((mm) => Array.from(g.getImageData(0, yOf(mm), cv.width, 1).data));
+        const sy = yOf(names[m.name].row + 1.0), strip = Array.from(g.getImageData(Math.round(2.4 * ppm), sy, Math.round(0.6 * ppm), Math.round(2.0 * ppm)).data);
+        out[m.name] = { w: cv.width, hgt: cv.height, y, px: Array.from(g.getImageData(0, y, cv.width, 1).data), rows, strip };
       });
       return out;
     }, { names: want });
@@ -631,11 +637,20 @@ async function main() {
       const t = tex[name];
       if (!t) { assert(false, `${name}: no texture canvas found`, bagT1); continue; }
       const hgt = Math.round(w.h * 256 / TEX_W_M);
-      const isPane = []; for (let i = 0; i < t.px.length; i += 4) isPane.push(Math.abs(t.px[i] - PANE73[0]) <= TOL73 && Math.abs(t.px[i + 1] - PANE73[1]) <= TOL73 && Math.abs(t.px[i + 2] - PANE73[2]) <= TOL73);
-      const gapPx = GAP73 * t.w / TEX_W_M; let groups = 0, last = -Infinity;
-      isPane.forEach((p, x) => { if (!p) return; if (x - last > gapPx) groups++; last = x; });
-      const edgeOk = !isPane[0] && !isPane[isPane.length - 1];
+      const near = (d, i, k) => Math.abs(d[i] - k[0]) <= TOL73 && Math.abs(d[i + 1] - k[1]) <= TOL73 && Math.abs(d[i + 2] - k[2]) <= TOL73;
+      const count = (px) => {
+        const isPane = []; for (let i = 0; i < px.length; i += 4) isPane.push(near(px, i, PANE73));
+        const gapPx = GAP73 * t.w / TEX_W_M; let groups = 0, last = -Infinity;
+        isPane.forEach((p, x) => { if (!p) return; if (x - last > gapPx) groups++; last = x; });
+        return { groups, edgeOk: !isPane[0] && !isPane[isPane.length - 1] };
+      };
+      const { groups, edgeOk } = count(t.px);
       assert(t.w === 256 && t.hgt === hgt && groups === 3 && edgeOk, `${name}: canvas ${t.w}x${t.hgt} (need 256x${hgt}); windows on the ${w.row} m row: ${groups} (need 3 per 7.8 m); clear of both edges: ${edgeOk}`, bagT1);
+      const per = t.rows.map((r) => count(r)), allOk = per.every((r) => r.groups === 3 && r.edgeOk);
+      assert(allOk, `${name}: windows on each window storey (${w.rows.join(', ')} m): ${per.map((r) => r.groups).join(', ')} (need 3 each, clear of the edges)`, bagT1);
+      let nw = 0; for (let i = 0; i < t.strip.length; i += 4) if (near(t.strip, i, WALL73[w.colour])) nw++;
+      const wf = nw / (t.strip.length / 4);
+      assert(wf >= 0.5, `${name}: ${w.colour} wall colour in ${(100 * wf).toFixed(0)}% of the strip between windows (need >= 50%)`, bagT1);
     }
     set('T1', bagT1.every((s) => s.startsWith('ok')), bagT1.join(' | '));
 
@@ -657,6 +672,7 @@ async function main() {
       const lines = cards.out[id] || [];
       const need = [`Height: ${PROFILE73[h.profile].sent}`, `How sure: ${h.label}`, `Sources: ${h.src}`];
       const miss = need.filter((s) => !lines.includes(s));
+      if (lines.some((s) => s.startsWith('Height: estimated'))) miss.push('(old Height: estimated line still shown)');
       if (miss.length) { badCard++; if (exC.length < 3) exC.push(`${id} missing "${miss[0]}"`); }
     }
     assert(badCard === 0, `house cards with pinned height sentence, label and source line word for word: ${58 - badCard}/58${exC.length ? '; ' + exC.join('; ') : ''}`, bagH4);

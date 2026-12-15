@@ -69,15 +69,13 @@ def main():
                         blocked = True
                         break
                 if not blocked:
-                    found = math.hypot(o[0] - s[0], o[1] - s[1])
-                    break
-            if found is not None:
-                break
+                    d = math.hypot(o[0] - s[0], o[1] - s[1])
+                    found = d if found is None else min(found, d)   # shortest clear line
         if found is not None:
             hits.append((p['id'], p['street'], p['number'], p['materials'], round(found, 1)))
     hs = {h[0] for h in hits}
     unlisted = [h for h in hits if h[0] not in HOUSES and h[0] not in NOT_CHANGED]
-    print(f'hits: {len(hits)} non-wood outlines with a clear line to the oval within {CUT:.0f} m')
+    print(f'hits: {len(hits)} non-wood outlines with a clear line to the oval within {CUT:.0f} m (distance = shortest clear line)')
     for h in sorted(hits):
         tag = 'HOUSE' if h[0] in HOUSES else ('not changed' if h[0] in NOT_CHANGED else 'UNLISTED')
         print(f'  {h[0]}  {h[1]} {h[2] or "-"}  {h[3]}  {h[4]} m  {tag}')

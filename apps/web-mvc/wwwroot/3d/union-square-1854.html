@@ -37,7 +37,7 @@
   <p><b>Selection rule:</b> an outline is included when the average of its outer-ring vertices (closing vertex excluded) lies inside latitude 40.7335 to 40.7375 and longitude -73.9935 to -73.9875, bounds inclusive.</p>
   <p><b>Outlines:</b> NYPL Space/Time Directory, "Perris Atlas Footprints" (traced by NYPL librarians), CC0 public domain dedication.</p>
   <p><b>Heights are estimated:</b> the atlas has no height or storey field. The 58 listed houses, those facing the square plus Broadway 862 to 868, take their heights from prints, newspaper ads and later atlases; each of their cards names its sources and says how sure it is (Two sources, Best reading or One source). Their sizes use guessed measures: 3.5 m a storey, 1.5 m a raised basement, 2.0 m an attic. Every other building is a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey. Colours are by material: red-brown brick or stone, tan wood or framed, grey unknown.</p>
-  <p><b>Facades</b> of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. They are not drawings of the real buildings.</p>
+  <p><b>Facades</b> of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings.</p>
   <p><b>Park:</b> oval, iron picket fence with gates, walks, rows of trees and the 1842 Croton fountain with its jet, from NYC Parks' history of Union Square, two 1849 prints (Bachmann, Smillie) and the National Park Service landmark report. Sizes, positions, counts, the walk layout and the look of the gate posts are estimates. The Washington statue (1856) is not shown because it came after 1854.</p>
   <p><b>Names</b> are shown as written in the atlas, spelling included.</p>
   <p><b>Known limits:</b> a few outlines overlap one another; streets are not drawn (outside the park the ground is a plain 10 m grid for scale); there is no collision, so you can walk through buildings.</p>
@@ -198,7 +198,7 @@ const E3648 = 'Ads for Nos. 40, 44 and 48 say 3 storeys; later atlas (Nos. 36-42
 const NORTH = 'Smillie 1849 shows a mix of 3 and 4 storeys on this side';
 const TERRACE = 'Row prints (Bachmann, Bornet: a uniform terrace, 4 storeys over a basement)';
 const DAYW = 'Daytonian (4 storeys); Wikipedia ("three- and four-story"). No-basement is a guess';
-// id: [atlas number, profile, wall colour, label, source line]
+// id: [atlas number (notes only; the card shows the atlas's own number), profile, wall colour, label, source line]
 const HOUSES = {
   // east side, atlas Fourth Avenue
   51402641: ['2', 'A', 'brick', BEST, 'Row prints (Bachmann, Bornet); ads for Nos. 6, 8 and 12'],
@@ -224,7 +224,7 @@ const HOUSES = {
   51399971: ['31', 'B', 'brick', BEST, WEST], 51399969: ['33', 'B', 'brick', BEST, WEST], 51399961: ['37', 'B', 'brick', BEST, WEST],
   51399959: ['39', 'B', 'brick', BEST, WEST],
   51399957: ['41', 'B', 'brown', BEST, WEST + '. Brownstone front: one source, Courier 1851 ("new free stone house")'],
-  51400013: ['3', 'B', 'brick', BEST, 'NYT 1862 ad (3 storeys, high basement, attics)'],
+  51400013: ['3', 'B', 'brick', BEST, 'NYT 1862 ad (3 storeys, high basement, attics); Daytonian on No. 35 says the same; row prints and the later atlas (No. 27) say 4'],
   51399965: ['35', 'B', 'brick', BEST, 'Daytonian (three and a half storeys over an English basement); later atlas shows 4 storeys'],
   51399993: [null, 'B', 'brick', BEST, UNNUM], 51399995: [null, 'B', 'brick', BEST, UNNUM], 51399997: [null, 'B', 'brick', BEST, UNNUM],
   51399987: [null, 'B0', 'brick', ONE, 'Smillie 1849 (a lower corner house). Number not in the atlas'],
@@ -254,7 +254,7 @@ function houseTexture(P, colour) {
   const H = profileHeight(P), f = HOUSE_WALL[colour];
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(H * HPX);
   const g = cv.getContext('2d'), Y = (m) => cv.height - m * HPX, X = (m) => m * HPX;
-  const r = rng(P.storeys * 31 + H * 7 + colour.length);
+  const r = rng(P.storeys * 31 + H * 7);
   g.fillStyle = f.base; g.fillRect(0, 0, cv.width, cv.height);
   g.fillStyle = f.line; for (let m = 0; m < H; m += f.courses) g.fillRect(0, Y(m), cv.width, 1);
   for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.05})`; g.fillRect(r() * 256, r() * cv.height, 2, 2); }
@@ -479,7 +479,7 @@ function buildMesh(f) {
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, PLAIN ? mats[k] : (house ? houseMat(f.properties.id) : wallMats[`wall:${k}:${f.properties.stores === 'with stores under' ? 'shop' : 'plain'}`]));
   mesh.userData = { building: true, id: f.properties.id, props: f.properties, storeys: STYLE[k].storeys, heightM: h };
-  if (house) mesh.userData.house = true;
+  if (house) { mesh.userData.house = true; delete mesh.userData.storeys; }   // storeys is the by-material rule; houses use their profile
   centres.set(f.properties.id, { x: toX(sx / ring.length), z: toZ(sy / ring.length) });
   return mesh;
 }
