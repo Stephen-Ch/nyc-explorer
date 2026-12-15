@@ -1,4 +1,5 @@
 // Plan 69 proof check: P1, P2, P2b, P2c, P3, P6 (see tools/3d-check/PLAN.md).
+// Plan 70 adds F1, F2, F3, F5, F6 (see tools/3d-check/PLAN-70.md); F4 = all plan 69 proofs still pass.
 // Run from the repo root:  node tools/3d-check/check.mjs
 // Serves apps/web-mvc/wwwroot with python3 http.server on 127.0.0.1 and drives
 // /usr/bin/google-chrome through playwright-core. Exit code 0 only if every proof passes.
@@ -37,10 +38,40 @@ const WALK_START = { x: toX(-73.99075), z: toZ(40.7353) };
 const BRICK = [156, 74, 50];
 const WOOD = [217, 183, 126];
 const TOL = 30;
+// ---- Plan 70 (tools/3d-check/PLAN-70.md) ----
+const OVAL = { cx: 10, cn: 40, a: 55, b: 114, rotDeg: 25 };   // x east, n north (= -z); a across, b along; long axis 25 deg east of north
+const F2_CAM = { x: 35, z: 107.5, bearing: 12.5 };             // bearing: degrees clockwise from north
+const F2_WOOD = 51424327, F2_BRICK = 51423569;
+// On-screen colours, measured in the pinned F2 view (see RUN-NOTES-70.md); tolerance TOL per channel.
+const PANE_SCREEN = [40, 48, 56];
+const BRICK_WALL_SCREEN = [150, 80, 60];
+const WOOD_WALL_SCREEN = [200, 175, 130];
+const STORES = 'with stores under';
+function ovalRadialOff(x, z) {          // signed distance along the ray from the oval centre (m): + outside
+  const n = -z; const dx = x - OVAL.cx, dn = n - OVAL.cn; const t = OVAL.rotDeg * Math.PI / 180;
+  const u = dx * Math.cos(t) - dn * Math.sin(t);   // across
+  const v = dx * Math.sin(t) + dn * Math.cos(t);   // along
+  const r = Math.hypot(u, v); if (r === 0) return -Math.min(OVAL.a, OVAL.b);
+  const re = 1 / Math.sqrt((u / r / OVAL.a) ** 2 + (v / r / OVAL.b) ** 2);
+  return r - re;
+}
+const outlinesXZ = () => feats.map((f) => f.geometry.coordinates[0].map(([lo, la]) => [toX(lo), toZ(la)]));
+function inPoly(x, z, ring) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+function distToSeg(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax, vz = bz - az; const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz)));
+  return Math.hypot(px - ax - t * vx, pz - az - t * vz);
+}
 
 const results = {};   // proof -> { status: 'passed'|'failed'|'not run', detail }
 const set = (k, ok, detail) => { results[k] = { status: ok ? 'passed' : 'failed', detail }; };
-for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6']) results[k] = { status: 'not run', detail: '' };
+for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6']) results[k] = { status: 'not run', detail: '' };
 
 function finish(code) {
   console.log('\n=== RESULTS ===');
@@ -61,7 +92,7 @@ const byId = new Map(feats.map((f) => [f.properties.id, f]));
 // ---------- P6 (code part): no HTML injection sinks, no storage ----------
 if (!existsSync(PAGE_FILE)) {
   set('P6', false, 'page file missing');
-  for (const k of ['P2', 'P2b', 'P2c', 'P3']) results[k] = { status: 'failed', detail: 'page file missing' };
+  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6']) results[k] = { status: 'failed', detail: 'page file missing' };
   finish(1);
 }
 const pageSrc = readFileSync(PAGE_FILE, 'utf8');
@@ -264,6 +295,162 @@ async function main() {
     set('P2c', bag.every((s) => s.startsWith('ok')), bag.join(' | '));
     await page.close();
   } catch (e) { set('P2c', false, 'error: ' + e.message); }
+
+
+  // ---------- F1: every building has a facade; shopfront only where the atlas says so ----------
+  try {
+    const bag = [];
+    const page = await open('?view=overview');
+    const info = await page.evaluate(() => {
+      const out = [];
+      window.__scene3d.scene.traverse((o) => {
+        if (!(o.isMesh && o.userData && o.userData.building === true)) return;
+        const m = Array.isArray(o.material) ? o.material[1] : null;
+        out.push({ id: o.userData.id, map: !!(m && m.map), name: m ? m.name : '' });
+      });
+      return out;
+    });
+    const noMap = info.filter((i) => !i.map).length;
+    assert(info.length === CLIP_COUNT && noMap === 0, `wall textures: ${info.length - noMap}/${info.length} building meshes`, bag);
+    let wrongShop = 0;
+    for (const i of info) {
+      const want = byId.get(i.id).properties.stores === STORES;
+      if (want !== /:shop$/.test(i.name)) wrongShop++;
+    }
+    const shops = info.filter((i) => /:shop$/.test(i.name)).length;
+    assert(wrongShop === 0, `shopfront material on ${shops} meshes, ${wrongShop} disagree with the json stores field`, bag);
+    set('F1', bag.every((s) => s.startsWith('ok')), bag.join(' | '));
+
+    // ---------- F3: park in the open ----------
+    const bag3 = [];
+    const park = await page.evaluate(() => {
+      const res = { fence: [], fountain: [], trees: [], fountainCount: 0, fenceCount: 0, buildingTagged: 0 };
+      window.__scene3d.scene.traverse((o) => {
+        if (!o.userData || !o.userData.park) return;
+        if (o.userData.building) res.buildingTagged++;
+        o.updateMatrixWorld(true);
+        const e = o.matrixWorld.elements;
+        const world = (x, y, z, m) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[2] * x + m[6] * y + m[10] * z + m[14]];
+        if (o.isInstancedMesh) {
+          if (o.userData.park === 'trees') {
+            const m = new o.matrixWorld.constructor();
+            for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); res.trees.push([m.elements[12], m.elements[14]]); }
+          }
+          return;
+        }
+        if (!o.isMesh) return;
+        const p = o.geometry.attributes.position; const arr = [];
+        for (let i = 0; i < p.count; i++) arr.push(world(p.getX(i), p.getY(i), p.getZ(i), e));
+        if (o.userData.park === 'fence') { res.fenceCount++; res.fence.push(...arr); }
+        if (o.userData.park === 'fountain') { res.fountainCount++; res.fountain.push(...arr); }
+      });
+      return res;
+    });
+    const rings = outlinesXZ();
+    const hitsBuilding = (x, z) => rings.some((r) => inPoly(x, z, r));
+    assert(park.buildingTagged === 0, `park parts tagged as buildings: ${park.buildingTagged}`, bag3);
+    const fenceOff = park.fence.reduce((m, [x, z]) => Math.max(m, Math.abs(ovalRadialOff(x, z))), 0);
+    assert(park.fenceCount >= 1 && park.fence.length > 0 && fenceOff <= 0.5, `fence meshes ${park.fenceCount}, max distance from pinned oval ${fenceOff.toFixed(2)} m`, bag3);
+    assert(park.fountainCount === 1, `fountain meshes: ${park.fountainCount}`, bag3);
+    if (park.fountain.length) {
+      const fx = park.fountain.map((p) => p[0]), fz = park.fountain.map((p) => p[1]);
+      const fcx = (Math.min(...fx) + Math.max(...fx)) / 2, fcz = (Math.min(...fz) + Math.max(...fz)) / 2;
+      const dc = Math.hypot(fcx - OVAL.cx, fcz + OVAL.cn);
+      const fin = park.fountain.every(([x, z]) => ovalRadialOff(x, z) < 0 && !hitsBuilding(x, z));
+      assert(dc <= 1 && fin, `fountain centre ${dc.toFixed(2)} m from pinned centre; all of it inside the oval and off buildings: ${fin}`, bag3);
+    }
+    const tIn = park.trees.filter(([x, z]) => ovalRadialOff(x, z) < 0 && !hitsBuilding(x, z)).length;
+    const walkEnd = { x: WALK_START.x, z: WALK_START.z - 100 };
+    const tNear = park.trees.filter(([x, z]) => distToSeg(x, z, WALK_START.x, WALK_START.z, walkEnd.x, walkEnd.z) < 5).length;
+    assert(park.trees.length >= 60 && tIn === park.trees.length, `trees ${park.trees.length} (need >= 60), inside oval and off buildings: ${tIn}`, bag3);
+    assert(tNear === 0, `trees within 5 m of the walk line: ${tNear}`, bag3);
+    set('F3', bag3.every((s) => s.startsWith('ok')), bag3.join(' | '));
+
+    // ---------- F5: honest labels ----------
+    const bag5 = [];
+    const about = await page.evaluate(() => (document.getElementById('about') || {}).textContent || '');
+    for (const s of ['not drawings of the real buildings', 'Sizes, positions', 'Washington statue (1856) is not shown']) assert(about.includes(s), `About has "${s}"`, bag5);
+    assert(!about.includes('the park are not drawn'), 'old "park not drawn" line gone', bag5);
+    set('F5', bag5.every((s) => s.startsWith('ok')), bag5.join(' | '));
+    await page.close();
+  } catch (e) { for (const k of ['F1', 'F3', 'F5']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
+
+  // ---------- F2: windows on the right building (pinned street view) ----------
+  try {
+    const bag = [];
+    const page = await open(`?cam=${F2_CAM.x},${F2_CAM.z},${F2_CAM.bearing}`);
+    const c = await page.evaluate(() => { const c = window.__scene3d.camera; c.updateMatrixWorld(true); return { x: c.position.x, z: c.position.z, y: c.position.y }; });
+    assert(Math.hypot(c.x - F2_CAM.x, c.z - F2_CAM.z) < 0.5 && Math.abs(c.y - 1.7) < 0.01, `?cam puts the eye at (${c.x.toFixed(1)}, ${c.y.toFixed(2)}, ${c.z.toFixed(1)})`, bag);
+    const shot = await canvasShot(page);
+    writeFileSync(join(HERE, 'screenshot-street.png'), Buffer.from(shot, 'base64'));
+    const stats = {};
+    for (const [tag, id] of [['wood', F2_WOOD], ['brick', F2_BRICK]]) {
+      const f = byId.get(id); const ring = f.geometry.coordinates[0].map(([lo, la]) => [toX(lo), toZ(la)]);
+      // facing-wall point: outline point nearest the camera, 3 m up
+      let best = null;
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [ax, az] = ring[i], [bx, bz] = ring[i + 1]; const vx = bx - ax, vz = bz - az;
+        const t = Math.max(0, Math.min(1, ((F2_CAM.x - ax) * vx + (F2_CAM.z - az) * vz) / (vx * vx + vz * vz)));
+        const px = ax + t * vx, pz = az + t * vz; const d = Math.hypot(px - F2_CAM.x, pz - F2_CAM.z);
+        if (!best || d < best.d) best = { d, px, pz };
+      }
+      const h = /wood/.test(f.properties.materials || '') ? 7 : 10.5;
+      const proj = await page.evaluate(({ pts }) => {
+        const c = window.__scene3d.camera; c.updateMatrixWorld(true);
+        const V = c.matrixWorldInverse.elements, Pm = c.projectionMatrix.elements;
+        const W = window.innerWidth, H = window.innerHeight;
+        return pts.map(([x, y, z]) => {
+          const vx = V[0] * x + V[4] * y + V[8] * z + V[12], vy = V[1] * x + V[5] * y + V[9] * z + V[13], vz = V[2] * x + V[6] * y + V[10] * z + V[14];
+          const cx = Pm[0] * vx + Pm[4] * vy + Pm[8] * vz + Pm[12], cy = Pm[1] * vx + Pm[5] * vy + Pm[9] * vz + Pm[13], cw = Pm[3] * vx + Pm[7] * vy + Pm[11] * vz + Pm[15];
+          return { sx: (cx / cw + 1) / 2 * W, sy: (1 - cy / cw) / 2 * H, front: cw > 0 };
+        });
+      }, { pts: [[best.px, 3, best.pz], ...ring.flatMap(([x, z]) => [[x, 0, z], [x, h, z]])] });
+      const tgt = proj[0];
+      const fr = proj.slice(1).filter((p) => p.front);
+      if (!fr.length || !tgt.front) { assert(false, `${tag} ${id}: not in front of the camera`, bag); continue; }
+      const rect = { x0: Math.max(0, Math.min(...fr.map((p) => p.sx))), x1: Math.min(1280, Math.max(...fr.map((p) => p.sx))), y0: Math.max(0, Math.min(...fr.map((p) => p.sy))), y1: Math.min(800, Math.max(...fr.map((p) => p.sy))) };
+      // raycast through the patch via the page's click card, after the screenshot
+      await page.mouse.click(tgt.sx, tgt.sy); await page.waitForTimeout(300);
+      const card = await page.evaluate(() => { const el = document.getElementById('card'); return el && !el.hidden ? el.textContent : ''; });
+      await page.keyboard.press('Escape');
+      assert(card.includes(String(id)), `${tag} ${id}: click at its facing wall (${tgt.sx.toFixed(0)}, ${tgt.sy.toFixed(0)}) hits it`, bag);
+      stats[tag] = { rect, s: await blank.evaluate(async ({ b64, rect, pane, bw, ww, tol }) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+        const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+        const sx = img.width / 1280, sy = img.height / 800;
+        const x0 = Math.floor(rect.x0 * sx), y0 = Math.floor(rect.y0 * sy), w = Math.max(1, Math.floor((rect.x1 - rect.x0) * sx)), h = Math.max(1, Math.floor((rect.y1 - rect.y0) * sy));
+        const d = g.getImageData(x0, y0, w, h).data; let np = 0, nb = 0, nw = 0; const n = w * h;
+        const near = (i, k) => Math.abs(d[i] - k[0]) <= tol && Math.abs(d[i + 1] - k[1]) <= tol && Math.abs(d[i + 2] - k[2]) <= tol;
+        for (let i = 0; i < d.length; i += 4) { if (near(i, pane)) np++; if (near(i, bw)) nb++; if (near(i, ww)) nw++; }
+        return { pane: np / n, brick: nb / n, wood: nw / n, n };
+      }, { b64: shot, rect, pane: PANE_SCREEN, bw: BRICK_WALL_SCREEN, ww: WOOD_WALL_SCREEN, tol: TOL }) };
+      const s = stats[tag].s;
+      assert(s.pane >= 0.03, `${tag} ${id}: pane pixels ${(100 * s.pane).toFixed(1)}% of its screen rectangle (need >= 3%)`, bag);
+    }
+    if (stats.wood && stats.brick) {
+      assert(stats.brick.s.brick > stats.wood.s.brick && stats.wood.s.wood > stats.brick.s.wood && stats.brick.s.brick >= 0.05 && stats.wood.s.wood >= 0.05,
+        `wall colours: brick rect brick ${(100 * stats.brick.s.brick).toFixed(1)}% / wood ${(100 * stats.brick.s.wood).toFixed(1)}%; wood rect wood ${(100 * stats.wood.s.wood).toFixed(1)}% / brick ${(100 * stats.wood.s.brick).toFixed(1)}%`, bag);
+    }
+    set('F2', bag.every((s) => s.startsWith('ok')), bag.join(' | '));
+    await page.close();
+  } catch (e) { set('F2', false, 'error: ' + e.message); }
+
+  // ---------- F6: frame time vs ?plain=1 ----------
+  try {
+    const median = async (q) => {
+      const page = await open(q);
+      const m = await page.evaluate(() => new Promise((res) => {
+        const ts = []; let last = performance.now(); const end = last + 3000;
+        const f = (t) => { ts.push(t - last); last = t; if (t < end) requestAnimationFrame(f); else { ts.sort((a, b) => a - b); res(ts[Math.floor(ts.length / 2)]); } };
+        requestAnimationFrame(f);
+      }));
+      await page.close(); return m;
+    };
+    const plain = await median('?plain=1');
+    const full = await median('');
+    set('F6', full < 2 * plain, `median frame ${full.toFixed(1)} ms vs plain ${plain.toFixed(1)} ms (need < 2x)`);
+  } catch (e) { set('F6', false, 'error: ' + e.message); }
 
   // ---------- P6 (runtime part) + response checks + console ----------
   const bad = requests.filter((u) => {
