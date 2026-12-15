@@ -381,7 +381,7 @@ async function main() {
         for (let i = 0; i < p.count; i++) arr.push(world(p.getX(i), p.getY(i), p.getZ(i), e));
         if (o.userData.park === 'fence') { res.fenceCount++; res.fence.push(...arr); res.fenceEdges.push(...edgesOf(o, world, e)); }
         if (o.userData.park === 'paths') res.pathEdges.push(...edgesOf(o, world, e));
-        if (o.userData.park === 'openSpace') res.openSpace++;
+        if (o.userData.park === 'openSpace') { res.openSpace++; res.openR = Math.max(...arr.map(([x, z]) => Math.hypot(x - 10, z + 40))); res.openTris = (o.geometry.index ? o.geometry.index.count : p.count) / 3; }
         if (o.userData.park === 'gatePost' || o.userData.park === 'jet') {
           const ys = []; for (let i = 0; i < p.count; i++) ys.push(e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]);
           (o.userData.park === 'jet' ? res.jets : res.posts).push(box(arr, ys));
@@ -440,6 +440,7 @@ async function main() {
       const j = park.jets[0], dj = Math.hypot(j.cx - OVAL.cx, j.cz + OVAL.cn);
       assert(dj <= 1 && j.top >= JET_MIN_TOP, `jet centre ${dj.toFixed(2)} m from the oval centre, top ${j.top.toFixed(1)} m (need <= 1 m and >= ${JET_MIN_TOP} m)`, bagK2);
     }
+    assert(park.openSpace === 1 && park.openTris >= 32 && Math.abs(park.openR - OPEN_R) <= 0.5, `open space meshes ${park.openSpace}, triangles ${park.openTris}, radius ${(park.openR || 0).toFixed(1)} m (need 1, >= 32, ${OPEN_R} m)`, bagK2);
     set('K2', bagK2.every((s) => s.startsWith('ok')), bagK2.join(' | '));
 
     // ---------- K3: trees in rows, clear of paths and gates ----------

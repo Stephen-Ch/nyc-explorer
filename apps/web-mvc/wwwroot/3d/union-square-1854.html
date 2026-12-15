@@ -38,7 +38,7 @@
   <p><b>Outlines:</b> NYPL Space/Time Directory, "Perris Atlas Footprints" (traced by NYPL librarians), CC0 public domain dedication.</p>
   <p><b>Heights are estimated:</b> the atlas has no height or storey field. Heights here are a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey. Colours are by material: red-brown brick or stone, tan wood or framed, grey unknown.</p>
   <p><b>Facades</b> are generic patterns chosen by the atlas's material and 'with stores under' fields. They are not drawings of the real buildings.</p>
-  <p><b>Park:</b> oval, iron picket fence, paths, trees and the 1842 Croton fountain, from NYC Parks' history of Union Square. Sizes, positions and the path and tree layout are estimates. The Washington statue (1856) is not shown because it came after 1854.</p>
+  <p><b>Park:</b> oval, iron picket fence with gates, walks, rows of trees and the 1842 Croton fountain with its jet, from NYC Parks' history of Union Square, two 1849 prints (Bachmann, Smillie) and the National Park Service landmark report. Sizes, positions, counts, the walk layout and the look of the gate posts are estimates. The Washington statue (1856) is not shown because it came after 1854.</p>
   <p><b>Names</b> are shown as written in the atlas, spelling included.</p>
   <p><b>Known limits:</b> a few outlines overlap one another; streets are not drawn (outside the park the ground is a plain 10 m grid for scale); there is no collision, so you can walk through buildings.</p>
   <p><b>Software:</b> three.js 0.170.0 (MIT licence, see three.LICENSE.txt beside this page).</p>
@@ -159,7 +159,7 @@ function facadeTexture(k, shop) {
   t.repeat.set(1 / BAY, 1 / H); t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());   // 4x keeps walls sharp at an angle without the full cost
   return t;
 }
-// Wall UVs in metres: u = distance along the wall from its first corner, v = height (z before rotation).
+// Wall UVs in metres: u = projection onto the wall's direction, v = height (z before rotation).
 const WallUV = {
   generateTopUV(geo, v, a, b, c) { return [a, b, c].map((i) => new THREE.Vector2(v[i * 3], v[i * 3 + 1])); },
   generateSideWallUV(geo, v, a, b, c, d) {
@@ -195,23 +195,54 @@ function flatShape(inset, y, color, tag) {
 }
 function addFlat(shape, y, color, tag) {
   const geo = new THREE.ShapeGeometry(shape, 1); geo.rotateX(-Math.PI / 2); geo.translate(0, y, 0);
-  const off = tag === 'paths' ? -4 : -2;                       // polygon offset stops grass and paths flickering against the ground
+  const off = (tag === 'paths' || tag === 'openSpace') ? -4 : -2;                       // polygon offset stops grass and paths flickering against the ground
   const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off }));
   m.userData = { park: tag }; scene.add(m); return m;
 }
-function buildPark() {
+// Plan 71 (tools/3d-check/PLAN-71.md): gates at the axis ends; tree rows pinned to ovalPoint and arc length.
+const GATES = [0, 1, 2, 3].map((q) => ovalPoint(q * Math.PI / 2));
+function uvToXZ(u, v) { return [OVAL.cx + u * Math.cos(OVAL.rot) + v * Math.sin(OVAL.rot), -(OVAL.cn - u * Math.sin(OVAL.rot) + v * Math.cos(OVAL.rot))]; }
+function arcRow(inset) {               // every 8 m of arc, first point 4 m past each axis end, quarter by quarter
+  const out = [], N = 4000;
+  for (let q = 0; q < 4; q++) {
+    const t0 = q * Math.PI / 2; let run = 0, next = 4, prev = ovalPoint(t0, inset);
+    for (let i = 1; i <= N; i++) { const p = ovalPoint(t0 + i / N * Math.PI / 2, inset); run += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; if (run >= next) { out.push(p); next += 8; } }
+  }
+  return out;
+}
+function walkRows() {                  // both sides of each walk, 3 m off its centre line, every 8 m from 26 m out
+  const out = [];
+  for (const [sgn, along] of [[1, true], [-1, true], [1, false], [-1, false]]) {
+    const lim = along ? OVAL.b - 13 : OVAL.a - 17;
+    for (let s = 26; s <= lim + 1e-9; s += 8) for (const off of [-3, 3]) out.push(along ? uvToXZ(off, sgn * s) : uvToXZ(sgn * s, off));
+  }
+  return out;
+}
+function inRing(x, z, ring) {          // point in polygon, ring in world (x, z)
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+function buildPark(features) {
   const GRASS = 0x4f7a3a, GRAVEL = 0xa89f8a;    // gravel differs from both roof colours by > 30 on a channel (P3)
   addFlat(flatShape(0).shape, 0.02, GRASS, 'grass');
   // ring path 3 m wide, starting 3 m inside the fence
   const ring = flatShape(3).shape; ring.holes = [new THREE.Path(flatShape(6).shape.getPoints())];
   addFlat(ring, 0.04, GRAVEL, 'paths');
-  // 4 straight paths along the oval's axes, ring to fountain
-  for (const [ua, va, ub, vb] of [[0, 15, 0, OVAL.b - 4.5], [0, -15, 0, -(OVAL.b - 4.5)], [15, 0, OVAL.a - 4.5, 0], [-15, 0, -(OVAL.a - 4.5), 0]]) {
+  // 4 straight walks along the oval's axes, fountain out to the gates in the fence
+  for (const [ua, va, ub, vb] of [[0, 15, 0, OVAL.b], [0, -15, 0, -OVAL.b], [15, 0, OVAL.a, 0], [-15, 0, -OVAL.a, 0]]) {
     const w = 1.5, along = ua === 0;
     const corners = along ? [[-w, va], [w, va], [w, vb], [-w, vb]] : [[ua, -w], [ua, w], [ub, w], [ub, -w]];
     const pts = corners.map(([u, v]) => { const dx = u * Math.cos(OVAL.rot) + v * Math.sin(OVAL.rot), dn = -u * Math.sin(OVAL.rot) + v * Math.cos(OVAL.rot); return new THREE.Vector2(OVAL.cx + dx, OVAL.cn + dn); });
     addFlat(new THREE.Shape(pts), 0.04, GRAVEL, 'paths');
   }
+  // open round space around the basin, 25 m radius
+  const os = new THREE.Shape(Array.from({ length: 96 }, (_, i) => new THREE.Vector2(OVAL.cx + 25 * Math.cos(i / 96 * Math.PI * 2), OVAL.cn + 25 * Math.sin(i / 96 * Math.PI * 2))));
+  os.holes = [new THREE.Path(Array.from({ length: 96 }, (_, i) => new THREE.Vector2(OVAL.cx + 15 * Math.cos(i / 96 * Math.PI * 2), OVAL.cn + 15 * Math.sin(i / 96 * Math.PI * 2))))];   // ring round the basin, so it never covers the water
+  addFlat(os, 0.045, GRAVEL, 'openSpace');
   // fountain: one mesh, stone rim (side), water (top); 30 m across
   const prof = [[0.01, 0.35], [14, 0.35], [14, 0.6], [15, 0.6], [15, 0]].map(([r, y]) => new THREE.Vector2(r, y));
   const fgeo = new THREE.LatheGeometry(prof, 64);
@@ -221,41 +252,55 @@ function buildPark() {
   fgeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   const fountain = new THREE.Mesh(fgeo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   fountain.position.set(OVAL.cx, 0, -OVAL.cn); fountain.userData = { park: 'fountain' }; scene.add(fountain);
+  // jet: one static tapered column, 12 m tall ("almost as the houses", Evening Post 1842)
+  const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 1, 12, 16), new THREE.MeshBasicMaterial({ color: 0xf2f6fa, transparent: true, opacity: 0.6, depthWrite: false }));
+  jet.position.set(OVAL.cx, 6, -OVAL.cn); jet.userData = { park: 'jet' }; scene.add(jet);
   // fence: one ribbon on the oval, 1.5 m tall, picket texture (iron uprights, see-through gaps)
   const pc = document.createElement('canvas'); pc.width = 64; pc.height = 64; const pg = pc.getContext('2d');
   pg.fillStyle = '#1e1e1e'; for (let x = 4; x < 64; x += 16) pg.fillRect(x, 4, 4, 60);
   pg.fillRect(0, 10, 64, 3); pg.fillRect(0, 54, 64, 3);
   for (let x = 4; x < 64; x += 16) { pg.beginPath(); pg.moveTo(x - 2, 6); pg.lineTo(x + 2, 0); pg.lineTo(x + 6, 6); pg.fill(); }
   const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace; pt.wrapS = THREE.RepeatWrapping;
-  const N = 720, pos = [], uv = [], idx = []; let run = 0, prev = null;
+  const N = 1440, pos = [], uv = [], idx = []; let run = 0, prev = null;   // about 0.38 m per step, so the fence ends close to the gate posts
+  const nearGate = ([x, z]) => GATES.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2);   // 4 m gap at each gate
   for (let i = 0; i <= N; i++) {
     const [x, z] = ovalPoint(i / N * Math.PI * 2);
-    if (prev) run += Math.hypot(x - prev[0], z - prev[1]); prev = [x, z];
+    if (prev) run += Math.hypot(x - prev[0], z - prev[1]);
     pos.push(x, 0, z, x, 1.5, z); uv.push(run / 0.6, 0, run / 0.6, 1);   // 4 pickets per 0.6 m
-    if (i < N) { const j = i * 2; idx.push(j, j + 2, j + 1, j + 1, j + 2, j + 3); }
+    if (i < N && !nearGate([x, z]) && !nearGate(ovalPoint((i + 1) / N * Math.PI * 2))) { const j = i * 2; idx.push(j, j + 2, j + 1, j + 1, j + 2, j + 3); }
+    prev = [x, z];
   }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx);
   const fence = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: pt, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
   fence.userData = { park: 'fence' }; scene.add(fence);
-  // trees: fixed-seed spots on the grass, off paths, clear of the fountain and the walk line
+  // gate posts: 2 plain stone posts per gate, 0.6 m square, 2.2 m tall, either side of the 3.4 m opening
+  const postGeo = new THREE.BoxGeometry(0.6, 2.2, 0.6), postMat = new THREE.MeshLambertMaterial({ color: 0xc9c2b2 });
+  GATES.forEach(([gx, gz], q) => {
+    const t = q * Math.PI / 2, [ax, az] = ovalPoint(t - 0.01), [bx, bz] = ovalPoint(t + 0.01);
+    const L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L;     // fence direction at the gate
+    for (const side of [-2, 2]) {
+      const post = new THREE.Mesh(postGeo, postMat);
+      post.position.set(gx + tx * side, 1.1, gz + tz * side); post.rotation.y = -Math.atan2(tz, tx);
+      post.userData = { park: 'gatePost' }; scene.add(post);
+    }
+  });
+  // trees in rows (plan 71): ring row 9 m inside the fence, sidewalk row 3 m outside it, rows either side of each walk
   const r = rng(1854), spots = [];
   const wx = WALK_START.x, wz = WALK_START.z;
-  const nearWalk = (x, z) => { const t = Math.max(0, Math.min(1, (wz - z) / 100)); return Math.hypot(x - wx, z - (wz - 100 * t)) < 6; };
-  for (let tries = 0; spots.length < 80 && tries < 20000; tries++) {
-    const u = (r() * 2 - 1) * OVAL.a, v = (r() * 2 - 1) * OVAL.b;
-    const e = (u / (OVAL.a - 2)) ** 2 + (v / (OVAL.b - 2)) ** 2;
-    if (e > 1) continue;                                               // 2 m inside the fence
-    const eo = (u / (OVAL.a - 2.5)) ** 2 + (v / (OVAL.b - 2.5)) ** 2, ei = (u / (OVAL.a - 7)) ** 2 + (v / (OVAL.b - 7)) ** 2;
-    if (eo <= 1 && ei >= 1) continue;                                  // ring path band
-    if (Math.abs(u) < 3.5 || Math.abs(v) < 3.5) continue;             // straight paths
-    if (Math.hypot(u, v) < 21) continue;                               // fountain + 6 m
-    const dx = u * Math.cos(OVAL.rot) + v * Math.sin(OVAL.rot), dn = -u * Math.sin(OVAL.rot) + v * Math.cos(OVAL.rot);
-    const x = OVAL.cx + dx, z = -(OVAL.cn + dn);
-    if (nearWalk(x, z) || spots.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 7)) continue;
+  const nearWalk = (x, z) => { const t = Math.max(0, Math.min(1, (wz - z) / 100)); return Math.hypot(x - wx, z - (wz - 100 * t)) < 5; };
+  const rings = features.map((f) => f.geometry.coordinates[0].map(([lon, lat]) => [toX(lon), toZ(lat)]));
+  for (const [x, z] of [...arcRow(9), ...arcRow(-3), ...walkRows()]) {
+    const [u, v] = toOval(x, z);
+    if (GATES.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 6)) continue;                       // keep gates open
+    if (nearWalk(x, z)) continue;                                                                   // keep the walk line clear
+    if ((Math.abs(u) < 1.5 && Math.abs(v) >= 15 && Math.abs(v) <= OVAL.b) || (Math.abs(v) < 1.5 && Math.abs(u) >= 15 && Math.abs(u) <= OVAL.a)) continue;   // on a walk
+    if ((u / (OVAL.a - 3)) ** 2 + (v / (OVAL.b - 3)) ** 2 <= 1 && (u / (OVAL.a - 6)) ** 2 + (v / (OVAL.b - 6)) ** 2 >= 1) continue;                     // on the ring path
+    if (Math.hypot(u, v) < 25) continue;                                                            // open space round the basin
+    if (rings.some((ring) => inRing(x, z, ring))) continue;                                         // inside a building
     spots.push([x, z, 0.8 + r() * 0.5]);
   }
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 3, 8), new THREE.MeshLambertMaterial({ color: 0x5a4330 }), spots.length);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3, 1), new THREE.MeshLambertMaterial({ color: 0x3f6b2f }), spots.length);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 3, 6), new THREE.MeshLambertMaterial({ color: 0x5a4330 }), spots.length);
+  const crowns = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3, 0), new THREE.MeshLambertMaterial({ color: 0x3f6b2f }), spots.length);
   const m = new THREE.Matrix4();
   spots.forEach(([x, z, s], i) => {
     trunks.setMatrixAt(i, m.compose(new THREE.Vector3(x, 1.5, z), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)));
@@ -415,7 +460,7 @@ try {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const data = await res.json();
   for (const f of data.features) buildings.add(buildMesh(f));
-  if (!PLAIN) buildPark();
+  if (!PLAIN) buildPark(data.features);
   placeCamera();
   status.hidden = true;
   if (mode !== 'walk') document.getElementById('controls').textContent = 'Fixed view: click a building for its card. Open the page without ?view or ?focus to walk.';
