@@ -78,6 +78,74 @@ function walkRows() {                    // both sides of each walk, 3 m off its
 const onWalkUV = (u, v) => (Math.abs(u) < 1.5 && Math.abs(v) >= 15 && Math.abs(v) <= OVAL.b) || (Math.abs(v) < 1.5 && Math.abs(u) >= 15 && Math.abs(u) <= OVAL.a);
 const onRingUV = (u, v) => (u / (OVAL.a - 3)) ** 2 + (v / (OVAL.b - 3)) ** 2 <= 1 && (u / (OVAL.a - 6)) ** 2 + (v / (OVAL.b - 6)) ** 2 >= 1;
 const OPEN_R = 25, JET_MIN_TOP = 10;
+// ---- Plan 73 (tools/3d-check/PLAN-73.md): house heights and fronts, pinned here from the plan, not read from the page ----
+const PROFILE73 = {   // height m, card height sentence, T1 sample row (m above ground, in a window storey above any shop band)
+  'A':      { h: 15.5, sent: '4 storeys over a raised basement, about 15.5 m', row: 6.8, rows: [3.3, 6.8, 10.3, 13.8] },
+  'A-shop': { h: 15.5, sent: 'a shop front and sign band, then 3 storeys, about 15.5 m', row: 6.8, rows: [6.8, 10.3, 13.8] },
+  'B':      { h: 14.0, sent: '3 storeys and an attic over a raised basement, about 14.0 m', row: 6.8, rows: [3.3, 6.8, 10.3] },
+  'B0':     { h: 12.0, sent: '3 storeys over a raised basement, about 12.0 m', row: 6.8, rows: [3.3, 6.8, 10.3] },
+  'C':      { h: 14.0, sent: '4 storeys, no basement, about 14.0 m', row: 5.3, rows: [5.3, 8.8, 12.3] },
+  'E':      { h: 17.5, sent: '5 storeys with a shop front on the ground floor, about 17.5 m', row: 5.3, rows: [5.3, 8.8, 12.3, 15.8] },
+};
+const TWO = 'Two sources', BEST = 'Best reading', ONE = 'One source';
+const ROWP = 'Row prints (Bachmann, Bornet)';
+const WEST = 'Ad for No. 3 and Daytonian on No. 35 say 3 storeys and attic; row prints and the later atlas (No. 27) say 4';
+const UNNUM = 'As the row (ad for No. 3, Daytonian on No. 35); the later atlas shows No. 27 at 4 storeys. Number not in the atlas (likely 25, 27 or 29)';
+const SALE = "Courier Dec 8 1851 sheriff's sale (3 storeys and attic; bow fronts not drawn); row prints show 4 storeys";
+const E3648 = 'Ads for Nos. 40, 44 and 48 say 3 storeys; later atlas (Nos. 36-42) and row prints show 4';
+const NORTH = 'Smillie 1849 shows a mix of 3 and 4 storeys on this side';
+const TERRACE = 'Row prints (Bachmann, Bornet: a uniform terrace, 4 storeys over a basement)';
+const DAYW = 'Daytonian (4 storeys); Wikipedia ("three- and four-story"). No-basement is a guess';
+// [id, profile, colour, label, source line]
+const HOUSES73 = [
+  [51402641, 'A', 'brick', BEST, 'Row prints (Bachmann, Bornet); ads for Nos. 6, 8 and 12'],
+  [51402639, 'A', 'brick', BEST, 'Later atlas shows 4 storeys; row prints (Bachmann, Bornet)'],
+  [51402637, 'A', 'brick', TWO, 'Courier 1855 auction (4 storeys, store under); later atlas shows 4 storeys. Brick or brownstone disputed (Courier 1854); the store is not drawn'],
+  [51402635, 'A-shop', 'brick', BEST, 'Courier 1847 (4 storeys, marble basement); row prints (Bachmann, Bornet). Brick: NYT and Courier 1861. The later atlas lot was no longer a home, so it is not counted'],
+  [51402633, 'A', 'brick', BEST, 'Courier 1851 ad for a house 4 doors above 14th St (4 storeys, basement and attic; attic not drawn); row prints (Bachmann, Bornet)'],
+  [51402631, 'A', 'brick', BEST, 'One ad (Courier 1855, reprinted in the Express 1856-57); row prints (Bachmann, Bornet)'],
+  [51402629, 'B', 'brick', BEST, SALE],
+  [51402625, 'B', 'brick', BEST, SALE],
+  [51402623, 'B', 'brick', BEST, "Courier Dec 8 1851 sheriff's sale (SE corner of 15th St, 3 storeys and attic); row prints show 4 storeys"],
+  [51402607, 'A', 'brick', BEST, ROWP], [51402605, 'A', 'brick', BEST, ROWP], [51402601, 'A', 'brick', BEST, ROWP],
+  [51402599, 'A', 'brick', BEST, ROWP], [51402597, 'A', 'brick', BEST, ROWP], [51402593, 'A', 'brick', BEST, ROWP],
+  [51402603, 'A', 'brick', TWO, 'Ruggles house 1839 (Wikipedia); later atlas shows 4 storeys'],
+  [51402595, 'A', 'brick', TWO, 'Tighe house (NYT 1888 via Daytonian, brick); later atlas shows 4 storeys'],
+  [51402581, 'B', 'brick', BEST, E3648], [51402579, 'B', 'brick', BEST, E3648], [51402575, 'B', 'brick', BEST, E3648], [51402569, 'B', 'brick', BEST, E3648],
+  [51402577, 'B', 'brick', BEST, 'Courier 1858 (3 storeys and attic, basement); later atlas shows 4 storeys'],
+  [51402571, 'B', 'brick', BEST, 'Courier 1847 (3 storeys); later atlas shows it higher'],
+  [51402567, 'B', 'brick', BEST, 'Courier 1847-48 (3 storeys, OCR text only); row prints (Bachmann, Bornet) show 4'],
+  [51400015, 'B', 'brick', BEST, WEST], [51399985, 'B', 'brick', BEST, WEST], [51399991, 'B', 'brick', BEST, WEST], [51399971, 'B', 'brick', BEST, WEST],
+  [51399969, 'B', 'brick', BEST, WEST], [51399961, 'B', 'brick', BEST, WEST], [51399959, 'B', 'brick', BEST, WEST],
+  [51399957, 'B', 'brown', BEST, WEST + '. Brownstone front: one source, Courier 1851 ("new free stone house")'],
+  [51400013, 'B', 'brick', BEST, 'NYT 1862 ad (3 storeys, high basement, attics); Daytonian on No. 35 says the same; row prints and the later atlas (No. 27) say 4'],
+  [51399965, 'B', 'brick', BEST, 'Daytonian (three and a half storeys over an English basement); later atlas shows 4 storeys'],
+  [51399993, 'B', 'brick', BEST, UNNUM], [51399995, 'B', 'brick', BEST, UNNUM], [51399997, 'B', 'brick', BEST, UNNUM],
+  [51399987, 'B0', 'brick', ONE, 'Smillie 1849 (a lower corner house). Number not in the atlas'],
+  [51400007, 'A', 'brick', TWO, 'Smillie 1849; Bornet. Attic in one print, not drawn'],
+  [51400005, 'A', 'brick', TWO, 'Smillie 1849; Bornet. Attic in one print, not drawn'],
+  [51398835, 'B', 'brick', ONE, NORTH], [51398837, 'B', 'brick', ONE, NORTH], [51398839, 'B', 'brick', ONE, NORTH],
+  [51398841, 'A', 'brick', ONE, 'Hayward 1856 (brick, 4 storeys over a basement)'],
+  [51398833, 'A-shop', 'brown', TWO, 'Hayward 1856; LoC stereograph c. 1860 (Moffat house, brownstone, 4 storeys over a basement). The atlas says stores under'],
+  [51398831, 'E', 'cream', TWO, 'Hayward 1856; Clapp & Joslin ad 1856. Cream value a guess'],
+  [51406905, 'A', 'brick', BEST, TERRACE], [51416441, 'A', 'brick', BEST, TERRACE], [51406901, 'A', 'brick', BEST, TERRACE], [51406903, 'A', 'brick', BEST, TERRACE],
+  [51406917, 'A', 'brick', BEST, TERRACE], [51416417, 'A', 'brick', BEST, TERRACE], [51416421, 'A', 'brick', BEST, TERRACE], [51416423, 'A', 'brick', BEST, TERRACE],
+  [51398611, 'C', 'brick', BEST, DAYW], [51398615, 'C', 'brick', BEST, DAYW], [51398617, 'C', 'brick', BEST, DAYW],
+  [51398619, 'C', 'brick', ONE, 'Daytonian (4 storeys). No-basement is a guess'],
+];
+const H73 = new Map(HOUSES73.map(([id, profile, colour, label, src]) => [id, { profile, colour, label, src }]));
+const H3_PINNED = [51399987, 51399993, 51399995, 51399997, 51398831, 51398833, 51398835, 51398837, 51398839, 51398841,
+  51406905, 51416441, 51406901, 51406903, 51406917, 51416417, 51416421, 51416423];
+const H3_BROADWAY = ['1', '3', '5', '7', '19', '23', '31', '33', '35', '37', '39', '41', '862', '864', '866', '868'];
+const matName73 = (h) => `wall:house-${h.profile.replace('-shop', '')}${h.colour === 'brick' ? '' : '-' + h.colour}:${/shop|^E$/.test(h.profile) ? 'shop' : 'plain'}`;
+const OLD_HEIGHT = (m) => (m === 'brick' || m === 'brick or stone' ? 10.5 : 7);
+const TEX_W_M = 7.8, PANE73 = [40, 48, 56], TOL73 = 12, GAP73 = 0.3;
+// Review fold: wall base colours, read in a strip between windows (2.4 to 3.0 m) over the T1 sample storey; at least half its pixels within TOL73.
+const WALL73 = { brick: [168, 90, 64], brown: [122, 86, 68], cream: [228, 216, 188] };
+const ABOUT73 = [
+  'Heights are estimated: the atlas has no height or storey field. The 58 listed houses, those facing the square plus Broadway 862 to 868, take their heights from prints, newspaper ads and later atlases; each of their cards names its sources and says how sure it is (Two sources, Best reading or One source). Their sizes use guessed measures: 3.5 m a storey, 1.5 m a raised basement, 2.0 m an attic. Every other building is a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey.',
+  "Facades of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings.",
+];
 function ovalRadialOff(x, z) {          // signed distance along the ray from the oval centre (m): + outside
   const n = -z; const dx = x - OVAL.cx, dn = n - OVAL.cn; const t = OVAL.rotDeg * Math.PI / 180;
   const u = dx * Math.cos(t) - dn * Math.sin(t);   // across
@@ -103,7 +171,7 @@ function distToSeg(px, pz, ax, az, bx, bz) {
 
 const results = {};   // proof -> { status: 'passed'|'failed'|'not run', detail }
 const set = (k, ok, detail) => { results[k] = { status: ok ? 'passed' : 'failed', detail }; };
-for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5']) results[k] = { status: 'not run', detail: '' };
+for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1']) results[k] = { status: 'not run', detail: '' };
 
 function finish(code) {
   console.log('\n=== RESULTS ===');
@@ -124,7 +192,7 @@ const byId = new Map(feats.map((f) => [f.properties.id, f]));
 // ---------- P6 (code part): no HTML injection sinks, no storage ----------
 if (!existsSync(PAGE_FILE)) {
   set('P6', false, 'page file missing');
-  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5']) results[k] = { status: 'failed', detail: 'page file missing' };
+  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1']) results[k] = { status: 'failed', detail: 'page file missing' };
   finish(1);
 }
 const pageSrc = readFileSync(PAGE_FILE, 'utf8');
@@ -489,6 +557,133 @@ async function main() {
     set('K5', bagK5.every((s) => s.startsWith('ok')), bagK5.join(' | '));
     await page.close();
   } catch (e) { for (const k of ['F1', 'F3', 'F5', 'K1', 'K2', 'K3', 'K5']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
+
+  // ---------- Plan 73: H3 coverage, H2 heights, T1 fronts, H4 cards ----------
+  try {
+    const same = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+    const tableIds = new Set(H73.keys());
+    // H3: the check builds the list itself from the json with the plan's rule, then compares with the pinned table and the page.
+    const bagH3 = [];
+    const ruleIds = new Set(H3_PINNED);
+    for (const f of feats) {
+      const p = f.properties; if (/wood/.test(p.materials || '')) continue;
+      const n = /^\d+$/.test(p.number || '') ? Number(p.number) : NaN;
+      if (p.street === 'Fourth Avenue' && n % 2 === 0 && n >= 2 && n <= 48) ruleIds.add(p.id);
+      if (p.street === 'Broadway' && H3_BROADWAY.includes(p.number)) ruleIds.add(p.id);
+    }
+    assert(ruleIds.size === 58 && tableIds.size === 58 && same(ruleIds, tableIds), `rule list ${ruleIds.size} ids, pinned table ${tableIds.size}, equal: ${same(ruleIds, tableIds)}`, bagH3);
+    const meshInfo = (page) => page.evaluate(() => {
+      const out = [];
+      window.__scene3d.scene.traverse((o) => {
+        if (!(o.isMesh && o.userData && o.userData.building === true)) return;
+        o.updateMatrixWorld(true); const e = o.matrixWorld.elements, p = o.geometry.attributes.position; let top = -Infinity;
+        for (let i = 0; i < p.count; i++) top = Math.max(top, e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]);
+        const m = Array.isArray(o.material) ? o.material[1] : null;
+        out.push({ id: o.userData.id, house: o.userData.house === true, top, name: m ? m.name : '', rep: m && m.map ? [m.map.repeat.x, m.map.repeat.y] : null });
+      });
+      return out;
+    });
+    const page = await open('?view=overview');
+    const full = await meshInfo(page);
+    const pageHouses = new Set(full.filter((i) => i.house).map((i) => i.id));
+    assert(same(pageHouses, tableIds), `meshes marked as plan-73 houses: ${pageHouses.size}, equal to the pinned 58: ${same(pageHouses, tableIds)}`, bagH3);
+    set('H3', bagH3.every((s) => s.startsWith('ok')), bagH3.join(' | '));
+
+    // H2: every mesh top, full and plain views.
+    const bagH2 = [];
+    const heightCheck = (info, tag) => {
+      let offH = 0, offO = 0, nH = 0; const ex = [];
+      for (const i of info) {
+        const h = H73.get(i.id), want = h ? PROFILE73[h.profile].h : OLD_HEIGHT(byId.get(i.id).properties.materials);
+        if (h) nH++;
+        if (Math.abs(i.top - want) > 0.05) { h ? offH++ : offO++; if (ex.length < 5) ex.push(`${i.id} ${i.top.toFixed(2)}/${want}`); }
+      }
+      assert(info.length === CLIP_COUNT && nH === 58 && offH === 0 && offO === 0, `${tag}: ${nH} listed houses, ${offH} off their pinned height; ${info.length - nH} others, ${offO} off the old rule${ex.length ? ' e.g. ' + ex.join(', ') : ''}`, bagH2);
+    };
+    heightCheck(full, 'full view');
+    const pp = await open('?view=overview&plain=1');
+    heightCheck(await meshInfo(pp), 'plain view');
+    await pp.close();
+    set('H2', bagH2.every((s) => s.startsWith('ok')), bagH2.join(' | '));
+
+    // T1 (a): material name and texture repeat per house.
+    const bagT1 = [];
+    let badName = 0, badRep = 0; const exT = [];
+    for (const i of full.filter((x) => H73.has(x.id))) {
+      const h = H73.get(i.id), want = matName73(h), H = PROFILE73[h.profile].h;
+      if (i.name !== want) { badName++; if (exT.length < 3) exT.push(`${i.id} ${i.name || '-'} (want ${want})`); }
+      if (!i.rep || Math.abs(i.rep[0] - 1 / TEX_W_M) > 1e-6 || Math.abs(i.rep[1] - 1 / H) > 1e-6) badRep++;
+    }
+    assert(badName === 0 && badRep === 0, `house materials: ${badName} wrong names, ${badRep} wrong texture repeats${exT.length ? ' e.g. ' + exT.join(', ') : ''}`, bagT1);
+    // T1 (b): read each house material's texture canvas.
+    const want = {};
+    for (const h of H73.values()) want[matName73(h)] = { h: PROFILE73[h.profile].h, row: PROFILE73[h.profile].row, rows: PROFILE73[h.profile].rows, colour: h.colour };
+    const tex = await page.evaluate(({ names }) => {
+      const out = {};
+      window.__scene3d.scene.traverse((o) => {
+        if (!(o.isMesh && o.userData && o.userData.house === true)) return;
+        const m = o.material[1]; if (!names[m.name] || out[m.name] || !m.map || !m.map.image) return;
+        const cv = m.map.image, cp = document.createElement('canvas'); cp.width = cv.width; cp.height = cv.height;
+        const g = cp.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0);   // read a copy: many reads on the page's canvas print a browser warning
+        const ppm = cv.width / 7.8, yOf = (mm) => Math.round(cv.height - mm * ppm);
+        const y = yOf(names[m.name].row);
+        const rows = names[m.name].rows.map((mm) => Array.from(g.getImageData(0, yOf(mm), cv.width, 1).data));
+        const sy = yOf(names[m.name].row + 1.0), strip = Array.from(g.getImageData(Math.round(2.4 * ppm), sy, Math.round(0.6 * ppm), Math.round(2.0 * ppm)).data);
+        out[m.name] = { w: cv.width, hgt: cv.height, y, px: Array.from(g.getImageData(0, y, cv.width, 1).data), rows, strip };
+      });
+      return out;
+    }, { names: want });
+    for (const [name, w] of Object.entries(want)) {
+      const t = tex[name];
+      if (!t) { assert(false, `${name}: no texture canvas found`, bagT1); continue; }
+      const hgt = Math.round(w.h * 256 / TEX_W_M);
+      const near = (d, i, k) => Math.abs(d[i] - k[0]) <= TOL73 && Math.abs(d[i + 1] - k[1]) <= TOL73 && Math.abs(d[i + 2] - k[2]) <= TOL73;
+      const count = (px) => {
+        const isPane = []; for (let i = 0; i < px.length; i += 4) isPane.push(near(px, i, PANE73));
+        const gapPx = GAP73 * t.w / TEX_W_M; let groups = 0, last = -Infinity;
+        isPane.forEach((p, x) => { if (!p) return; if (x - last > gapPx) groups++; last = x; });
+        return { groups, edgeOk: !isPane[0] && !isPane[isPane.length - 1] };
+      };
+      const { groups, edgeOk } = count(t.px);
+      assert(t.w === 256 && t.hgt === hgt && groups === 3 && edgeOk, `${name}: canvas ${t.w}x${t.hgt} (need 256x${hgt}); windows on the ${w.row} m row: ${groups} (need 3 per 7.8 m); clear of both edges: ${edgeOk}`, bagT1);
+      const per = t.rows.map((r) => count(r)), allOk = per.every((r) => r.groups === 3 && r.edgeOk);
+      assert(allOk, `${name}: windows on each window storey (${w.rows.join(', ')} m): ${per.map((r) => r.groups).join(', ')} (need 3 each, clear of the edges)`, bagT1);
+      let nw = 0; for (let i = 0; i < t.strip.length; i += 4) if (near(t.strip, i, WALL73[w.colour])) nw++;
+      const wf = nw / (t.strip.length / 4);
+      assert(wf >= 0.5, `${name}: ${w.colour} wall colour in ${(100 * wf).toFixed(0)}% of the strip between windows (need >= 50%)`, bagT1);
+    }
+    set('T1', bagT1.every((s) => s.startsWith('ok')), bagT1.join(' | '));
+
+    // H4: card wording for every listed house, two unlisted cards, About sentences.
+    const bagH4 = [];
+    const cards = await page.evaluate(() => {
+      const out = {}, others = {};
+      window.__scene3d.scene.traverse((o) => {
+        if (!(o.isMesh && o.userData && o.userData.building === true)) return;
+        if (!(o.userData.house === true || o.userData.id === 51398609 || o.userData.id === 51424327)) return;
+        window.__scene3d.showCard(o);
+        const lines = [...document.querySelectorAll('#card .src > div')].map((d) => d.textContent);
+        (o.userData.house ? out : others)[o.userData.id] = lines;
+      });
+      return { out, others };
+    });
+    let badCard = 0; const exC = [];
+    for (const [id, h] of H73) {
+      const lines = cards.out[id] || [];
+      const need = [`Height: ${PROFILE73[h.profile].sent}`, `How sure: ${h.label}`, `Sources: ${h.src}`];
+      const miss = need.filter((s) => !lines.includes(s));
+      if (lines.some((s) => s.startsWith('Height: estimated'))) miss.push('(old Height: estimated line still shown)');
+      if (miss.length) { badCard++; if (exC.length < 3) exC.push(`${id} missing "${miss[0]}"`); }
+    }
+    assert(badCard === 0, `house cards with pinned height sentence, label and source line word for word: ${58 - badCard}/58${exC.length ? '; ' + exC.join('; ') : ''}`, bagH4);
+    const o1 = cards.others[51398609] || [], o2 = cards.others[51424327] || [];
+    assert(o1.includes('Height: estimated (3 storeys at 3.5 m, by material)') && o2.includes('Height: estimated (2 storeys at 3.5 m, by material)') && ![...o1, ...o2].some((s) => s.startsWith('How sure')),
+      `unlisted cards keep today's wording (51398609 brick, 51424327 wood)`, bagH4);
+    const about73 = await page.evaluate(() => (document.getElementById('about') || {}).textContent || '');
+    ABOUT73.forEach((s, i) => assert(about73.includes(s), `About has the pinned plan-73 sentence ${i + 1}`, bagH4));
+    set('H4', bagH4.every((s) => s.startsWith('ok')), bagH4.join(' | '));
+    await page.close();
+  } catch (e) { for (const k of ['H2', 'H3', 'H4', 'T1']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
 
   // ---------- K6: screenshot from the south gate along the park's long axis, for Stephen (no pixel test) ----------
   try {

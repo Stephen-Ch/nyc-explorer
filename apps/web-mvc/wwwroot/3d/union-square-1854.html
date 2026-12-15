@@ -36,8 +36,8 @@
   <p><b>What you see:</b> 610 selected building outlines near Union Square as drawn in William Perris' 1854 fire-insurance atlas. This is not a complete reconstruction of any block.</p>
   <p><b>Selection rule:</b> an outline is included when the average of its outer-ring vertices (closing vertex excluded) lies inside latitude 40.7335 to 40.7375 and longitude -73.9935 to -73.9875, bounds inclusive.</p>
   <p><b>Outlines:</b> NYPL Space/Time Directory, "Perris Atlas Footprints" (traced by NYPL librarians), CC0 public domain dedication.</p>
-  <p><b>Heights are estimated:</b> the atlas has no height or storey field. Heights here are a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey. Colours are by material: red-brown brick or stone, tan wood or framed, grey unknown.</p>
-  <p><b>Facades</b> are generic patterns chosen by the atlas's material and 'with stores under' fields. They are not drawings of the real buildings.</p>
+  <p><b>Heights are estimated:</b> the atlas has no height or storey field. The 58 listed houses, those facing the square plus Broadway 862 to 868, take their heights from prints, newspaper ads and later atlases; each of their cards names its sources and says how sure it is (Two sources, Best reading or One source). Their sizes use guessed measures: 3.5 m a storey, 1.5 m a raised basement, 2.0 m an attic. Every other building is a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey. Colours are by material: red-brown brick or stone, tan wood or framed, grey unknown.</p>
+  <p><b>Facades</b> of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings.</p>
   <p><b>Park:</b> oval, iron picket fence with gates, walks, rows of trees and the 1842 Croton fountain with its jet, from NYC Parks' history of Union Square, two 1849 prints (Bachmann, Smillie) and the National Park Service landmark report. Sizes, positions, counts, the walk layout and the look of the gate posts are estimates. The Washington statue (1856) is not shown because it came after 1854.</p>
   <p><b>Names</b> are shown as written in the atlas, spelling included.</p>
   <p><b>Known limits:</b> a few outlines overlap one another; streets are not drawn (outside the park the ground is a plain 10 m grid for scale); there is no collision, so you can walk through buildings.</p>
@@ -174,6 +174,134 @@ if (!PLAIN) for (const k of Object.keys(STYLE)) for (const shop of [false, true]
   const m = new THREE.MeshLambertMaterial({ map: facadeTexture(k, shop) });
   m.name = `wall:${k}:${shop ? 'shop' : 'plain'}`;
   wallMats[m.name] = [mats[k][0], m];
+}
+
+// ---------- plan 73: heights and fronts for the houses facing the square (sources on each card; see About) ----------
+// Pinned guesses: storey 3.5 m, raised basement 1.5 m, attic 2.0 m. Profiles from tools/3d-check/PLAN-73.md.
+const BASEMENT = 1.5, ATTIC = 2.0, HBAY = 7.8, HPX = 256 / HBAY;   // texture covers 7.8 m (25 ft) of wall: 3 windows
+const PROFILES = {
+  'A':      { basement: true,  storeys: 4, attic: false, shop: false, sent: '4 storeys over a raised basement, about 15.5 m' },
+  'A-shop': { basement: false, storeys: 3, attic: false, shop: 'sign', sent: 'a shop front and sign band, then 3 storeys, about 15.5 m' },
+  'B':      { basement: true,  storeys: 3, attic: true,  shop: false, sent: '3 storeys and an attic over a raised basement, about 14.0 m' },
+  'B0':     { basement: true,  storeys: 3, attic: false, shop: false, sent: '3 storeys over a raised basement, about 12.0 m' },
+  'C':      { basement: false, storeys: 4, attic: false, shop: false, sent: '4 storeys, no basement, about 14.0 m' },
+  'E':      { basement: false, storeys: 5, attic: false, shop: 'ground', sent: '5 storeys with a shop front on the ground floor, about 17.5 m' },
+};
+const SIGN_TOP = 5.0;                  // A-shop: shopfront to 3.4 m, plain sign band to 5.0 m, then 3 storeys
+const profileHeight = (P) => (P.shop === 'sign' ? SIGN_TOP : 0) + (P.basement ? BASEMENT : 0) + P.storeys * STOREY + (P.attic ? ATTIC : 0);
+const TWO = 'Two sources', BEST = 'Best reading', ONE = 'One source';
+const ROWP = 'Row prints (Bachmann, Bornet)';
+const WEST = 'Ad for No. 3 and Daytonian on No. 35 say 3 storeys and attic; row prints and the later atlas (No. 27) say 4';
+const UNNUM = 'As the row (ad for No. 3, Daytonian on No. 35); the later atlas shows No. 27 at 4 storeys. Number not in the atlas (likely 25, 27 or 29)';
+const SALE = "Courier Dec 8 1851 sheriff's sale (3 storeys and attic; bow fronts not drawn); row prints show 4 storeys";
+const E3648 = 'Ads for Nos. 40, 44 and 48 say 3 storeys; later atlas (Nos. 36-42) and row prints show 4';
+const NORTH = 'Smillie 1849 shows a mix of 3 and 4 storeys on this side';
+const TERRACE = 'Row prints (Bachmann, Bornet: a uniform terrace, 4 storeys over a basement)';
+const DAYW = 'Daytonian (4 storeys); Wikipedia ("three- and four-story"). No-basement is a guess';
+// id: [atlas number (notes only; the card shows the atlas's own number), profile, wall colour, label, source line]
+const HOUSES = {
+  // east side, atlas Fourth Avenue
+  51402641: ['2', 'A', 'brick', BEST, 'Row prints (Bachmann, Bornet); ads for Nos. 6, 8 and 12'],
+  51402639: ['4', 'A', 'brick', BEST, 'Later atlas shows 4 storeys; row prints (Bachmann, Bornet)'],
+  51402637: ['6', 'A', 'brick', TWO, 'Courier 1855 auction (4 storeys, store under); later atlas shows 4 storeys. Brick or brownstone disputed (Courier 1854); the store is not drawn'],
+  51402635: ['8', 'A-shop', 'brick', BEST, 'Courier 1847 (4 storeys, marble basement); row prints (Bachmann, Bornet). Brick: NYT and Courier 1861. The later atlas lot was no longer a home, so it is not counted'],
+  51402633: ['10', 'A', 'brick', BEST, 'Courier 1851 ad for a house 4 doors above 14th St (4 storeys, basement and attic; attic not drawn); row prints (Bachmann, Bornet)'],
+  51402631: ['12', 'A', 'brick', BEST, 'One ad (Courier 1855, reprinted in the Express 1856-57); row prints (Bachmann, Bornet)'],
+  51402629: ['14', 'B', 'brick', BEST, SALE],
+  51402625: ['16', 'B', 'brick', BEST, SALE],
+  51402623: ['18', 'B', 'brick', BEST, "Courier Dec 8 1851 sheriff's sale (SE corner of 15th St, 3 storeys and attic); row prints show 4 storeys"],
+  51402607: ['20', 'A', 'brick', BEST, ROWP], 51402605: ['22', 'A', 'brick', BEST, ROWP], 51402601: ['26', 'A', 'brick', BEST, ROWP],
+  51402599: ['28', 'A', 'brick', BEST, ROWP], 51402597: ['30', 'A', 'brick', BEST, ROWP], 51402593: ['34', 'A', 'brick', BEST, ROWP],
+  51402603: ['24', 'A', 'brick', TWO, 'Ruggles house 1839 (Wikipedia); later atlas shows 4 storeys'],
+  51402595: ['32', 'A', 'brick', TWO, 'Tighe house (NYT 1888 via Daytonian, brick); later atlas shows 4 storeys'],
+  51402581: ['36', 'B', 'brick', BEST, E3648], 51402579: ['38', 'B', 'brick', BEST, E3648],
+  51402575: ['42', 'B', 'brick', BEST, E3648], 51402569: ['46', 'B', 'brick', BEST, E3648],
+  51402577: ['40', 'B', 'brick', BEST, 'Courier 1858 (3 storeys and attic, basement); later atlas shows 4 storeys'],
+  51402571: ['44', 'B', 'brick', BEST, 'Courier 1847 (3 storeys); later atlas shows it higher'],
+  51402567: ['48', 'B', 'brick', BEST, 'Courier 1847-48 (3 storeys, OCR text only); row prints (Bachmann, Bornet) show 4'],
+  // west side, atlas Broadway
+  51400015: ['1', 'B', 'brick', BEST, WEST], 51399985: ['19', 'B', 'brick', BEST, WEST], 51399991: ['23', 'B', 'brick', BEST, WEST],
+  51399971: ['31', 'B', 'brick', BEST, WEST], 51399969: ['33', 'B', 'brick', BEST, WEST], 51399961: ['37', 'B', 'brick', BEST, WEST],
+  51399959: ['39', 'B', 'brick', BEST, WEST],
+  51399957: ['41', 'B', 'brown', BEST, WEST + '. Brownstone front: one source, Courier 1851 ("new free stone house")'],
+  51400013: ['3', 'B', 'brick', BEST, 'NYT 1862 ad (3 storeys, high basement, attics); Daytonian on No. 35 says the same; row prints and the later atlas (No. 27) say 4'],
+  51399965: ['35', 'B', 'brick', BEST, 'Daytonian (three and a half storeys over an English basement); later atlas shows 4 storeys'],
+  51399993: [null, 'B', 'brick', BEST, UNNUM], 51399995: [null, 'B', 'brick', BEST, UNNUM], 51399997: [null, 'B', 'brick', BEST, UNNUM],
+  51399987: [null, 'B0', 'brick', ONE, 'Smillie 1849 (a lower corner house). Number not in the atlas'],
+  51400007: ['5', 'A', 'brick', TWO, 'Smillie 1849; Bornet. Attic in one print, not drawn'],
+  51400005: ['7', 'A', 'brick', TWO, 'Smillie 1849; Bornet. Attic in one print, not drawn'],
+  // north side, East 17th St, and the Everett House
+  51398835: [null, 'B', 'brick', ONE, NORTH], 51398837: [null, 'B', 'brick', ONE, NORTH], 51398839: [null, 'B', 'brick', ONE, NORTH],
+  51398841: [null, 'A', 'brick', ONE, 'Hayward 1856 (brick, 4 storeys over a basement)'],
+  51398833: [null, 'A-shop', 'brown', TWO, 'Hayward 1856; LoC stereograph c. 1860 (Moffat house, brownstone, 4 storeys over a basement). The atlas says stores under'],
+  51398831: [null, 'E', 'cream', TWO, 'Hayward 1856; Clapp & Joslin ad 1856. Cream value a guess'],
+  // south side of 14th St, facing the park
+  51406905: ['32', 'A', 'brick', BEST, TERRACE], 51416441: ['36', 'A', 'brick', BEST, TERRACE], 51406901: ['38', 'A', 'brick', BEST, TERRACE],
+  51406903: ['42', 'A', 'brick', BEST, TERRACE], 51406917: ['46', 'A', 'brick', BEST, TERRACE], 51416417: ['48', 'A', 'brick', BEST, TERRACE],
+  51416421: ['50', 'A', 'brick', BEST, TERRACE], 51416423: ['52', 'A', 'brick', BEST, TERRACE],
+  // Broadway north of 17th
+  51398611: ['862', 'C', 'brick', BEST, DAYW], 51398615: ['864', 'C', 'brick', BEST, DAYW], 51398617: ['866', 'C', 'brick', BEST, DAYW],
+  51398619: ['868', 'C', 'brick', ONE, 'Daytonian (4 storeys). No-basement is a guess'],
+};
+const HOUSE_WALL = {                   // base, mortar or joint lines (null: none), line spacing m
+  brick: { base: '#a85a40', line: '#8c4632', courses: 0.25 },
+  brown: { base: '#7a5644', line: '#6a4a3a', courses: 0.6 },
+  cream: { base: '#e4d8bc', line: '#d2c5a6', courses: 0.6 },
+};
+const STONE = '#b8b0a0', SHUTTER = '#3e5a44', SIGN = '#4f4034';
+const WIN_X = [1.3, 3.9, 6.5];          // window centres in each 7.8 m: 3 windows, clear of both texture edges
+function houseTexture(P, colour) {
+  const H = profileHeight(P), f = HOUSE_WALL[colour];
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(H * HPX);
+  const g = cv.getContext('2d'), Y = (m) => cv.height - m * HPX, X = (m) => m * HPX;
+  const r = rng(P.storeys * 31 + H * 7);
+  g.fillStyle = f.base; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = f.line; for (let m = 0; m < H; m += f.courses) g.fillRect(0, Y(m), cv.width, 1);
+  for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(0,0,0,${0.03 + r() * 0.05})`; g.fillRect(r() * 256, r() * cv.height, 2, 2); }
+  const box = (x, y0, w, h, c) => { g.fillStyle = c; g.fillRect(X(x), Y(y0 + h), w * HPX, h * HPX); };
+  const win = (cx, y0, w, h, shutters) => {                         // window: shutters, frame, pane, cross bar, sill
+    if (shutters) { box(cx - w / 2 - 0.42, y0, 0.4, h, SHUTTER); box(cx + w / 2 + 0.02, y0, 0.4, h, SHUTTER); }
+    box(cx - w / 2, y0, w, h, FRAME); box(cx - w / 2 + 0.1, y0 + 0.1, w - 0.2, h - 0.2, PANE);
+    box(cx - 0.04, y0 + 0.1, 0.08, h - 0.2, FRAME); box(cx - w / 2 - 0.06, y0 - 0.12, w + 0.12, 0.12, FRAME);
+  };
+  const shopfront = () => {                                         // glass, mullions, cornice over it at 2.9 to 3.4 m
+    box(0.2, 0.4, 7.4, 2.4, FRAME); box(0.3, 0.5, 7.2, 2.2, PANE);
+    for (let x = 1.6; x < 7.5; x += 1.45) box(x, 0.5, 0.08, 2.2, FRAME);
+    box(0, 2.9, HBAY, 0.5, CORNICE);
+  };
+  let y = 0;
+  if (P.shop === 'sign') { shopfront(); box(0, 3.4, HBAY, SIGN_TOP - 3.4, SIGN); y = SIGN_TOP; }
+  if (P.basement) {                                                 // stone band: 2 small windows and a door per 7.8 m (guess)
+    box(0, y, HBAY, BASEMENT, STONE);
+    win(WIN_X[0], y + 0.5, 0.8, 0.6, false); win(WIN_X[2], y + 0.5, 0.8, 0.6, false);
+    box(WIN_X[1] - 0.6, y, 1.2, 1.5, DOOR);
+    box(0, y + BASEMENT - 0.08, HBAY, 0.08, CORNICE);
+    y += BASEMENT;
+  }
+  for (let s = 0; s < P.storeys; s++, y += STOREY) {
+    if (s === 0 && P.shop === 'ground') { shopfront(); continue; }
+    if (s === 0 && !P.basement && !P.shop) {                       // street-level storey with no basement: door in the middle bay
+      win(WIN_X[0], y + 0.9, 1.0, 1.8, true); win(WIN_X[2], y + 0.9, 1.0, 1.8, true);
+      box(WIN_X[1] - 0.6, y, 1.2, 2.5, FRAME); box(WIN_X[1] - 0.5, y, 1.0, 2.4, DOOR);
+      continue;
+    }
+    for (const cx of WIN_X) win(cx, y + 0.9, 1.0, 1.8, true);
+  }
+  if (P.attic) {                                                    // attic band: 3 small square windows per 7.8 m
+    box(0, y, HBAY, 0.12, CORNICE);
+    for (const cx of WIN_X) win(cx, y + 0.6, 0.6, 0.6, false);
+  }
+  box(0, H - 0.3, HBAY, 0.3, CORNICE);                              // cornice over the top 0.3 m
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  t.repeat.set(1 / HBAY, 1 / H); t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+const houseMatName = (P, profile, colour) => `wall:house-${profile.replace('-shop', '')}${colour === 'brick' ? '' : '-' + colour}:${P.shop ? 'shop' : 'plain'}`;
+function houseMat(id) {                // one shared material per profile and colour, made on first use
+  const [, profile, colour] = HOUSES[id], P = PROFILES[profile], name = houseMatName(P, profile, colour);
+  if (!wallMats[name]) { const m = new THREE.MeshLambertMaterial({ map: houseTexture(P, colour) }); m.name = name; wallMats[name] = [mats.brick[0], m]; }
+  return wallMats[name];
 }
 
 // ---------- plan 70: the park, 1854 (layout estimated; see About) ----------
@@ -345,11 +473,13 @@ function buildMesh(f) {
   const shape = new THREE.Shape(pts);
   shape.holes = holes;
   const k = kind(f.properties.materials);
-  const h = STYLE[k].storeys * STOREY;
+  const house = HOUSES[f.properties.id];      // plan 73: listed houses take their height and front from their sources
+  const h = house ? profileHeight(PROFILES[house[1]]) : STYLE[k].storeys * STOREY;
   const geo = new THREE.ExtrudeGeometry(shape, PLAIN ? { depth: h, bevelEnabled: false } : { depth: h, bevelEnabled: false, UVGenerator: WallUV });
   geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, PLAIN ? mats[k] : wallMats[`wall:${k}:${f.properties.stores === 'with stores under' ? 'shop' : 'plain'}`]);
+  const mesh = new THREE.Mesh(geo, PLAIN ? mats[k] : (house ? houseMat(f.properties.id) : wallMats[`wall:${k}:${f.properties.stores === 'with stores under' ? 'shop' : 'plain'}`]));
   mesh.userData = { building: true, id: f.properties.id, props: f.properties, storeys: STYLE[k].storeys, heightM: h };
+  if (house) { mesh.userData.house = true; delete mesh.userData.storeys; }   // storeys is the by-material rule; houses use their profile
   centres.set(f.properties.id, { x: toX(sx / ring.length), z: toZ(sy / ring.length) });
   return mesh;
 }
@@ -381,7 +511,14 @@ function showCard(mesh) {
   card.append(dl);
   const src = el('div', undefined, 'src');
   src.append(el('div', 'Outline: Perris atlas 1854 (NYPL, CC0)'));
-  src.append(el('div', `Height: estimated (${mesh.userData.storeys} storeys at 3.5 m, by material)`));
+  const house = HOUSES[p.id];
+  if (house) {
+    src.append(el('div', `Height: ${PROFILES[house[1]].sent}`));
+    src.append(el('div', `How sure: ${house[3]}`));
+    src.append(el('div', `Sources: ${house[4]}`));
+  } else {
+    src.append(el('div', `Height: estimated (${mesh.userData.storeys} storeys at 3.5 m, by material)`));
+  }
   if (p.name) src.append(el('div', 'Names as written in the atlas.'));
   card.append(src);
   card.hidden = false;
@@ -464,7 +601,7 @@ try {
   placeCamera();
   status.hidden = true;
   if (mode !== 'walk') document.getElementById('controls').textContent = 'Fixed view: click a building for its card. Open the page without ?view or ?focus to walk.';
-  window.__scene3d = { scene, camera, ready: true, mode, renderer };
+  window.__scene3d = { scene, camera, ready: true, mode, renderer, showCard };
   renderer.setAnimationLoop(tick);
 } catch (err) {
   status.textContent = 'Could not load the building outlines (' + err.message + ').';
