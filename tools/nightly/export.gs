@@ -244,7 +244,7 @@ function selfTest() {
       p.rows.forEach(function (row) { cells += row.c.length; });
       // the database measures the jsonb text form, which adds a space after each , and : (about 2 bytes per cell)
       var bytes = Utilities.newBlob(JSON.stringify(p.rows)).getBytes().length + 2 * cells;
-      return { ok: bytes <= 1000000, detail: bytes + ' bytes, ' + p.rows.length + ' rows' + (bytes > 1000000 ? ' (over 1 MB: review the cap before verifyNow)' : '') };
+      return { ok: bytes <= 3600000, detail: bytes + ' bytes, ' + p.rows.length + ' rows' + (bytes > 3600000 ? ' (over 3.6 MB: review the 4,000,000 cap before verifyNow)' : '') };
     });
   } catch (e) {
     results.push(['setup', 'FAIL', e.message]);

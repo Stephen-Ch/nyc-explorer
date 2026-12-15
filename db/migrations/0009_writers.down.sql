@@ -31,7 +31,7 @@ DO $$BEGIN
   IF EXISTS (SELECT 1 FROM research.tab_schema WHERE owner <> 'copy') THEN RAISE EXCEPTION 'a tab is writer-owned: set owners back to copy first'; END IF;
 END$$;
 
--- the changed functions, exactly as 0003/0004, 0006, 0007 and 0008 left them
+-- the changed functions, exactly as 0003/0004, 0006, 0007, 0007a (api.put_tab: payload limit 4,000,000) and 0008 left them
 CREATE OR REPLACE FUNCTION research.door_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   IF NEW.unit_id IN ('TAB-STORIES','TAB-DELIGHTS','TAB-INDEX','TAB-STORY_TEXT','TAB-PLACE_HOOKS','TAB-PEOPLE','TAB-NAME_LINKS','TAB-NUMBER_MAP',
@@ -233,7 +233,7 @@ BEGIN
     END IF;
     IF jsonb_array_length(v_rows) > 5000 THEN RAISE EXCEPTION 'size limit: rows (% over 5000)', jsonb_array_length(v_rows); END IF;
     IF jsonb_array_length(v_hjson) > 60 THEN RAISE EXCEPTION 'size limit: columns (% over 60)', jsonb_array_length(v_hjson); END IF;
-    IF octet_length(v_rows::text) > 2000000 THEN RAISE EXCEPTION 'size limit: payload (% bytes over 2,000,000)', octet_length(v_rows::text); END IF;
+    IF octet_length(v_rows::text) > 4000000 THEN RAISE EXCEPTION 'size limit: payload (% bytes over 4,000,000)', octet_length(v_rows::text); END IF;
     -- 2. headers equal the list exactly
     IF EXISTS (SELECT 1 FROM jsonb_array_elements(v_hjson) e WHERE jsonb_typeof(e) <> 'string') THEN
       RAISE EXCEPTION 'headers differ from the list (not all text)';

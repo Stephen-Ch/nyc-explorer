@@ -6,7 +6,7 @@ Run at every session close:
 
 It REFUSES (exit 1, nothing changed) unless:
   - NOW's "Stamp:" equals the newest PICK UP HERE entry's stamp;
-  - the newest entry is 500 characters or less and starts with a stamp like "Nov 20 (3:05pm ET)";
+  - the newest entry is 700 (500 after Dec 27) characters or less and starts with a stamp like "Nov 20 (3:05pm ET)";
   - the newest stamp is newer than the last run's (tools/.close-state) and no more than 1 hour old, New York time;
   - every entry added since the last run that has a sweep word has its stamp somewhere in OPEN ITEMS
     (on an open item, or on the line "- Closed or nothing open: <stamps>").
@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 NY = ZoneInfo('America/New_York')
 KEEP = 10
-MAX_ENTRY = 500
+MAX_ENTRY = 700  # evidence-label trial Dec 14-27; back to 500 Dec 27
 MAX_SIZE = 35 * 1024
 FIRST_RUN = '2026-11-20T15:40'  # Nov 20 (3:40pm ET), the stamp NOW held at the swap
 MONTHS = {m: i for i, m in enumerate(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], 1)}
