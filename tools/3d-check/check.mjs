@@ -65,10 +65,10 @@ if (!existsSync(PAGE_FILE)) {
   finish(1);
 }
 const pageSrc = readFileSync(PAGE_FILE, 'utf8');
-const sinks = ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'localStorage', 'sessionStorage', 'document.cookie', 'indexedDB'];
+const sinks = ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'localStorage', 'sessionStorage', 'document.cookie', 'indexedDB', 'WebSocket', 'EventSource', 'sendBeacon', 'http'];
 const foundSinks = sinks.filter((s) => pageSrc.includes(s));
 const p6code = foundSinks.length === 0;
-let p6detail = p6code ? 'no innerHTML/outerHTML/insertAdjacentHTML/document.write/storage/cookie in page' : 'found: ' + foundSinks.join(', ');
+let p6detail = p6code ? 'no innerHTML/outerHTML/insertAdjacentHTML/document.write/storage/cookie/WebSocket/EventSource/sendBeacon/http in page' : 'found: ' + foundSinks.join(', ');
 
 // ---------- server ----------
 const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: WWW, stdio: 'ignore' });
@@ -178,7 +178,7 @@ async function main() {
     writeFileSync(SHOT_FILE, Buffer.from(b64, 'base64'));
     const a = await analyse(b64, BRICK, WOOD, TOL);
     assert(a.brick + a.wood >= 0.05, `brick+wood pixel cover ${(100 * (a.brick + a.wood)).toFixed(1)}% (need >= 5%)`, bag);
-    assert(a.brick > 0 && a.wood > 0, `brick ${(100 * a.brick).toFixed(1)}%, wood ${(100 * a.wood).toFixed(1)}% (each must appear)`, bag);
+    assert(a.brick >= 0.005 && a.wood >= 0.005, `brick ${(100 * a.brick).toFixed(1)}%, wood ${(100 * a.wood).toFixed(1)}% (each must be >= 0.5%)`, bag);
     set('P3', bag.every((s) => s.startsWith('ok')), bag.join(' | '));
 
     // P2b
@@ -239,7 +239,7 @@ async function main() {
     const page = await open('');
     const cam = () => page.evaluate(() => {
       const c = window.__scene3d.camera; c.updateMatrixWorld(true); const e = c.matrixWorld.elements;
-      return { x: e[12], y: e[13], z: e[14], heading: Math.atan2(-e[8], e[10]) * 180 / Math.PI /* forward = -col2; 0 = north (-z), positive = west */ };
+      return { x: e[12], y: e[13], z: e[14], heading: Math.atan2(-e[8], e[10]) * 180 / Math.PI /* forward = -col2; 0 = north (-z), positive = east */ };
     });
     const c0 = await cam();
     assert(Math.hypot(c0.x - WALK_START.x, c0.z - WALK_START.z) < 1 && Math.abs(c0.y - 1.7) < 0.01, `start at walk start (${c0.x.toFixed(1)}, ${c0.y.toFixed(2)}, ${c0.z.toFixed(1)}), eye 1.7 m`, bag);
