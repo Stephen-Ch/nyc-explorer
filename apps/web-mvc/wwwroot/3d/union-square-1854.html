@@ -37,7 +37,7 @@
   <p><b>Selection rule:</b> an outline is included when the average of its outer-ring vertices (closing vertex excluded) lies inside latitude 40.7335 to 40.7375 and longitude -73.9935 to -73.9875, bounds inclusive.</p>
   <p><b>Outlines:</b> NYPL Space/Time Directory, "Perris Atlas Footprints" (traced by NYPL librarians), CC0 public domain dedication.</p>
   <p><b>Heights are estimated:</b> the atlas has no height or storey field. The 58 listed houses, those facing the square plus Broadway 862 to 868, take their heights from prints, newspaper ads and later atlases; each of their cards names its sources and says how sure it is (Two sources, Best reading or One source). Their sizes use guessed measures: 3.5 m a storey, 1.5 m a raised basement, 2.0 m an attic. Every other building is a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey. Colours are by material: red-brown brick or stone, tan wood or framed, grey unknown.</p>
-  <p><b>Facades</b> of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings.</p>
+  <p><b>Facades</b> of those 58 houses follow their sources: storeys, raised basement, attic, shop front, about 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings. Stoops, doors and cornices follow the general look of the Bornet, Bachmann and Hayward prints; their sizes and positions, and each house's tint, are guesses.</p>
   <p><b>Park:</b> oval, iron picket fence with gates, walks, rows of trees and the 1842 Croton fountain with its jet, from NYC Parks' history of Union Square, two 1849 prints (Bachmann, Smillie) and the National Park Service landmark report. Sizes, positions, counts, the walk layout and the look of the gate posts are estimates. The Washington statue (1856) is not shown because it came after 1854.</p>
   <p><b>Names</b> are shown as written in the atlas, spelling included.</p>
   <p><b>Known limits:</b> a few outlines overlap one another; streets are not drawn (outside the park the ground is a plain 10 m grid for scale); there is no collision, so you can walk through buildings.</p>
@@ -248,7 +248,7 @@ const HOUSE_WALL = {                   // base, mortar or joint lines (null: non
   brown: { base: '#7a5644', line: '#6a4a3a', courses: 0.6 },
   cream: { base: '#e4d8bc', line: '#d2c5a6', courses: 0.6 },
 };
-const STONE = '#b8b0a0', SHUTTER = '#3e5a44', SIGN = '#4f4034';
+const STONE = '#b8b0a0', SHUTTER = '#3e5a44', SIGN = '#4f4034', REVEAL = '#151515';
 const WIN_X = [1.3, 3.9, 6.5];          // window centres in each 7.8 m: 3 windows, clear of both texture edges
 function houseTexture(P, colour) {
   const H = profileHeight(P), f = HOUSE_WALL[colour];
@@ -262,6 +262,7 @@ function houseTexture(P, colour) {
   const win = (cx, y0, w, h, shutters) => {                         // window: shutters, frame, pane, cross bar, sill
     if (shutters) { box(cx - w / 2 - 0.42, y0, 0.4, h, SHUTTER); box(cx + w / 2 + 0.02, y0, 0.4, h, SHUTTER); }
     box(cx - w / 2, y0, w, h, FRAME); box(cx - w / 2 + 0.1, y0 + 0.1, w - 0.2, h - 0.2, PANE);
+    box(cx - w / 2 + 0.1, y0 + h - 0.22, w - 0.2, 0.12, REVEAL); box(cx - w / 2 + 0.1, y0 + 0.1, 0.10, h - 0.2, REVEAL);   // plan 74: shadow inside the frame, top and left
     box(cx - 0.04, y0 + 0.1, 0.08, h - 0.2, FRAME); box(cx - w / 2 - 0.06, y0 - 0.12, w + 0.12, 0.12, FRAME);
   };
   const shopfront = () => {                                         // glass, mullions, cornice over it at 2.9 to 3.4 m
@@ -302,6 +303,136 @@ function houseMat(id) {                // one shared material per profile and co
   const [, profile, colour] = HOUSES[id], P = PROFILES[profile], name = houseMatName(P, profile, colour);
   if (!wallMats[name]) { const m = new THREE.MeshLambertMaterial({ map: houseTexture(P, colour) }); m.name = name; wallMats[name] = [mats.brick[0], m]; }
   return wallMats[name];
+}
+
+// ---------- plan 74: house fronts (tools/3d-check/PLAN-74.md): windows per house, tints, cornice, door surrounds, stoops ----------
+// Fronts, runs and doors follow tools/3d-check/front74.mjs; sizes, tints and door places are guesses (see About).
+const GROUP_DIR = { ES: 173.4, EN: -151.0, W: 29.1, N: 118.4, S: -61.2, BW: -165.0 };   // street direction, degrees of atan2(z, x)
+const FRONT74 = {   // id: [group, row order, door run, door window]; no door on the 3 shop fronts (pinned from tools/3d-check/front74.csv)
+  51398611: ['BW', 0, 0, 1], 51398615: ['BW', 1, 0, 1], 51398617: ['BW', 2, 0, 1], 51398619: ['BW', 3, 0, 1], 51402625: ['EN', 7, 1, 0],
+  51402623: ['EN', 8, 2, 0], 51402607: ['EN', 9, 0, 2], 51402605: ['EN', 10, 1, 0], 51402603: ['EN', 11, 1, 0], 51402601: ['EN', 12, 1, 0],
+  51402599: ['EN', 13, 0, 2], 51402597: ['EN', 14, 0, 0], 51402595: ['EN', 15, 2, 1], 51402593: ['EN', 16, 2, 0], 51402581: ['EN', 17, 0, 2],
+  51402579: ['EN', 18, 0, 0], 51402577: ['EN', 19, 0, 2], 51402575: ['EN', 20, 0, 0], 51402571: ['EN', 21, 0, 2], 51402569: ['EN', 22, 0, 0],
+  51402567: ['EN', 23, 0, 2], 51402641: ['ES', 0, 0, 0], 51402639: ['ES', 1, 0, 2], 51402637: ['ES', 2, 0, 0], 51402635: ['ES', 3],
+  51402633: ['ES', 4, 0, 0], 51402631: ['ES', 5, 0, 2], 51402629: ['ES', 6, 0, 0], 51398835: ['N', 0, 0, 0], 51398837: ['N', 1, 4, 0],
+  51398839: ['N', 2, 0, 2], 51398841: ['N', 3, 0, 0], 51398833: ['N', 4], 51398831: ['N', 5], 51416441: ['S', 0, 0, 0], 51406901: ['S', 1, 0, 2],
+  51406905: ['S', 2, 0, 0], 51406903: ['S', 3, 0, 4], 51406917: ['S', 4, 0, 0], 51416417: ['S', 5, 0, 2], 51416421: ['S', 6, 0, 0],
+  51416423: ['S', 7, 0, 2], 51400015: ['W', 0, 0, 2], 51400013: ['W', 1, 0, 0], 51400007: ['W', 2, 0, 3], 51400005: ['W', 3, 0, 0],
+  51399987: ['W', 4, 0, 2], 51399985: ['W', 5, 0, 0], 51399991: ['W', 6, 0, 4], 51399993: ['W', 7, 0, 0], 51399995: ['W', 8, 0, 3],
+  51399997: ['W', 9, 0, 0], 51399971: ['W', 10, 0, 3], 51399969: ['W', 11, 0, 0], 51399965: ['W', 12, 0, 3], 51399961: ['W', 13, 0, 0],
+  51399959: ['W', 14, 0, 2], 51399957: ['W', 15, 0, 0]
+};
+const TINTS = [[1.00, 1.00, 1.00], [0.94, 0.92, 0.90], [0.88, 0.86, 0.85], [1.00, 0.95, 0.90], [0.92, 0.95, 0.97]];
+const CORNICE_OUT = [0.5, 0.6, 0.7], PITCH = 2.6;
+const adiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+function edgesOf(r) {                  // outline edges in ring order (zero-length skipped), outward normal and its angle
+  let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; }
+  const out = [];
+  for (let k = 0; k < r.length; k++) {
+    const a = r[k], b = r[(k + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 1e-9) continue;
+    const dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, n = s > 0 ? [dz, -dx] : [-dz, dx];
+    out.push({ k, a, b, L, n, ang: Math.atan2(n[1], n[0]) * 180 / Math.PI });
+  }
+  return out;
+}
+function frontOf(r, sd) {              // front zone (35 deg, 3.0 m), runs (turns under 30 deg), each run left to right from the street
+  const th = sd * Math.PI / 180, d = [Math.cos(th), Math.sin(th)], po = (p) => p[0] * d[0] + p[1] * d[1];
+  const most = Math.max(...r.map(po)), E = edgesOf(r);
+  const inz = E.map((e) => adiff(e.ang, sd) <= 35 && Math.min(po(e.a), po(e.b)) >= most - 3.0);
+  const runs = []; let cur = null;
+  const s0 = Math.max(0, inz.findIndex((z) => !z));
+  for (let i = 0; i < E.length; i++) {
+    const j = (s0 + i) % E.length, e = E[j];
+    if (!inz[j]) { cur = null; continue; }
+    const last = cur && cur[cur.length - 1];
+    if (last && adiff(e.ang, last.ang) < 30 && Math.hypot(last.b[0] - e.a[0], last.b[1] - e.a[1]) < 1e-6) cur.push(e); else { cur = [e]; runs.push(cur); }
+  }
+  const right = [d[1], -d[0]], pr = (p) => p[0] * right[0] + p[1] * right[1];
+  return { zone: E.filter((e, i) => inz[i]), runs: runs.map((es) => {
+    if (pr(es[es.length - 1].b) < pr(es[0].a)) es = es.slice().reverse().map((e) => ({ ...e, a: e.b, b: e.a }));
+    const L = es.reduce((t, e) => t + e.L, 0), m = L >= 2.0 ? Math.max(1, Math.round(L / PITCH)) : 0;
+    return { edges: es, L, m, k: m ? m * PITCH / L : 0 };
+  }) };
+}
+function alongRun(run, s) {            // point, edge and edge direction at arc length s from the run's left end
+  let t = 0;
+  for (const e of run.edges) {
+    if (s <= t + e.L + 1e-9 || e === run.edges[run.edges.length - 1]) { const f = (s - t) / e.L; return { p: [e.a[0] + f * (e.b[0] - e.a[0]), e.a[1] + f * (e.b[1] - e.a[1])], e, ux: [(e.b[0] - e.a[0]) / e.L, (e.b[1] - e.a[1]) / e.L] }; }
+    t += e.L;
+  }
+}
+const fronts = new Map();              // id -> front (zone edges, runs)
+function frontUV(fr) {                 // a UV generator for one house: window runs fit whole windows, short front pieces plain wall
+  const segs = [];
+  for (const run of fr.runs) {
+    let s = 0;
+    for (const e of run.edges) {
+      const u0 = run.m ? s * run.k : 2.35, u1 = run.m ? (s + e.L) * run.k : 2.85;   // u 2.35 to 2.85: the blank strip between windows
+      segs.push({ ax: e.a[0], ay: -e.a[1], bx: e.b[0], by: -e.b[1], u0, u1 }); s += e.L;   // shape space: y = -z
+    }
+  }
+  const near = (x, y, px, py) => Math.abs(x - px) < 1e-6 && Math.abs(y - py) < 1e-6;
+  return {
+    generateTopUV: WallUV.generateTopUV,
+    generateSideWallUV(geo, v, a, b, c, d) {
+      const ax = v[a * 3], ay = v[a * 3 + 1], bx = v[b * 3], by = v[b * 3 + 1];
+      for (const g of segs) {
+        const fwd = near(ax, ay, g.ax, g.ay) && near(bx, by, g.bx, g.by), back = near(ax, ay, g.bx, g.by) && near(bx, by, g.ax, g.ay);
+        if (!fwd && !back) continue;
+        const ua = fwd ? g.u0 : g.u1, ub = fwd ? g.u1 : g.u0;
+        return [new THREE.Vector2(ua, v[a * 3 + 2]), new THREE.Vector2(ub, v[b * 3 + 2]), new THREE.Vector2(ub, v[c * 3 + 2]), new THREE.Vector2(ua, v[d * 3 + 2])];
+      }
+      return WallUV.generateSideWallUV(geo, v, a, b, c, d);
+    },
+  };
+}
+function houseMat74(id) {              // own material per house: the profile's material, same texture and name, tinted by row order
+  const [roof, wall] = houseMat(id), m = wall.clone(), t = TINTS[FRONT74[id][1] % 5];
+  m.color.setRGB(t[0], t[1], t[2], THREE.SRGBColorSpace);
+  return [roof, m];
+}
+function buildHouseDetails() {         // one mesh: cornice blocks, door surrounds and stoops for the 58 houses
+  const pos = [], nor = [], col = [], parts = [];
+  const C = (hex) => new THREE.Color(hex);
+  const corniceC = C(CORNICE), stoneC = C(STONE), doorC = C(DOOR), stoopC = C(HOUSE_WALL.brown.base);
+  const box = (q, ux, n, s0, s1, d0, d1, y0, y1, c) => {   // box in a frame: q origin, ux along the wall, n out from it; no face on the ground
+    const P = (s, d, y) => [q[0] + s * ux[0] + d * n[0], y, q[1] + s * ux[1] + d * n[1]];
+    const quad = (p0, p1, p2, p3, nv) => {           // wound so its front faces along nv (the frame can be mirrored)
+      const e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+      const g = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const order = g[0] * nv[0] + g[1] * nv[1] + g[2] * nv[2] >= 0 ? [p0, p1, p2, p0, p2, p3] : [p0, p2, p1, p0, p3, p2];
+      for (const p of order) { pos.push(...p); nor.push(...nv); col.push(c.r, c.g, c.b); }
+    };
+    const N = (a, b) => [a * ux[0] + b * n[0], 0, a * ux[1] + b * n[1]];
+    quad(P(s0, d0, y1), P(s1, d0, y1), P(s1, d1, y1), P(s0, d1, y1), [0, 1, 0]);    // top
+    if (y0 > 0) quad(P(s0, d0, y0), P(s0, d1, y0), P(s1, d1, y0), P(s1, d0, y0), [0, -1, 0]);   // underside (cornices and door heads are seen from below)
+    quad(P(s0, d1, y0), P(s1, d1, y0), P(s1, d1, y1), P(s0, d1, y1), N(0, 1));     // front
+    quad(P(s1, d0, y0), P(s0, d0, y0), P(s0, d0, y1), P(s1, d0, y1), N(0, -1));    // back
+    quad(P(s0, d0, y0), P(s0, d1, y0), P(s0, d1, y1), P(s0, d0, y1), N(-1, 0));    // left end
+    quad(P(s1, d1, y0), P(s1, d0, y0), P(s1, d0, y1), P(s1, d1, y1), N(1, 0));     // right end
+  };
+  const part = (id, kind, fn) => { const start = pos.length / 3; fn(); parts.push({ id, kind, start, count: pos.length / 3 - start }); };
+  for (const [id, fr] of fronts) {
+    const [group, row, runIdx, j] = FRONT74[id], P = PROFILES[HOUSES[id][1]], H = profileHeight(P), out = CORNICE_OUT[row % 3];
+    for (const e of fr.zone) part(id, 'cornice', () => box(e.a, [(e.b[0] - e.a[0]) / e.L, (e.b[1] - e.a[1]) / e.L], e.n, 0, e.L, 0, out, H - 0.3, H, corniceC));
+    if (runIdx === undefined) continue;
+    const run = fr.runs[runIdx], at = alongRun(run, (1.3 + PITCH * j) / run.k), y0 = P.basement ? BASEMENT : 0, n = at.e.n;
+    part(id, 'door', () => {
+      box(at.p, at.ux, n, -1.0, -0.55, 0, 0.25, y0, y0 + 2.4, stoneC); box(at.p, at.ux, n, 0.55, 1.0, 0, 0.25, y0, y0 + 2.4, stoneC);   // jambs
+      box(at.p, at.ux, n, -1.0, 1.0, 0, 0.25, y0 + 2.4, y0 + 3.0, stoneC);                                                             // head
+      box(at.p, at.ux, n, -0.55, 0.55, 0, 0.10, y0, y0 + 2.4, doorC);                                                                   // door, 0.15 m back
+    });
+    if (P.basement) part(id, 'stoop', () => { for (let s = 1; s <= 8; s++) box(at.p, at.ux, n, -0.9, 0.9, 0, 1.2 + (8 - s) * 0.3, 0, s * 0.1875, stoopC); });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.name = 'house-details';
+  scene.add(mesh);
+  return parts;
 }
 
 // ---------- plan 70: the park, 1854 (layout estimated; see About) ----------
@@ -475,9 +606,14 @@ function buildMesh(f) {
   const k = kind(f.properties.materials);
   const house = HOUSES[f.properties.id];      // plan 73: listed houses take their height and front from their sources
   const h = house ? profileHeight(PROFILES[house[1]]) : STYLE[k].storeys * STOREY;
-  const geo = new THREE.ExtrudeGeometry(shape, PLAIN ? { depth: h, bevelEnabled: false } : { depth: h, bevelEnabled: false, UVGenerator: WallUV });
+  let uvGen = WallUV;
+  if (house && !PLAIN) {               // plan 74: this house's own front and UV generator
+    const fr = frontOf(ring.map(([lon, lat]) => [toX(lon), toZ(lat)]), GROUP_DIR[FRONT74[f.properties.id][0]]);
+    fronts.set(f.properties.id, fr); uvGen = frontUV(fr);
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, PLAIN ? { depth: h, bevelEnabled: false } : { depth: h, bevelEnabled: false, UVGenerator: uvGen });
   geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, PLAIN ? mats[k] : (house ? houseMat(f.properties.id) : wallMats[`wall:${k}:${f.properties.stores === 'with stores under' ? 'shop' : 'plain'}`]));
+  const mesh = new THREE.Mesh(geo, PLAIN ? mats[k] : (house ? houseMat74(f.properties.id) : wallMats[`wall:${k}:${f.properties.stores === 'with stores under' ? 'shop' : 'plain'}`]));
   mesh.userData = { building: true, id: f.properties.id, props: f.properties, storeys: STYLE[k].storeys, heightM: h };
   if (house) { mesh.userData.house = true; delete mesh.userData.storeys; }   // storeys is the by-material rule; houses use their profile
   centres.set(f.properties.id, { x: toX(sx / ring.length), z: toZ(sy / ring.length) });
@@ -598,10 +734,13 @@ try {
   const data = await res.json();
   for (const f of data.features) buildings.add(buildMesh(f));
   if (!PLAIN) buildPark(data.features);
+  const parts = PLAIN ? [] : buildHouseDetails();
   placeCamera();
   status.hidden = true;
   if (mode !== 'walk') document.getElementById('controls').textContent = 'Fixed view: click a building for its card. Open the page without ?view or ?focus to walk.';
-  window.__scene3d = { scene, camera, ready: true, mode, renderer, showCard };
+  const front74 = {};                  // plan 74, for the checks: the front edges and runs this page used (ring vertex index of each edge)
+  for (const [id, fr] of fronts) front74[id] = { zone: fr.zone.map((e) => e.k), runs: fr.runs.map((r) => ({ edges: r.edges.map((e) => e.k), m: r.m })) };
+  window.__scene3d = { scene, camera, ready: true, mode, renderer, showCard, front74, parts };
   renderer.setAnimationLoop(tick);
 } catch (err) {
   status.textContent = 'Could not load the building outlines (' + err.message + ').';

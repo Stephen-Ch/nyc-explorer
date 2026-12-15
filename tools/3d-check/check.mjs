@@ -2,6 +2,7 @@
 // Plan 70 adds F1, F2, F3, F5, F6 (see tools/3d-check/PLAN-70.md); F4 = all plan 69 proofs still pass.
 // Plan 71 adds K1, K2, K3, K5 and changes F3 per K4 (see tools/3d-check/PLAN-71.md); K7 = everything above still passes.
 // Plan 72 replaces F6's frame-gap median with drawing time (see tools/3d-check/PLAN-72.md).
+// Plan 73 adds H2, H3, H4, T1 (PLAN-73.md). Plan 74 adds D1-D5 and updates H4's About sentences (PLAN-74.md; values pinned from front74.csv).
 // Run from the repo root:  node tools/3d-check/check.mjs
 // Serves apps/web-mvc/wwwroot with python3 http.server on 127.0.0.1 and drives
 // /usr/bin/google-chrome through playwright-core. Exit code 0 only if every proof passes.
@@ -144,8 +145,72 @@ const TEX_W_M = 7.8, PANE73 = [40, 48, 56], TOL73 = 12, GAP73 = 0.3;
 const WALL73 = { brick: [168, 90, 64], brown: [122, 86, 68], cream: [228, 216, 188] };
 const ABOUT73 = [
   'Heights are estimated: the atlas has no height or storey field. The 58 listed houses, those facing the square plus Broadway 862 to 868, take their heights from prints, newspaper ads and later atlases; each of their cards names its sources and says how sure it is (Two sources, Best reading or One source). Their sizes use guessed measures: 3.5 m a storey, 1.5 m a raised basement, 2.0 m an attic. Every other building is a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey.',
-  "Facades of those 58 houses follow their sources: storeys, raised basement, attic, shop front, 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings.",
+  "Facades of those 58 houses follow their sources: storeys, raised basement, attic, shop front, about 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings.",
+  // plan 74
+  "Stoops, doors and cornices follow the general look of the Bornet, Bachmann and Hayward prints; their sizes and positions, and each house's tint, are guesses.",
 ];
+// ---- Plan 74 (tools/3d-check/PLAN-74.md): pinned from tools/3d-check/front74.csv (step 0a), not read from the page ----
+// id: [street direction, row order, front-zone edges (ring vertex index), window runs [edges left to right, m], door [run edges, window] or null]
+const PIN74 = {
+  51398611: [-165, 0, [2], [[[2], 3]], [[2], 1]],
+  51398615: [-165, 1, [1], [[[1], 3]], [[1], 1]],
+  51398617: [-165, 2, [2], [[[2], 3]], [[2], 1]],
+  51398619: [-165, 3, [2], [[[2], 3]], [[2], 1]],
+  51402625: [-151, 7, [0, 2, 3, 4], [[[2, 3, 4], 1], [[0], 1]], [[0], 0]],
+  51402623: [-151, 8, [4, 5, 7], [[[7], 2]], [[7], 0]],
+  51402607: [-151, 9, [0, 1, 2, 3, 4], [[[0, 1, 2], 3], [[3, 4], 1]], [[0, 1, 2], 2]],
+  51402605: [-151, 10, [1, 6], [[[1], 1], [[6], 1]], [[6], 0]],
+  51402603: [-151, 11, [0, 2, 3, 4], [[[2, 3, 4], 1], [[0], 2]], [[0], 0]],
+  51402601: [-151, 12, [0, 2, 3, 4], [[[2, 3, 4], 2], [[0], 1]], [[0], 0]],
+  51402599: [-151, 13, [0, 2, 3, 4], [[[2, 3, 4], 3]], [[2, 3, 4], 2]],
+  51402597: [-151, 14, [0, 2, 3, 4], [[[2, 3, 4], 3]], [[2, 3, 4], 0]],
+  51402595: [-151, 15, [0, 1, 2, 3, 4], [[[2, 3, 4], 2]], [[2, 3, 4], 1]],
+  51402593: [-151, 16, [4, 6, 8], [[[6], 1], [[8], 1]], [[8], 0]],
+  51402581: [-151, 17, [0], [[[0], 3]], [[0], 2]],
+  51402579: [-151, 18, [2], [[[2], 3]], [[2], 0]],
+  51402577: [-151, 19, [2], [[[2], 3]], [[2], 2]],
+  51402575: [-151, 20, [3], [[[3], 3]], [[3], 0]],
+  51402571: [-151, 21, [3], [[[3], 3]], [[3], 2]],
+  51402569: [-151, 22, [3], [[[3], 3]], [[3], 0]],
+  51402567: [-151, 23, [2], [[[2], 3]], [[2], 2]],
+  51402641: [173.4, 0, [0], [[[0], 3]], [[0], 0]],
+  51402639: [173.4, 1, [1], [[[1], 3]], [[1], 2]],
+  51402637: [173.4, 2, [1], [[[1], 3]], [[1], 0]],
+  51402635: [173.4, 3, [0], [[[0], 3]], null],
+  51402633: [173.4, 4, [0], [[[0], 3]], [[0], 0]],
+  51402631: [173.4, 5, [3], [[[3], 3]], [[3], 2]],
+  51402629: [173.4, 6, [0], [[[0], 6]], [[0], 0]],
+  51398835: [118.4, 0, [1, 3, 5], [[[1], 2], [[3], 1], [[5], 2]], [[1], 0]],
+  51398837: [118.4, 1, [2, 4, 5, 7, 9], [[[9], 1]], [[9], 0]],
+  51398839: [118.4, 2, [3], [[[3], 3]], [[3], 2]],
+  51398841: [118.4, 3, [1], [[[1], 5]], [[1], 0]],
+  51398833: [118.4, 4, [1], [[[1], 3]], null],
+  51398831: [118.4, 5, [4], [[[4], 6]], null],
+  51416441: [-61.2, 0, [3], [[[3], 3]], [[3], 0]],
+  51406901: [-61.2, 1, [2], [[[2], 3]], [[2], 2]],
+  51406905: [-61.2, 2, [6], [[[6], 3]], [[6], 0]],
+  51406903: [-61.2, 3, [7], [[[7], 5]], [[7], 4]],
+  51406917: [-61.2, 4, [3], [[[3], 4]], [[3], 0]],
+  51416417: [-61.2, 5, [3], [[[3], 3]], [[3], 2]],
+  51416421: [-61.2, 6, [4], [[[4], 3]], [[4], 0]],
+  51416423: [-61.2, 7, [4], [[[4], 3]], [[4], 2]],
+  51400015: [29.1, 0, [2], [[[2], 3]], [[2], 2]],
+  51400013: [29.1, 1, [1], [[[1], 3]], [[1], 0]],
+  51400007: [29.1, 2, [1], [[[1], 4]], [[1], 3]],
+  51400005: [29.1, 3, [2], [[[2], 4]], [[2], 0]],
+  51399987: [29.1, 4, [1], [[[1], 3]], [[1], 2]],
+  51399985: [29.1, 5, [1], [[[1], 3]], [[1], 0]],
+  51399991: [29.1, 6, [2], [[[2], 5]], [[2], 4]],
+  51399993: [29.1, 7, [2], [[[2], 4]], [[2], 0]],
+  51399995: [29.1, 8, [1], [[[1], 4]], [[1], 3]],
+  51399997: [29.1, 9, [2], [[[2], 4]], [[2], 0]],
+  51399971: [29.1, 10, [2], [[[2], 4]], [[2], 3]],
+  51399969: [29.1, 11, [1], [[[1], 4]], [[1], 0]],
+  51399965: [29.1, 12, [1], [[[1], 4]], [[1], 3]],
+  51399961: [29.1, 13, [4], [[[4], 4]], [[4], 0]],
+  51399959: [29.1, 14, [1], [[[1], 3]], [[1], 2]],
+  51399957: [29.1, 15, [3], [[[3], 4]], [[3], 0]],
+};
 function ovalRadialOff(x, z) {          // signed distance along the ray from the oval centre (m): + outside
   const n = -z; const dx = x - OVAL.cx, dn = n - OVAL.cn; const t = OVAL.rotDeg * Math.PI / 180;
   const u = dx * Math.cos(t) - dn * Math.sin(t);   // across
@@ -171,7 +236,7 @@ function distToSeg(px, pz, ax, az, bx, bz) {
 
 const results = {};   // proof -> { status: 'passed'|'failed'|'not run', detail }
 const set = (k, ok, detail) => { results[k] = { status: ok ? 'passed' : 'failed', detail }; };
-for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1']) results[k] = { status: 'not run', detail: '' };
+for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1', 'D1', 'D2', 'D3', 'D4', 'D5']) results[k] = { status: 'not run', detail: '' };
 
 function finish(code) {
   console.log('\n=== RESULTS ===');
@@ -192,7 +257,7 @@ const byId = new Map(feats.map((f) => [f.properties.id, f]));
 // ---------- P6 (code part): no HTML injection sinks, no storage ----------
 if (!existsSync(PAGE_FILE)) {
   set('P6', false, 'page file missing');
-  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1']) results[k] = { status: 'failed', detail: 'page file missing' };
+  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1', 'D1', 'D2', 'D3', 'D4', 'D5']) results[k] = { status: 'failed', detail: 'page file missing' };
   finish(1);
 }
 const pageSrc = readFileSync(PAGE_FILE, 'utf8');
@@ -680,10 +745,188 @@ async function main() {
     assert(o1.includes('Height: estimated (3 storeys at 3.5 m, by material)') && o2.includes('Height: estimated (2 storeys at 3.5 m, by material)') && ![...o1, ...o2].some((s) => s.startsWith('How sure')),
       `unlisted cards keep today's wording (51398609 brick, 51424327 wood)`, bagH4);
     const about73 = await page.evaluate(() => (document.getElementById('about') || {}).textContent || '');
-    ABOUT73.forEach((s, i) => assert(about73.includes(s), `About has the pinned plan-73 sentence ${i + 1}`, bagH4));
+    ABOUT73.forEach((s, i) => assert(about73.includes(s), `About has the pinned sentence ${i + 1} (plans 73, 74)`, bagH4));
     set('H4', bagH4.every((s) => s.startsWith('ok')), bagH4.join(' | '));
     await page.close();
   } catch (e) { for (const k of ['H2', 'H3', 'H4', 'T1']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
+
+  // ---------- Plan 74 (tools/3d-check/PLAN-74.md): D1 fronts, D2 whole windows, D3 separate houses, D4 stoops and doors, D5 cornice ----------
+  try {
+    const page = await open('?view=overview');
+    const pg = await page.evaluate(() => {
+      const out = { houses: {}, details: null };
+      window.__scene3d.scene.traverse((o) => {
+        if (o.isMesh && o.userData && o.userData.house === true) {
+          const c = o.material[1].color.clone().convertLinearToSRGB();
+          out.houses[o.userData.id] = { pos: Array.from(o.geometry.attributes.position.array), uv: Array.from(o.geometry.attributes.uv.array), tint: [c.r, c.g, c.b] };
+        }
+        if (o.isMesh && o.name === 'house-details') { o.updateMatrixWorld(true); out.details = { pos: Array.from(o.geometry.attributes.position.array), nor: Array.from(o.geometry.attributes.normal.array), world: o.matrixWorld.elements.slice(), side: o.material.side }; }
+      });
+      out.front74 = window.__scene3d.front74 || null; out.parts = window.__scene3d.parts || null;
+      return out;
+    });
+    await page.close();
+    const ringW = (id) => byId.get(id).geometry.coordinates[0].slice(0, -1).map(([lo, la]) => [toX(lo), toZ(la)]);
+    const edges74 = (r) => {             // the check's own edge list: ring index k, ends, length, outward normal
+      let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; }
+      const out = new Map();
+      for (let k = 0; k < r.length; k++) {
+        const a = r[k], b = r[(k + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-9) continue;
+        const dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; out.set(k, { k, a, b, L, ux: [dx, dz], n: s > 0 ? [dz, -dx] : [-dz, dx] });
+      }
+      return out;
+    };
+    const runEdges = (E, ks, sd) => {    // a run's edges oriented left to right as seen from the street
+      const th = sd * Math.PI / 180, right = [Math.sin(th), -Math.cos(th)], pr = (p) => p[0] * right[0] + p[1] * right[1];
+      const same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
+      return ks.map((k, i) => {
+        const e = E.get(k); let flip;
+        if (ks.length === 1) flip = pr(e.b) < pr(e.a);
+        else if (i < ks.length - 1) { const nx = E.get(ks[i + 1]); flip = !(same(e.b, nx.a) || same(e.b, nx.b)); }
+        else { const pv = E.get(ks[i - 1]); flip = !(same(e.a, pv.a) || same(e.a, pv.b)); }
+        return flip ? { ...e, a: e.b, b: e.a, ux: [-e.ux[0], -e.ux[1]] } : e;
+      });
+    };
+    // u at the two bottom corners of an edge's wall quad, read from the mesh's own uv and position
+    const quadU = (h, A, B) => {
+      const near = (i, P) => Math.abs(h.pos[i * 3] - P[0]) < 2e-3 && Math.abs(h.pos[i * 3 + 2] - P[1]) < 2e-3;
+      const ua = [], ub = [];
+      for (let t = 0; t < h.pos.length / 9; t++) {       // the wall quad's triangles: every corner on A or B, both present
+        const vs = [t * 3, t * 3 + 1, t * 3 + 2];
+        if (!vs.every((i) => near(i, A) || near(i, B)) || !vs.some((i) => near(i, A)) || !vs.some((i) => near(i, B))) continue;
+        for (const i of vs) if (Math.abs(h.pos[i * 3 + 1]) < 1e-3) (near(i, A) ? ua : ub).push(h.uv[i * 2]);
+      }
+      if (ua.length && ub.length) return [ua[0], ub[0]];
+      return null;
+    };
+    // D1: (a) fronts the page used vs pinned; (b) open street in front of each pinned front (json only)
+    const bagD1 = []; let badA = 0, badB = 0; const exA = [], exB = [];
+    const ringsAll = feats.map((f) => [f.properties.id, f.geometry.coordinates[0].map(([lo, la]) => [toX(lo), toZ(la)])]);
+    for (const [idS, [sd, , zone, win]] of Object.entries(PIN74)) {
+      const id = Number(idS), f = pg.front74 && pg.front74[id];
+      const pz = f ? [...f.zone].sort((a, b) => a - b).join(' ') : '-', wz = [...zone].sort((a, b) => a - b).join(' ');
+      const pw = f ? JSON.stringify(f.runs.filter((r) => r.m > 0).map((r) => [r.edges, r.m])) : '-', ww = JSON.stringify(win);
+      if (pz !== wz || pw !== ww) { badA++; if (exA.length < 3) exA.push(`${id} zone ${pz}/${wz} runs ${pw}/${ww}`); }
+      const E = edges74(ringW(id)), th = sd * Math.PI / 180, d = [Math.cos(th), Math.sin(th)], right = [d[1], -d[0]];
+      const ze = zone.map((k) => E.get(k)), po = (p) => p[0] * d[0] + p[1] * d[1], pr = (p) => p[0] * right[0] + p[1] * right[1];
+      const most = Math.max(...ringW(id).map(po)), ss = ze.flatMap((e) => [pr(e.a), pr(e.b)]), mid = (Math.min(...ss) + Math.max(...ss)) / 2;
+      const p0 = [mid * right[0] + most * d[0], mid * right[1] + most * d[1]]; let best = Infinity;
+      for (const [j, r] of ringsAll) { if (j === id) continue; for (let i = 0; i + 1 < r.length; i++) {
+        const a = r[i], b = r[i + 1], ex = b[0] - a[0], ez = b[1] - a[1], den = d[0] * ez - d[1] * ex; if (Math.abs(den) < 1e-12) continue;
+        const t = ((a[0] - p0[0]) * ez - (a[1] - p0[1]) * ex) / den, u = ((a[0] - p0[0]) * d[1] - (a[1] - p0[1]) * d[0]) / den;
+        if (t > 1e-3 && u >= 0 && u <= 1 && t < best) best = t; } }
+      if (best < 10) { badB++; if (exB.length < 3) exB.push(`${id} ${best.toFixed(1)} m`); }
+    }
+    assert(!!pg.front74 && badA === 0, `(a) front-zone edges and window runs the page used equal the pinned lists: ${58 - badA}/58${exA.length ? ' e.g. ' + exA.join('; ') : ''}`, bagD1);
+    assert(badB === 0, `(b) open street of 10 m or more in front of every front: ${58 - badB}/58${exB.length ? ' e.g. ' + exB.join(', ') : ''}`, bagD1);
+    set('D1', bagD1.every((s) => s.startsWith('ok')), bagD1.join(' | '));
+
+    // D2: whole windows per window run, from the mesh's uv and position
+    const bagD2 = []; let runsOk = 0, runsN = 0, plainOk = 0, plainN = 0; const exD2 = [];
+    const uvOf = new Map();               // id -> Map(edge k -> [u at left, u at right]) for window-run edges
+    for (const [idS, [sd, , zone, win]] of Object.entries(PIN74)) {
+      const id = Number(idS), h = pg.houses[id], E = edges74(ringW(id)), inWin = new Set(win.flatMap(([ks]) => ks)), m74 = new Map();
+      for (const [ks, m] of win) {
+        runsN++;
+        const es = runEdges(E, ks, sd), L = es.reduce((t, e) => t + e.L, 0), k = m * 2.6 / L, us = h ? es.map((e) => quadU(h, e.a, e.b)) : [null];
+        let ok = us.every(Boolean) && k >= 0.65 && k <= 1.34 && Math.abs(us[0][0]) <= 0.05 && Math.abs(us[us.length - 1][1] - m * 2.6) <= 0.05;
+        for (let i = 0; ok && i + 1 < us.length; i++) ok = Math.abs(us[i][1] - us[i + 1][0]) <= 0.05;
+        if (ok) { runsOk++; es.forEach((e, i) => m74.set(e.k, { e, u: us[i] })); } else if (exD2.length < 3) exD2.push(`${id} run ${ks.join('+')} m ${m} k ${k.toFixed(2)} u ${JSON.stringify(us.map((u) => u && u.map((x) => +x.toFixed(2))))}`);
+      }
+      for (const kz of zone) {
+        if (inWin.has(kz)) continue; plainN++;
+        const e = E.get(kz), u = h ? quadU(h, e.a, e.b) : null;
+        if (u && u.every((x) => x >= 2.30 && x <= 2.90)) plainOk++; else if (exD2.length < 3) exD2.push(`${id} plain edge ${kz} u ${JSON.stringify(u)}`);
+      }
+      uvOf.set(id, m74);
+    }
+    assert(runsN > 0 && runsOk === runsN, `window runs with whole windows (u 0 to m x 2.6 within 0.05, continuous, k 0.65 to 1.34): ${runsOk}/${runsN}`, bagD2);
+    assert(plainOk === plainN, `short front edges with u in 2.30 to 2.90: ${plainOk}/${plainN}${exD2.length ? '; e.g. ' + exD2.join('; ') : ''}`, bagD2);
+    set('D2', bagD2.every((s) => s.startsWith('ok')), bagD2.join(' | '));
+
+    // Parts of the details mesh, measured here from its vertices
+    const W = pg.details ? pg.details.world : null, dp = pg.details ? pg.details.pos : [];
+    const vtx = (i) => { const x = dp[i * 3], y = dp[i * 3 + 1], z = dp[i * 3 + 2]; return [W[0] * x + W[4] * y + W[8] * z + W[12], W[1] * x + W[5] * y + W[9] * z + W[13], W[2] * x + W[6] * y + W[10] * z + W[14]]; };
+    const partsOf = (kind) => (pg.parts || []).filter((p) => p.kind === kind && p.count > 0 && pg.details);
+    const vertsOf = (p) => Array.from({ length: p.count }, (_, i) => vtx(p.start + i));
+    const frame = (e, q) => (v) => [(v[0] - q[0]) * e.ux[0] + (v[2] - q[1]) * e.ux[1], (v[0] - q[0]) * e.n[0] + (v[2] - q[1]) * e.n[1], v[1]];   // along, out, up
+
+    // D5: a cornice block on every pinned front-zone edge, projecting its pinned depth; projections kept for D3
+    const bagD5 = []; let cOk = 0, cN = 0; const exD5 = [], proj = new Map(), cornice = partsOf('cornice');
+    for (const [idS, [, row, zone]] of Object.entries(PIN74)) {
+      const id = Number(idS), E = edges74(ringW(id)), H = PROFILE73[H73.get(id).profile].h, want = [0.5, 0.6, 0.7][row % 3];
+      for (const kz of zone) {
+        cN++; const e = E.get(kz), f = frame(e, e.a);
+        const hit = cornice.filter((p) => p.id === id).map((p) => vertsOf(p).map(f)).find((vs) => {
+          const s = vs.map((v) => v[0]), d = vs.map((v) => v[1]), y = vs.map((v) => v[2]);
+          return Math.min(...s) <= 0.05 && Math.max(...s) >= e.L - 0.05 && Math.abs(Math.min(...d)) <= 0.02 && Math.abs(Math.max(...d) - want) <= 0.02 && Math.abs(Math.min(...y) - (H - 0.3)) <= 0.02 && Math.abs(Math.max(...y) - H) <= 0.02;
+        });
+        if (hit) { cOk++; proj.set(id, want); } else if (exD5.length < 3) exD5.push(`${id} edge ${kz}`);
+      }
+    }
+    assert(cN > 0 && cOk === cN, `front-zone edges with a cornice block 0.3 m deep at the wall top, projecting the pinned 0.5/0.6/0.7 m: ${cOk}/${cN}${exD5.length ? ' e.g. missing ' + exD5.join(', ') : ''}`, bagD5);
+    set('D5', bagD5.every((s) => s.startsWith('ok')), bagD5.join(' | '));
+
+    // D3: consecutive houses in pinned row order differ in tint and cornice projection; 5 or more tints in use
+    const bagD3 = []; let pairs = 0, same = 0; const exD3 = [];
+    const sideOf = (sd) => (sd === 173.4 || sd === -151 ? 'east' : String(sd));
+    const bySide = new Map();
+    for (const [idS, [sd, row]] of Object.entries(PIN74)) { const s = sideOf(sd); if (!bySide.has(s)) bySide.set(s, []); bySide.get(s)[row] = Number(idS); }
+    for (const L of bySide.values()) for (let i = 0; i + 1 < L.length; i++) {
+      const a = L[i], b = L[i + 1], ta = pg.houses[a] && pg.houses[a].tint, tb = pg.houses[b] && pg.houses[b].tint; pairs++;
+      const tintSame = !ta || !tb || ta.every((c, j) => Math.abs(c - tb[j]) < 0.01), projSame = !proj.has(a) || !proj.has(b) || proj.get(a) === proj.get(b);
+      if (tintSame || projSame) { same++; if (exD3.length < 3) exD3.push(`${a}/${b}${tintSame ? ' tint' : ''}${projSame ? ' cornice' : ''}`); }
+    }
+    const tints = new Set(Object.values(pg.houses).map((h) => h.tint.map((c) => c.toFixed(2)).join(',')));
+    assert(same === 0, `neighbours in row order with different tint and cornice projection: ${pairs - same}/${pairs}${exD3.length ? ' e.g. ' + exD3.join(', ') : ''}`, bagD3);
+    assert(tints.size >= 5, `distinct tints in use: ${tints.size} (need >= 5)`, bagD3);
+    set('D3', bagD3.every((s) => s.startsWith('ok')), bagD3.join(' | '));
+
+    // D4: one stoop per stoop house, one door per door house; sizes, places and footprints measured from the shapes
+    const bagD4 = [], stoops = partsOf('stoop'), doors = partsOf('door');
+    const wantStoop = new Set(), wantDoor = new Set();
+    for (const [idS, [, , , , door]] of Object.entries(PIN74)) if (door) { wantDoor.add(Number(idS)); if (H73.get(Number(idS)).profile !== 'C') wantStoop.add(Number(idS)); }
+    const oneEach = (ps, want) => ps.length === want.size && new Set(ps.map((p) => p.id)).size === ps.length && ps.every((p) => want.has(p.id));
+    assert(wantStoop.size === 51 && oneEach(stoops, wantStoop), `stoop shapes: ${stoops.length} (need 51, one per pinned stoop house)`, bagD4);
+    assert(wantDoor.size === 55 && oneEach(doors, wantDoor), `door shapes: ${doors.length} (need 55: 51 + 4 C, one per pinned door house)`, bagD4);
+    let sOk = 0, dOk = 0; const exS = [], exD = [];
+    for (const id of wantDoor) {
+      const [sd, , , , [ks, j]] = PIN74[id], E = edges74(ringW(id)), es = runEdges(E, ks, sd), isC = H73.get(id).profile === 'C';
+      const dpart = doors.find((p) => p.id === id), spart = stoops.find((p) => p.id === id);
+      if (dpart) {                       // door centre -> nearest run edge -> u from that edge's mesh uv
+        const vs = vertsOf(dpart), cx = vs.reduce((t, v) => t + v[0], 0) / vs.length, cz = vs.reduce((t, v) => t + v[2], 0) / vs.length;
+        const dist = (e) => { const t = Math.max(0, Math.min(e.L, (cx - e.a[0]) * e.ux[0] + (cz - e.a[1]) * e.ux[1])); return Math.hypot(e.a[0] + t * e.ux[0] - cx, e.a[1] + t * e.ux[1] - cz); };
+        const e = es.reduce((a, b) => (dist(b) < dist(a) ? b : a)), f = frame(e, e.a), loc = vs.map(f), s = loc.map((v) => v[0]);
+        const sc = (Math.min(...s) + Math.max(...s)) / 2, uv = uvOf.get(id) && uvOf.get(id).get(e.k), u = uv ? uv.u[0] + (uv.u[1] - uv.u[0]) * sc / e.L : NaN;
+        const jj = Math.round((u - 1.3) / 2.6), bottom = Math.min(...loc.map((v) => v[2]));
+        const back = Math.min(...loc.map((v) => v[1]));   // review fold: the pinned window, and the door against its own wall
+        const ok = Math.abs(u - (1.3 + 2.6 * jj)) <= 0.05 && jj === j && (!isC || jj === 1) && Math.abs(back) <= 0.02 && Math.abs(bottom - (isC ? 0 : 1.5)) <= 0.02;
+        if (ok) dOk++; else if (exD.length < 3) exD.push(`${id} u ${u.toFixed(2)} window ${jj} (pinned ${j}) back ${back.toFixed(2)} bottom ${bottom.toFixed(2)}`);
+        if (spart && !isC) {
+          const sl = vertsOf(spart).map(f), ys = sl.map((v) => v[2]), top = Math.max(...ys);
+          const back = Math.min(...sl.filter((v) => Math.abs(v[2] - top) < 1e-3).map((v) => Math.abs(v[1])));
+          const a0 = Math.min(...sl.map((v) => v[0])), a1 = Math.max(...sl.map((v) => v[0])), d0 = Math.min(...sl.map((v) => v[1])), d1 = Math.max(...sl.map((v) => v[1]));
+          const pts = []; for (let ia = 0; ia < 5; ia++) for (let id2 = 0; id2 < 4; id2++) { const a = a0 + (a1 - a0) * ia / 4, d = d0 + 0.02 + (d1 - d0 - 0.02) * id2 / 3; pts.push([e.a[0] + a * e.ux[0] + d * e.n[0], e.a[1] + a * e.ux[1] + d * e.n[1]]); }
+          const hits = ringsAll.filter(([, r]) => pts.some(([x, z]) => inPoly(x, z, r))).map(([j]) => j);
+          const okS = Math.abs(Math.min(...ys)) <= 0.02 && Math.abs(top - 1.5) <= 0.05 && back <= 0.1 && hits.length === 0;
+          if (okS) sOk++; else if (exS.length < 3) exS.push(`${id} low ${Math.min(...ys).toFixed(2)} top ${top.toFixed(2)} back ${back.toFixed(2)} hits ${hits.join(' ')}`);
+        }
+      }
+    }
+    assert(dOk === 55, `doors centred on their pinned window (j = 1 on C houses), against their wall, bottom at 1.5 m or 0: ${dOk}/55${exD.length ? ' e.g. ' + exD.join('; ') : ''}`, bagD4);
+    assert(sOk === 51, `stoops from 0 to a 1.5 m landing, back edge within 0.1 m of the door's wall, 20 footprint points outside every outline: ${sOk}/51${exS.length ? ' e.g. ' + exS.join('; ') : ''}`, bagD4);
+    // Review fold: every triangle of the details mesh faces the way its stored normal says (front faces only are drawn),
+    // and every cornice has an underside (seen from the street).
+    let flipped = 0; const nT = dp.length / 9;
+    for (let t = 0; t < nT; t++) {
+      const a = vtx(t * 3), b = vtx(t * 3 + 1), c = vtx(t * 3 + 2), e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const g = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], nv = pg.details.nor.slice(t * 9, t * 9 + 3);
+      if (g[0] * nv[0] + g[1] * nv[1] + g[2] * nv[2] <= 0) flipped++;
+    }
+    const noUnder = cornice.filter((p) => !vertsOf(p).some((v, i, vs) => i % 3 === 0 && i + 2 < vs.length && [vs[i], vs[i + 1], vs[i + 2]].every((w) => Math.abs(w[1] - Math.min(...vs.map((x) => x[1]))) < 1e-3) && pg.details.nor[(p.start + i) * 3 + 1] < -0.99)).length;
+    assert(nT > 0 && flipped === 0 && noUnder === 0, `details mesh: ${nT} triangles, ${flipped} facing against their normal; cornices without an underside: ${noUnder}`, bagD4);
+    set('D4', bagD4.every((s) => s.startsWith('ok')), bagD4.join(' | '));
+  } catch (e) { for (const k of ['D1', 'D2', 'D3', 'D4', 'D5']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
 
   // ---------- K6: screenshot from the south gate along the park's long axis, for Stephen (no pixel test) ----------
   try {
