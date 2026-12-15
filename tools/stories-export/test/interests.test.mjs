@@ -122,9 +122,12 @@ test('INTEREST_SLUGS is the 22 from the database table (0001 + 0003, less 19th-c
   assert.deepEqual([...L.INTEREST_SLUGS].sort(), want);
 });
 
+// Plan 64: export.mjs also needs --extra-interests; a header-only tags file adds nothing.
+const extraFile = w => { const f = path.join(w.dir, 'extra.csv'); fs.writeFileSync(f, 'era,place_id,slugs\n'); return f; };
 const cli = (w, withIndex) => execFileSync(process.execPath, [path.join(HERE, '..', 'export.mjs'),
   '--story-list', w.storyList, '--stories', w.storiesCsv, '--story-text', w.storyTextCsv, '--points', w.pointsCsv,
   '--latlon', w.latlonCsv, '--era-names', w.eraNamesCsv, ...(withIndex ? ['--index', w.indexCsv] : []),
+  '--extra-interests', extraFile(w),
   '--out', path.join(w.dir, 'stories.v1.json')], { encoding: 'utf8', stdio: 'pipe' });
 
 test('CLI: --index is required', () => {

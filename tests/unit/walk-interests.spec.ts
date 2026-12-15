@@ -71,10 +71,17 @@ test.describe('PLAN-62 — interest labels reuse the database table (0001 + 0003
   const expected = Object.fromEntries(
     [...pairs('0001_init.sql'), ...pairs('0003_research_import.sql')].filter(([slug]) => slug !== '19th-century-history'),
   );
+  // Plan 64: the 4 new interests live in the exporter's catalog file, not the database (core.interest stays at 22).
+  const extra: Record<string, string> = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '..', '..', 'tools', 'stories-export', 'interests-extra.json'), 'utf8'),
+  );
 
-  test('INTEREST_LABELS has exactly the 22 slugs with the same labels', () => {
+  test('INTEREST_LABELS has exactly the 22 database slugs plus the catalog file, with the same labels', () => {
     expect(Object.keys(expected)).toHaveLength(22);
-    expect(W.INTEREST_LABELS).toEqual(expected);
+    expect(Object.keys(extra)).toHaveLength(4);
+    for (const slug of Object.keys(extra)) expect(expected[slug], `${slug} is not already a database slug`).toBeUndefined();
+    expect(W.INTEREST_LABELS).toEqual({ ...expected, ...extra });
     expect(W.INTEREST_LABELS.religion).toBe('Religion & Faith');
+    expect(W.INTEREST_LABELS.transit).toBe('Transit & Getting Around');
   });
 });

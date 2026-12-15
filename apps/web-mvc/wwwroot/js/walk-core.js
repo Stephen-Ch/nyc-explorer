@@ -474,6 +474,7 @@
   };
 
   // Plan 62: the 22 interests, slug -> label, as in core.interest (db/migrations 0001 + 0003).
+  // Plan 64: plus the 4 in tools/stories-export/interests-extra.json (not in the database); a unit test keeps them equal.
   const INTEREST_LABELS = Object.freeze({
     'lgbtq-history': 'LGBTQ History',
     'labor-history': "Labor & Workers' Rights",
@@ -497,6 +498,10 @@
     'food-drink': 'Food & Drink',
     'theater-entertainment': 'Theater & Entertainment',
     'waterfront-maritime': 'Waterfront & Maritime',
+    'health-medicine': 'Health & Medicine',
+    'charity-welfare': 'Charity & Social Welfare',
+    'parks-public-space': 'Parks & Public Spaces',
+    transit: 'Transit & Getting Around',
   });
 
   // Plan 62: keep From (first) and To (last) always; keep a middle item only when its place has a picked interest.

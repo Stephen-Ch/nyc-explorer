@@ -12,14 +12,17 @@ const ROOT = path.join(__dirname, '..', '..');
 const FIX = path.join(ROOT, 'tests', 'fixtures', 'walk');
 const GRAPH = fs.readFileSync(path.join(FIX, 'walk-graph.fixture.json'), 'utf8');
 
-// Labels: the database table (0001 + 0003, less 19th-century-history), read from the migrations.
+// Labels: the database table (0001 + 0003, less 19th-century-history), read from the migrations, plus the plan 64 catalog.
 const LABELS: Record<string, string> = (() => {
   const pairs = (file: string) => {
     const sql = fs.readFileSync(path.join(ROOT, 'db', 'migrations', file), 'utf8');
     const block = sql.slice(sql.indexOf('INSERT INTO core.interest (slug, label) VALUES'));
     return [...block.slice(0, block.indexOf(';')).matchAll(/\('([a-z0-9-]+)','((?:[^']|'')*)'\)/g)].map((m) => [m[1], m[2].replace(/''/g, "'")]);
   };
-  return Object.fromEntries([...pairs('0001_init.sql'), ...pairs('0003_research_import.sql')].filter(([s]) => s !== '19th-century-history'));
+  const db = Object.fromEntries([...pairs('0001_init.sql'), ...pairs('0003_research_import.sql')].filter(([s]) => s !== '19th-century-history'));
+  // Plan 64: plus the 4 new interests from the exporter's catalog file.
+  const extra = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'stories-export', 'interests-extra.json'), 'utf8'));
+  return { ...db, ...extra };
 })();
 const chipText = (slug: string, n: number) => `${LABELS[slug]} (${n} ${n === 1 ? 'place' : 'places'})`;
 
