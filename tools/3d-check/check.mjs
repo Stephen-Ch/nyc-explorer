@@ -1,5 +1,6 @@
 // Plan 69 proof check: P1, P2, P2b, P2c, P3, P6 (see tools/3d-check/PLAN.md).
 // Plan 70 adds F1, F2, F3, F5, F6 (see tools/3d-check/PLAN-70.md); F4 = all plan 69 proofs still pass.
+// Plan 71 adds K1, K2, K3, K5 and changes F3 per K4 (see tools/3d-check/PLAN-71.md); K7 = everything above still passes.
 // Run from the repo root:  node tools/3d-check/check.mjs
 // Serves apps/web-mvc/wwwroot with python3 http.server on 127.0.0.1 and drives
 // /usr/bin/google-chrome through playwright-core. Exit code 0 only if every proof passes.
@@ -47,6 +48,35 @@ const PANE_SCREEN = [18, 23, 27];
 const BRICK_WALL_SCREEN = [95, 48, 32];
 const WOOD_WALL_SCREEN = [118, 98, 66];
 const STORES = 'with stores under';
+// ---- Plan 71 (tools/3d-check/PLAN-71.md): pinned park rows, built here with the check's own code ----
+const RAD = OVAL.rotDeg * Math.PI / 180;
+function ovalPt(t, inset = 0) {          // same meaning as the page's ovalPoint: t = 0 across-axis end, pi/2 north end
+  const u = (OVAL.a - inset) * Math.cos(t), v = (OVAL.b - inset) * Math.sin(t);
+  const dx = u * Math.cos(RAD) + v * Math.sin(RAD), dn = -u * Math.sin(RAD) + v * Math.cos(RAD);
+  return [OVAL.cx + dx, -(OVAL.cn + dn)];
+}
+const uvToXZ = (u, v) => [OVAL.cx + u * Math.cos(RAD) + v * Math.sin(RAD), -(OVAL.cn - u * Math.sin(RAD) + v * Math.cos(RAD))];
+const xzToUV = (x, z) => { const dx = x - OVAL.cx, dn = -z - OVAL.cn; return [dx * Math.cos(RAD) - dn * Math.sin(RAD), dx * Math.sin(RAD) + dn * Math.cos(RAD)]; };
+const GATES = [0, 1, 2, 3].map((q) => ovalPt(q * Math.PI / 2));
+function arcRow(inset) {                 // every 8 m of arc, first point 4 m past each axis end, quarter by quarter
+  const out = [], N = 4000;
+  for (let q = 0; q < 4; q++) {
+    const t0 = q * Math.PI / 2; let run = 0, next = 4, prev = ovalPt(t0, inset);
+    for (let i = 1; i <= N; i++) { const p = ovalPt(t0 + i / N * Math.PI / 2, inset); run += Math.hypot(p[0] - prev[0], p[1] - prev[1]); prev = p; if (run >= next) { out.push(p); next += 8; } }
+  }
+  return out;
+}
+function walkRows() {                    // both sides of each walk, 3 m off its centre line, every 8 m from 26 m out
+  const out = [];
+  for (const [sgn, along] of [[1, true], [-1, true], [1, false], [-1, false]]) {
+    const lim = along ? OVAL.b - 13 : OVAL.a - 17;
+    for (let s = 26; s <= lim + 1e-9; s += 8) for (const off of [-3, 3]) out.push(along ? uvToXZ(off, sgn * s) : uvToXZ(sgn * s, off));
+  }
+  return out;
+}
+const onWalkUV = (u, v) => (Math.abs(u) < 1.5 && Math.abs(v) >= 15 && Math.abs(v) <= OVAL.b) || (Math.abs(v) < 1.5 && Math.abs(u) >= 15 && Math.abs(u) <= OVAL.a);
+const onRingUV = (u, v) => (u / (OVAL.a - 3)) ** 2 + (v / (OVAL.b - 3)) ** 2 <= 1 && (u / (OVAL.a - 6)) ** 2 + (v / (OVAL.b - 6)) ** 2 >= 1;
+const OPEN_R = 25, JET_MIN_TOP = 10;
 function ovalRadialOff(x, z) {          // signed distance along the ray from the oval centre (m): + outside
   const n = -z; const dx = x - OVAL.cx, dn = n - OVAL.cn; const t = OVAL.rotDeg * Math.PI / 180;
   const u = dx * Math.cos(t) - dn * Math.sin(t);   // across
@@ -65,13 +95,14 @@ function inPoly(x, z, ring) {
   return c;
 }
 function distToSeg(px, pz, ax, az, bx, bz) {
-  const vx = bx - ax, vz = bz - az; const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz)));
+  const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz; if (L2 === 0) return Math.hypot(px - ax, pz - az);   // zero-length (vertical) edge
+  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / L2));
   return Math.hypot(px - ax - t * vx, pz - az - t * vz);
 }
 
 const results = {};   // proof -> { status: 'passed'|'failed'|'not run', detail }
 const set = (k, ok, detail) => { results[k] = { status: ok ? 'passed' : 'failed', detail }; };
-for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6']) results[k] = { status: 'not run', detail: '' };
+for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5']) results[k] = { status: 'not run', detail: '' };
 
 function finish(code) {
   console.log('\n=== RESULTS ===');
@@ -92,7 +123,7 @@ const byId = new Map(feats.map((f) => [f.properties.id, f]));
 // ---------- P6 (code part): no HTML injection sinks, no storage ----------
 if (!existsSync(PAGE_FILE)) {
   set('P6', false, 'page file missing');
-  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6']) results[k] = { status: 'failed', detail: 'page file missing' };
+  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5']) results[k] = { status: 'failed', detail: 'page file missing' };
   finish(1);
 }
 const pageSrc = readFileSync(PAGE_FILE, 'utf8');
@@ -324,7 +355,14 @@ async function main() {
     // ---------- F3: park in the open ----------
     const bag3 = [];
     const park = await page.evaluate(() => {
-      const res = { fence: [], fountain: [], trees: [], fountainCount: 0, fenceCount: 0, buildingTagged: 0 };
+      const res = { fence: [], fountain: [], trees: [], trunks: [], fountainCount: 0, fenceCount: 0, buildingTagged: 0, fenceEdges: [], pathEdges: [], posts: [], jets: [], openSpace: 0 };
+      const edgesOf = (o, world, e) => {   // horizontal (x, z) triangle edges of an indexed or plain mesh, in world space
+        const p = o.geometry.attributes.position, ix = o.geometry.index, out = [];
+        const n = ix ? ix.count : p.count, at = (k) => (ix ? ix.getX(k) : k);
+        for (let k = 0; k + 2 < n; k += 3) { const t = [at(k), at(k + 1), at(k + 2)].map((i) => world(p.getX(i), p.getY(i), p.getZ(i), e)); out.push([t[0], t[1]], [t[1], t[2]], [t[2], t[0]]); }
+        return out;
+      };
+      const box = (arr, ys) => ({ cx: (Math.min(...arr.map((q) => q[0])) + Math.max(...arr.map((q) => q[0]))) / 2, cz: (Math.min(...arr.map((q) => q[1])) + Math.max(...arr.map((q) => q[1]))) / 2, top: Math.max(...ys), bottom: Math.min(...ys) });
       window.__scene3d.scene.traverse((o) => {
         if (!o.userData || !o.userData.park) return;
         if (o.userData.building) res.buildingTagged++;
@@ -332,16 +370,22 @@ async function main() {
         const e = o.matrixWorld.elements;
         const world = (x, y, z, m) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[2] * x + m[6] * y + m[10] * z + m[14]];
         if (o.isInstancedMesh) {
-          if (o.userData.park === 'trees') {
-            const m = new o.matrixWorld.constructor();
-            for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); res.trees.push([m.elements[12], m.elements[14]]); }
+          if (o.userData.park === 'trees' || o.userData.park === 'trunks') {
+            const m = new o.matrixWorld.constructor(), into = o.userData.park === 'trees' ? res.trees : res.trunks;
+            for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); into.push([m.elements[12], m.elements[14]]); }
           }
           return;
         }
         if (!o.isMesh) return;
         const p = o.geometry.attributes.position; const arr = [];
         for (let i = 0; i < p.count; i++) arr.push(world(p.getX(i), p.getY(i), p.getZ(i), e));
-        if (o.userData.park === 'fence') { res.fenceCount++; res.fence.push(...arr); }
+        if (o.userData.park === 'fence') { res.fenceCount++; res.fence.push(...arr); res.fenceEdges.push(...edgesOf(o, world, e)); }
+        if (o.userData.park === 'paths') res.pathEdges.push(...edgesOf(o, world, e));
+        if (o.userData.park === 'openSpace') res.openSpace++;
+        if (o.userData.park === 'gatePost' || o.userData.park === 'jet') {
+          const ys = []; for (let i = 0; i < p.count; i++) ys.push(e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]);
+          (o.userData.park === 'jet' ? res.jets : res.posts).push(box(arr, ys));
+        }
         if (o.userData.park === 'fountain') { res.fountainCount++; res.fountain.push(...arr); }
       });
       return res;
@@ -359,10 +403,12 @@ async function main() {
       const fin = park.fountain.every(([x, z]) => ovalRadialOff(x, z) < 0 && !hitsBuilding(x, z));
       assert(dc <= 1 && fin, `fountain centre ${dc.toFixed(2)} m from pinned centre; all of it inside the oval and off buildings: ${fin}`, bag3);
     }
-    const tIn = park.trees.filter(([x, z]) => ovalRadialOff(x, z) < 0 && !hitsBuilding(x, z)).length;
+    const sideRow = arcRow(-3);   // K4: a tree may also stand on a pinned sidewalk-row point
+    const isSide = ([x, z]) => sideRow.some(([sx, sz]) => Math.hypot(x - sx, z - sz) <= 0.5);
+    const tIn = park.trees.filter(([x, z]) => (ovalRadialOff(x, z) < 0 || isSide([x, z])) && !hitsBuilding(x, z)).length;
     const walkEnd = { x: WALK_START.x, z: WALK_START.z - 100 };
     const tNear = park.trees.filter(([x, z]) => distToSeg(x, z, WALK_START.x, WALK_START.z, walkEnd.x, walkEnd.z) < 5).length;
-    assert(park.trees.length >= 60 && tIn === park.trees.length, `trees ${park.trees.length} (need >= 60), inside oval and off buildings: ${tIn}`, bag3);
+    assert(park.trees.length >= 60 && tIn === park.trees.length, `trees ${park.trees.length} (need >= 60), inside oval or on the sidewalk row, and off buildings: ${tIn}`, bag3);
     assert(tNear === 0, `trees within 5 m of the walk line: ${tNear}`, bag3);
     const toUV = (x, z) => { const dx = x - OVAL.cx, dn = -z - OVAL.cn, t = OVAL.rotDeg * Math.PI / 180; return [dx * Math.cos(t) - dn * Math.sin(t), dx * Math.sin(t) + dn * Math.cos(t)]; };
     const onPath = ([x, z]) => { const [u, v] = toUV(x, z);
@@ -373,14 +419,83 @@ async function main() {
     assert(tPath === 0 && tFount === 0, `trees on a path: ${tPath}; within 5 m of the fountain: ${tFount}`, bag3);
     set('F3', bag3.every((s) => s.startsWith('ok')), bag3.join(' | '));
 
+    // ---------- K1: real gaps at the gates, posts, walks reach the gates ----------
+    const bagK1 = [];
+    const edgeDist = (g, edges) => edges.reduce((m, [a, b]) => Math.min(m, distToSeg(g[0], g[1], a[0], a[1], b[0], b[1])), Infinity);
+    GATES.forEach((g, i) => {
+      const fd = edgeDist(g, park.fenceEdges);
+      assert(fd >= 1.5, `gate ${i}: nearest fence edge ${fd.toFixed(2)} m from the gate centre (need >= 1.5)`, bagK1);
+      const near = park.posts.filter((p) => Math.hypot(p.cx - g[0], p.cz - g[1]) <= 3 && p.top - p.bottom >= 2).length;
+      assert(near === 2, `gate ${i}: posts within 3 m and at least 2 m tall: ${near} (need 2)`, bagK1);
+      const wd = edgeDist(g, park.pathEdges);
+      assert(wd <= 0.5, `gate ${i}: walk reaches ${wd.toFixed(2)} m from the gate centre (need <= 0.5)`, bagK1);
+    });
+    assert(park.posts.length === 8, `gate posts in all: ${park.posts.length} (need 8)`, bagK1);
+    set('K1', bagK1.every((s) => s.startsWith('ok')), bagK1.join(' | '));
+
+    // ---------- K2: fountain has a jet ----------
+    const bagK2 = [];
+    assert(park.jets.length === 1, `jet meshes: ${park.jets.length} (need 1)`, bagK2);
+    if (park.jets.length) {
+      const j = park.jets[0], dj = Math.hypot(j.cx - OVAL.cx, j.cz + OVAL.cn);
+      assert(dj <= 1 && j.top >= JET_MIN_TOP, `jet centre ${dj.toFixed(2)} m from the oval centre, top ${j.top.toFixed(1)} m (need <= 1 m and >= ${JET_MIN_TOP} m)`, bagK2);
+    }
+    set('K2', bagK2.every((s) => s.startsWith('ok')), bagK2.join(' | '));
+
+    // ---------- K3: trees in rows, clear of paths and gates ----------
+    const bagK3 = [];
+    const ringRow = arcRow(9), wRows = walkRows(), pinned = [...ringRow, ...sideRow, ...wRows];
+    const offRow = park.trees.filter(([x, z]) => !pinned.some(([px, pz]) => Math.hypot(x - px, z - pz) <= 0.5)).length;
+    assert(park.trees.length > 0 && offRow === 0, `crowns off every pinned row point: ${offRow} of ${park.trees.length}`, bagK3);
+    const unmatched = park.trunks.filter(([x, z]) => !park.trees.some(([cx, cz]) => Math.hypot(x - cx, z - cz) <= 0.1)).length;
+    assert(park.trunks.length === park.trees.length && unmatched === 0, `trunks ${park.trunks.length}, crowns ${park.trees.length}, trunks not under a crown: ${unmatched}`, bagK3);
+    const nSide = park.trees.filter(isSide).length;
+    assert(park.trees.length >= 150 && nSide >= 40, `crowns ${park.trees.length} (need >= 150), sidewalk row ${nSide} (need >= 40)`, bagK3);
+    const walkEnd2 = { x: WALK_START.x, z: WALK_START.z - 100 };
+    const bad = { gate: 0, walkLine: 0, walk: 0, ring: 0, open: 0, building: 0 };
+    for (const [x, z] of park.trees) {
+      const [u, v] = xzToUV(x, z);
+      if (GATES.some((g) => Math.hypot(x - g[0], z - g[1]) < 6)) bad.gate++;
+      if (distToSeg(x, z, WALK_START.x, WALK_START.z, walkEnd2.x, walkEnd2.z) < 5) bad.walkLine++;
+      if (onWalkUV(u, v)) bad.walk++;
+      if (onRingUV(u, v)) bad.ring++;
+      if (Math.hypot(u, v) < OPEN_R) bad.open++;
+      if (hitsBuilding(x, z)) bad.building++;
+    }
+    assert(Object.values(bad).every((n) => n === 0), `crowns within 6 m of a gate ${bad.gate}, within 5 m of the walk line ${bad.walkLine}, on a walk ${bad.walk}, on the ring band ${bad.ring}, on the open space ${bad.open}, in a building ${bad.building}`, bagK3);
+    const isWalkRow = ([x, z]) => wRows.some(([px, pz]) => Math.hypot(x - px, z - pz) <= 0.5);
+    let close = 0, minD = Infinity;
+    for (let i = 0; i < park.trees.length; i++) for (let k = i + 1; k < park.trees.length; k++) {
+      const a = park.trees[i], b = park.trees[k], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const facing = isWalkRow(a) && isWalkRow(b) && Math.abs(d - 6) < 0.5;   // the pair either side of one walk
+      if (facing) continue;
+      minD = Math.min(minD, d); if (d < 6) close++;
+    }
+    assert(close === 0, `crown pairs closer than 6 m (pairs facing across a walk excepted): ${close}; closest ${minD.toFixed(2)} m`, bagK3);
+    set('K3', bagK3.every((s) => s.startsWith('ok')), bagK3.join(' | '));
+
     // ---------- F5: honest labels ----------
     const bag5 = [];
     const about = await page.evaluate(() => (document.getElementById('about') || {}).textContent || '');
     for (const s of ['not drawings of the real buildings', 'Sizes, positions', 'Washington statue (1856) is not shown']) assert(about.includes(s), `About has "${s}"`, bag5);
     assert(!about.includes('the park are not drawn'), 'old "park not drawn" line gone', bag5);
     set('F5', bag5.every((s) => s.startsWith('ok')), bag5.join(' | '));
+
+    // ---------- K5: honest labels for plan 71 ----------
+    const bagK5 = [];
+    for (const s of ['Bachmann', 'Smillie', 'National Park Service', 'NYC Parks', '1842 Croton', 'Sizes, positions, counts', 'Washington statue (1856) is not shown']) assert(about.includes(s), `About has "${s}"`, bagK5);
+    set('K5', bagK5.every((s) => s.startsWith('ok')), bagK5.join(' | '));
     await page.close();
-  } catch (e) { for (const k of ['F1', 'F3', 'F5']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
+  } catch (e) { for (const k of ['F1', 'F3', 'F5', 'K1', 'K2', 'K3', 'K5']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
+
+  // ---------- K6: screenshot from the south gate along the park's long axis, for Stephen (no pixel test) ----------
+  try {
+    const page = await open('?cam=-38.2,63.3,25');
+    await hideAllButCanvas(page);
+    await page.waitForTimeout(300);
+    writeFileSync(join(HERE, 'screenshot-park.png'), Buffer.from(await canvasShot(page), 'base64'));
+    await page.close();
+  } catch (e) { console.log('K6 screenshot not saved: ' + e.message); }
 
   // ---------- F2: windows on the right building (pinned street view) ----------
   try {
