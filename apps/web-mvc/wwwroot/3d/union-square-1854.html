@@ -396,11 +396,17 @@ function buildHouseDetails() {         // one mesh: cornice blocks, door surroun
   const pos = [], nor = [], col = [], parts = [];
   const C = (hex) => new THREE.Color(hex);
   const corniceC = C(CORNICE), stoneC = C(STONE), doorC = C(DOOR), stoopC = C(HOUSE_WALL.brown.base);
-  const box = (q, ux, n, s0, s1, d0, d1, y0, y1, c) => {   // box in a frame: q origin, ux along the wall, n out from it
+  const box = (q, ux, n, s0, s1, d0, d1, y0, y1, c) => {   // box in a frame: q origin, ux along the wall, n out from it; no face on the ground
     const P = (s, d, y) => [q[0] + s * ux[0] + d * n[0], y, q[1] + s * ux[1] + d * n[1]];
-    const quad = (p0, p1, p2, p3, nv) => { for (const p of [p0, p1, p2, p0, p2, p3]) { pos.push(...p); nor.push(...nv); col.push(c.r, c.g, c.b); } };
+    const quad = (p0, p1, p2, p3, nv) => {           // wound so its front faces along nv (the frame can be mirrored)
+      const e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+      const g = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const order = g[0] * nv[0] + g[1] * nv[1] + g[2] * nv[2] >= 0 ? [p0, p1, p2, p0, p2, p3] : [p0, p2, p1, p0, p3, p2];
+      for (const p of order) { pos.push(...p); nor.push(...nv); col.push(c.r, c.g, c.b); }
+    };
     const N = (a, b) => [a * ux[0] + b * n[0], 0, a * ux[1] + b * n[1]];
     quad(P(s0, d0, y1), P(s1, d0, y1), P(s1, d1, y1), P(s0, d1, y1), [0, 1, 0]);    // top
+    if (y0 > 0) quad(P(s0, d0, y0), P(s0, d1, y0), P(s1, d1, y0), P(s1, d0, y0), [0, -1, 0]);   // underside (cornices and door heads are seen from below)
     quad(P(s0, d1, y0), P(s1, d1, y0), P(s1, d1, y1), P(s0, d1, y1), N(0, 1));     // front
     quad(P(s1, d0, y0), P(s0, d0, y0), P(s0, d0, y1), P(s1, d0, y1), N(0, -1));    // back
     quad(P(s0, d0, y0), P(s0, d1, y0), P(s0, d1, y1), P(s0, d0, y1), N(-1, 0));    // left end

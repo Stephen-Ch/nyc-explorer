@@ -760,7 +760,7 @@ async function main() {
           const c = o.material[1].color.clone().convertLinearToSRGB();
           out.houses[o.userData.id] = { pos: Array.from(o.geometry.attributes.position.array), uv: Array.from(o.geometry.attributes.uv.array), tint: [c.r, c.g, c.b] };
         }
-        if (o.isMesh && o.name === 'house-details') { o.updateMatrixWorld(true); out.details = { pos: Array.from(o.geometry.attributes.position.array), world: o.matrixWorld.elements.slice() }; }
+        if (o.isMesh && o.name === 'house-details') { o.updateMatrixWorld(true); out.details = { pos: Array.from(o.geometry.attributes.position.array), nor: Array.from(o.geometry.attributes.normal.array), world: o.matrixWorld.elements.slice(), side: o.material.side }; }
       });
       out.front74 = window.__scene3d.front74 || null; out.parts = window.__scene3d.parts || null;
       return out;
@@ -899,8 +899,9 @@ async function main() {
         const e = es.reduce((a, b) => (dist(b) < dist(a) ? b : a)), f = frame(e, e.a), loc = vs.map(f), s = loc.map((v) => v[0]);
         const sc = (Math.min(...s) + Math.max(...s)) / 2, uv = uvOf.get(id) && uvOf.get(id).get(e.k), u = uv ? uv.u[0] + (uv.u[1] - uv.u[0]) * sc / e.L : NaN;
         const jj = Math.round((u - 1.3) / 2.6), bottom = Math.min(...loc.map((v) => v[2]));
-        const ok = Math.abs(u - (1.3 + 2.6 * jj)) <= 0.05 && (!isC || jj === 1) && Math.abs(bottom - (isC ? 0 : 1.5)) <= 0.02;
-        if (ok) dOk++; else if (exD.length < 3) exD.push(`${id} u ${u.toFixed(2)} bottom ${bottom.toFixed(2)}`);
+        const back = Math.min(...loc.map((v) => v[1]));   // review fold: the pinned window, and the door against its own wall
+        const ok = Math.abs(u - (1.3 + 2.6 * jj)) <= 0.05 && jj === j && (!isC || jj === 1) && Math.abs(back) <= 0.02 && Math.abs(bottom - (isC ? 0 : 1.5)) <= 0.02;
+        if (ok) dOk++; else if (exD.length < 3) exD.push(`${id} u ${u.toFixed(2)} window ${jj} (pinned ${j}) back ${back.toFixed(2)} bottom ${bottom.toFixed(2)}`);
         if (spart && !isC) {
           const sl = vertsOf(spart).map(f), ys = sl.map((v) => v[2]), top = Math.max(...ys);
           const back = Math.min(...sl.filter((v) => Math.abs(v[2] - top) < 1e-3).map((v) => Math.abs(v[1])));
@@ -912,8 +913,18 @@ async function main() {
         }
       }
     }
-    assert(dOk === 55, `doors centred on a window centre (j = 1 on C houses), bottom at 1.5 m or 0: ${dOk}/55${exD.length ? ' e.g. ' + exD.join('; ') : ''}`, bagD4);
+    assert(dOk === 55, `doors centred on their pinned window (j = 1 on C houses), against their wall, bottom at 1.5 m or 0: ${dOk}/55${exD.length ? ' e.g. ' + exD.join('; ') : ''}`, bagD4);
     assert(sOk === 51, `stoops from 0 to a 1.5 m landing, back edge within 0.1 m of the door's wall, 20 footprint points outside every outline: ${sOk}/51${exS.length ? ' e.g. ' + exS.join('; ') : ''}`, bagD4);
+    // Review fold: every triangle of the details mesh faces the way its stored normal says (front faces only are drawn),
+    // and every cornice has an underside (seen from the street).
+    let flipped = 0; const nT = dp.length / 9;
+    for (let t = 0; t < nT; t++) {
+      const a = vtx(t * 3), b = vtx(t * 3 + 1), c = vtx(t * 3 + 2), e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const g = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], nv = pg.details.nor.slice(t * 9, t * 9 + 3);
+      if (g[0] * nv[0] + g[1] * nv[1] + g[2] * nv[2] <= 0) flipped++;
+    }
+    const noUnder = cornice.filter((p) => !vertsOf(p).some((v, i, vs) => i % 3 === 0 && i + 2 < vs.length && [vs[i], vs[i + 1], vs[i + 2]].every((w) => Math.abs(w[1] - Math.min(...vs.map((x) => x[1]))) < 1e-3) && pg.details.nor[(p.start + i) * 3 + 1] < -0.99)).length;
+    assert(nT > 0 && flipped === 0 && noUnder === 0, `details mesh: ${nT} triangles, ${flipped} facing against their normal; cornices without an underside: ${noUnder}`, bagD4);
     set('D4', bagD4.every((s) => s.startsWith('ok')), bagD4.join(' | '));
   } catch (e) { for (const k of ['D1', 'D2', 'D3', 'D4', 'D5']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
 
