@@ -11,12 +11,12 @@ Change only the park, where the sources agree: gates with two posts each (walks 
 - Walks run out to the fence (vb = b, ub = a).
 - Gates: 4 at the axis ends; 4 m gap in the fence; 2 posts 0.6 m square, 2.2 m tall; tag park: 'gatePost'.
 - Jet: tapered column at the basin centre, 12 m tall, 2 m base; tag park: 'jet'.
-- Open space: path-coloured disc, radius 25 m; tag park: 'openSpace'.
+- Open space: path-coloured ring from the basin edge (15 m) to 25 m, so it never covers the water; tag park: 'openSpace'. (Build change: the plan said a disc under the basin; a disc drew over the water.)
 - Tree rows (crowns): ovalPoint(t, inset) points every 8 m of arc on the inset ellipse, first 4 m past each axis end; ring row inset 9, sidewalk row inset -3; walk rows 3 m either side of each walk, every 8 m from 26 m out to 13 m (long axis) or 17 m (short axis) short of the axis end. Dropped: within 6 m of a gate, within 5 m of the walk line, on a walk or the ring band, on the open space, inside a building.
 
 ## Proofs
 - K1: no fence triangle edge within 1.5 m (horizontal) of a gate centre; 8 gate posts, 2 within 3 m of each gate, each >= 2 m tall; a walk edge within 0.5 m of each gate centre.
-- K2: one jet, centre within 1 m of the oval centre, top >= 10 m.
+- K2: one jet, centre within 1 m of the oval centre, top >= 10 m. Added in the build: exactly one open-space mesh, at least 32 triangles, outer radius 25 m (the first version was invisible and no proof caught it).
 - K3: every crown within 0.5 m of a pinned row point; trunks = crowns, each trunk under a crown; >= 150 crowns, >= 40 sidewalk; none near gates, walk line, walks, ring band, open space or buildings; no two crowns closer than 6 m except pairs facing across a walk.
 - K4: F3's "trees inside the oval" now allows sidewalk-row points; other F3 rules unchanged.
 - K5: About has "Bachmann", "Smillie", "National Park Service", "NYC Parks", "1842 Croton", "Sizes, positions, counts", "Washington statue (1856) is not shown".

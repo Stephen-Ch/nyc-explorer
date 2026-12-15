@@ -262,7 +262,7 @@ function buildPark(features) {
   for (let x = 4; x < 64; x += 16) { pg.beginPath(); pg.moveTo(x - 2, 6); pg.lineTo(x + 2, 0); pg.lineTo(x + 6, 6); pg.fill(); }
   const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace; pt.wrapS = THREE.RepeatWrapping;
   const N = 1440, pos = [], uv = [], idx = []; let run = 0, prev = null;   // about 0.38 m per step, so the fence ends close to the gate posts
-  const nearGate = ([x, z]) => GATES.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2);   // 4 m gap at each gate
+  const nearGate = ([x, z]) => GATES.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 1.75);   // gap at each gate; the fence ends inside the posts (1.7 to 2.3 m)
   for (let i = 0; i <= N; i++) {
     const [x, z] = ovalPoint(i / N * Math.PI * 2);
     if (prev) run += Math.hypot(x - prev[0], z - prev[1]);

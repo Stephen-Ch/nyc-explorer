@@ -354,7 +354,7 @@ async function main() {
 
     // ---------- F3: park in the open ----------
     const bag3 = [];
-    const park = await page.evaluate(() => {
+    const park = await page.evaluate((OC) => {
       const res = { fence: [], fountain: [], trees: [], trunks: [], fountainCount: 0, fenceCount: 0, buildingTagged: 0, fenceEdges: [], pathEdges: [], posts: [], jets: [], openSpace: 0 };
       const edgesOf = (o, world, e) => {   // horizontal (x, z) triangle edges of an indexed or plain mesh, in world space
         const p = o.geometry.attributes.position, ix = o.geometry.index, out = [];
@@ -381,7 +381,7 @@ async function main() {
         for (let i = 0; i < p.count; i++) arr.push(world(p.getX(i), p.getY(i), p.getZ(i), e));
         if (o.userData.park === 'fence') { res.fenceCount++; res.fence.push(...arr); res.fenceEdges.push(...edgesOf(o, world, e)); }
         if (o.userData.park === 'paths') res.pathEdges.push(...edgesOf(o, world, e));
-        if (o.userData.park === 'openSpace') { res.openSpace++; res.openR = Math.max(...arr.map(([x, z]) => Math.hypot(x - 10, z + 40))); res.openTris = (o.geometry.index ? o.geometry.index.count : p.count) / 3; }
+        if (o.userData.park === 'openSpace') { res.openSpace++; res.openR = Math.max(...arr.map(([x, z]) => Math.hypot(x - OC.x, z - OC.z))); res.openTris = (o.geometry.index ? o.geometry.index.count : p.count) / 3; }
         if (o.userData.park === 'gatePost' || o.userData.park === 'jet') {
           const ys = []; for (let i = 0; i < p.count; i++) ys.push(e[1] * p.getX(i) + e[5] * p.getY(i) + e[9] * p.getZ(i) + e[13]);
           (o.userData.park === 'jet' ? res.jets : res.posts).push(box(arr, ys));
@@ -389,7 +389,7 @@ async function main() {
         if (o.userData.park === 'fountain') { res.fountainCount++; res.fountain.push(...arr); }
       });
       return res;
-    });
+    }, { x: OVAL.cx, z: -OVAL.cn });
     const rings = outlinesXZ();
     const hitsBuilding = (x, z) => rings.some((r) => inPoly(x, z, r));
     assert(park.buildingTagged === 0, `park parts tagged as buildings: ${park.buildingTagged}`, bag3);
