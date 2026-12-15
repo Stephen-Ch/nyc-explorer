@@ -464,7 +464,7 @@ try {
   placeCamera();
   status.hidden = true;
   if (mode !== 'walk') document.getElementById('controls').textContent = 'Fixed view: click a building for its card. Open the page without ?view or ?focus to walk.';
-  window.__scene3d = { scene, camera, ready: true, mode };
+  window.__scene3d = { scene, camera, ready: true, mode, renderer };
   renderer.setAnimationLoop(tick);
 } catch (err) {
   status.textContent = 'Could not load the building outlines (' + err.message + ').';

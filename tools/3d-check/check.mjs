@@ -1,6 +1,7 @@
 // Plan 69 proof check: P1, P2, P2b, P2c, P3, P6 (see tools/3d-check/PLAN.md).
 // Plan 70 adds F1, F2, F3, F5, F6 (see tools/3d-check/PLAN-70.md); F4 = all plan 69 proofs still pass.
 // Plan 71 adds K1, K2, K3, K5 and changes F3 per K4 (see tools/3d-check/PLAN-71.md); K7 = everything above still passes.
+// Plan 72 replaces F6's frame-gap median with drawing time (see tools/3d-check/PLAN-72.md).
 // Run from the repo root:  node tools/3d-check/check.mjs
 // Serves apps/web-mvc/wwwroot with python3 http.server on 127.0.0.1 and drives
 // /usr/bin/google-chrome through playwright-core. Exit code 0 only if every proof passes.
@@ -559,20 +560,23 @@ async function main() {
     await page.close();
   } catch (e) { set('F2', false, 'error: ' + e.message); }
 
-  // ---------- F6: frame time vs ?plain=1 ----------
+  // ---------- F6: drawing time vs ?plain=1 (plan 72: render + 1-pixel readPixels, median of 5 pairs) ----------
   try {
-    const median = async (q) => {
+    const drawMs = async (q) => {
       const page = await open(q);
-      const m = await page.evaluate(() => new Promise((res) => {
-        const ts = []; let last = performance.now(); const end = last + 3000;
-        const f = (t) => { ts.push(t - last); last = t; if (t < end) requestAnimationFrame(f); else { ts.sort((a, b) => a - b); res(ts[Math.floor(ts.length / 2)]); } };
-        requestAnimationFrame(f);
-      }));
+      await page.waitForTimeout(500);
+      const m = await page.evaluate(() => {   // one blocking block, so the page's own draw loop can't interleave
+        const { renderer: r, scene, camera } = window.__scene3d; const gl = r.getContext(); const px = new Uint8Array(4);
+        const one = () => { const t = performance.now(); r.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };   // readPixels waits for the drawing; gl.finish does not here
+        for (let i = 0; i < 5; i++) one();
+        const ts = []; for (let i = 0; i < 40; i++) ts.push(one()); ts.sort((a, b) => a - b); return ts[20];
+      });
       await page.close(); return m;
     };
-    const plain = await median('?plain=1');
-    const full = await median('');
-    set('F6', full < 2 * plain, `median frame ${full.toFixed(1)} ms vs plain ${plain.toFixed(1)} ms (need < 2x)`);
+    const pairs = [];
+    for (let k = 0; k < 5; k++) { const plain = await drawMs('?plain=1'), full = await drawMs(''); pairs.push({ plain, full, ratio: full / plain }); }
+    const med = [...pairs].sort((a, b) => a.ratio - b.ratio)[2].ratio;
+    set('F6', med < 2, `median ratio of 5 pairs ${med.toFixed(2)} (need < 2.00); pairs ${pairs.map((p) => `${p.full.toFixed(1)}/${p.plain.toFixed(1)}=${p.ratio.toFixed(2)}`).join(', ')}`);
   } catch (e) { set('F6', false, 'error: ' + e.message); }
 
   // ---------- P6 (runtime part) + response checks + console ----------
