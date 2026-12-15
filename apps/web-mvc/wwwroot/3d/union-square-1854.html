@@ -156,15 +156,17 @@ function facadeTexture(k, shop) {
   g.fillStyle = CORNICE; g.fillRect(0, 0, cv.width, 0.3 * PX);       // cornice at the top
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
-  t.repeat.set(1 / BAY, 1 / H); t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.repeat.set(1 / BAY, 1 / H); t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());   // 4x keeps walls sharp at an angle without the full cost
   return t;
 }
 // Wall UVs in metres: u = distance along the wall from its first corner, v = height (z before rotation).
 const WallUV = {
   generateTopUV(geo, v, a, b, c) { return [a, b, c].map((i) => new THREE.Vector2(v[i * 3], v[i * 3 + 1])); },
   generateSideWallUV(geo, v, a, b, c, d) {
-    const ax = v[a * 3], ay = v[a * 3 + 1], len = Math.hypot(v[b * 3] - ax, v[b * 3 + 1] - ay);
-    return [new THREE.Vector2(0, v[a * 3 + 2]), new THREE.Vector2(len, v[b * 3 + 2]), new THREE.Vector2(len, v[c * 3 + 2]), new THREE.Vector2(0, v[d * 3 + 2])];
+    const ax = v[a * 3], ay = v[a * 3 + 1], len = Math.hypot(v[b * 3] - ax, v[b * 3 + 1] - ay) || 1;
+    const dx = (v[b * 3] - ax) / len, dy = (v[b * 3 + 1] - ay) / len;
+    const u = (i) => v[i * 3] * dx + v[i * 3 + 1] * dy;          // distance along the wall's line, so straight runs line up
+    return [a, b, c, d].map((i) => new THREE.Vector2(u(i), v[i * 3 + 2]));
   },
 };
 const wallMats = {};
@@ -193,7 +195,9 @@ function flatShape(inset, y, color, tag) {
 }
 function addFlat(shape, y, color, tag) {
   const geo = new THREE.ShapeGeometry(shape, 1); geo.rotateX(-Math.PI / 2); geo.translate(0, y, 0);
-  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color })); m.userData = { park: tag }; scene.add(m); return m;
+  const off = tag === 'paths' ? -4 : -2;                       // polygon offset stops grass and paths flickering against the ground
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off }));
+  m.userData = { park: tag }; scene.add(m); return m;
 }
 function buildPark() {
   const GRASS = 0x4f7a3a, GRAVEL = 0xa89f8a;    // gravel differs from both roof colours by > 30 on a channel (P3)
@@ -209,9 +213,14 @@ function buildPark() {
     addFlat(new THREE.Shape(pts), 0.04, GRAVEL, 'paths');
   }
   // fountain: one mesh, stone rim (side), water (top); 30 m across
-  const fountain = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 0.6, 64), [
-    new THREE.MeshLambertMaterial({ color: 0xb8b2a4 }), new THREE.MeshLambertMaterial({ color: 0x5b88a8 }), new THREE.MeshLambertMaterial({ color: 0xb8b2a4 })]);
-  fountain.position.set(OVAL.cx, 0.3, -OVAL.cn); fountain.userData = { park: 'fountain' }; scene.add(fountain);
+  const prof = [[0.01, 0.35], [14, 0.35], [14, 0.6], [15, 0.6], [15, 0]].map(([r, y]) => new THREE.Vector2(r, y));
+  const fgeo = new THREE.LatheGeometry(prof, 64);
+  const stone = new THREE.Color(0xb8b2a4), water = new THREE.Color(0x5b88a8), cols = [];
+  const fp = fgeo.attributes.position;
+  for (let i = 0; i < fp.count; i++) { const r = Math.hypot(fp.getX(i), fp.getZ(i)), y = fp.getY(i); const c = (r < 13.99 || (r < 14.01 && y < 0.4)) ? water : stone; cols.push(c.r, c.g, c.b); }
+  fgeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const fountain = new THREE.Mesh(fgeo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  fountain.position.set(OVAL.cx, 0, -OVAL.cn); fountain.userData = { park: 'fountain' }; scene.add(fountain);
   // fence: one ribbon on the oval, 1.5 m tall, picket texture (iron uprights, see-through gaps)
   const pc = document.createElement('canvas'); pc.width = 64; pc.height = 64; const pg = pc.getContext('2d');
   pg.fillStyle = '#1e1e1e'; for (let x = 4; x < 64; x += 16) pg.fillRect(x, 4, 4, 60);

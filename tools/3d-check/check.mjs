@@ -364,6 +364,13 @@ async function main() {
     const tNear = park.trees.filter(([x, z]) => distToSeg(x, z, WALK_START.x, WALK_START.z, walkEnd.x, walkEnd.z) < 5).length;
     assert(park.trees.length >= 60 && tIn === park.trees.length, `trees ${park.trees.length} (need >= 60), inside oval and off buildings: ${tIn}`, bag3);
     assert(tNear === 0, `trees within 5 m of the walk line: ${tNear}`, bag3);
+    const toUV = (x, z) => { const dx = x - OVAL.cx, dn = -z - OVAL.cn, t = OVAL.rotDeg * Math.PI / 180; return [dx * Math.cos(t) - dn * Math.sin(t), dx * Math.sin(t) + dn * Math.cos(t)]; };
+    const onPath = ([x, z]) => { const [u, v] = toUV(x, z);
+      const eo = (u / (OVAL.a - 3)) ** 2 + (v / (OVAL.b - 3)) ** 2, ei = (u / (OVAL.a - 6)) ** 2 + (v / (OVAL.b - 6)) ** 2;
+      return (eo <= 1 && ei >= 1) || Math.abs(u) < 1.5 || Math.abs(v) < 1.5; };
+    const nearFountain = ([x, z]) => Math.hypot(x - OVAL.cx, z + OVAL.cn) < 15 + 5;
+    const tPath = park.trees.filter(onPath).length, tFount = park.trees.filter(nearFountain).length;
+    assert(tPath === 0 && tFount === 0, `trees on a path: ${tPath}; within 5 m of the fountain: ${tFount}`, bag3);
     set('F3', bag3.every((s) => s.startsWith('ok')), bag3.join(' | '));
 
     // ---------- F5: honest labels ----------
@@ -422,7 +429,7 @@ async function main() {
         const x0 = Math.floor(rect.x0 * sx), y0 = Math.floor(rect.y0 * sy), w = Math.max(1, Math.floor((rect.x1 - rect.x0) * sx)), h = Math.max(1, Math.floor((rect.y1 - rect.y0) * sy));
         const d = g.getImageData(x0, y0, w, h).data; let np = 0, nb = 0, nw = 0; const n = w * h;
         const near = (i, k) => Math.abs(d[i] - k[0]) <= tol && Math.abs(d[i + 1] - k[1]) <= tol && Math.abs(d[i + 2] - k[2]) <= tol;
-        for (let i = 0; i < d.length; i += 4) { if (near(i, pane)) np++; if (near(i, bw)) nb++; if (near(i, ww)) nw++; }
+        for (let i = 0; i < d.length; i += 4) { /* pane tolerance 15, tighter than TOL, so shaded doors (~[45,29,19]) don't count */ if (Math.abs(d[i] - pane[0]) <= 15 && Math.abs(d[i + 1] - pane[1]) <= 15 && Math.abs(d[i + 2] - pane[2]) <= 15) np++; if (near(i, bw)) nb++; if (near(i, ww)) nw++; }
         return { pane: np / n, brick: nb / n, wood: nw / n, n };
       }, { b64: shot, rect, pane: PANE_SCREEN, bw: BRICK_WALL_SCREEN, ww: WOOD_WALL_SCREEN, tol: TOL }) };
       const s = stats[tag].s;

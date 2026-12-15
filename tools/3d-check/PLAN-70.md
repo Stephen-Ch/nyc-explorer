@@ -107,3 +107,9 @@ Low: one static page and its check, on its own branch. No production, scheduled 
 - CHECKED: park facts quoted from NYC Parks (read Dec 15); atlas counts; wall-UV behaviour and the two-group limit (review 1, three 0.170 source); oval fit and clearances (review 1, shapely on the real json).
 - INFERRED: Lincoln 1870 and Lafayette 1876 come from project notes (plan 36 hooks), not rechecked today. Neither is drawn.
 - GUESS: street inset, fence height, fountain size, path layout, tree count and spots, door rhythm, the 2x frame-time limit.
+
+## Step 1 pins (written during the build, Dec 15)
+- F2 camera: ?cam=35,107.5,192.5 (x 35 m, z 107.5 m, facing 192.5 degrees clockwise from north). Wood building 51424327 (60 East 14th Street), brick building 51423569 (East 14th Street).
+- On-screen colours in that view, measured from the first full render: pane [18, 23, 27] (tolerance 15, so shaded doors don't count), brick wall [95, 48, 32], wood wall [118, 98, 66] (tolerance 30).
+- The colours could only be measured after the facades existed, so they were pinned in the build step, not before the red commit. See RUN-NOTES-70.md.
+- Ring path: built 3 to 6 m inside the fence (centred 4.5 m), not exactly 4 m.
