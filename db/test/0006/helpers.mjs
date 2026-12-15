@@ -16,6 +16,8 @@ export const M6 = '0006_nightly_api.sql';
 export const M6_DOWN = '0006_nightly_api.down.sql';
 export const M7 = '0007_tonight_latest_bad.sql';
 export const M7_DOWN = '0007_tonight_latest_bad.down.sql';
+export const M7A = '0007a_put_tab_4mb.sql';            // plan stories-cap-4mb: production hotfix after 0007
+export const M7A_DOWN = '0007a_put_tab_4mb.down.sql';
 export const M8 = '0008_area_tabs_reader.sql';
 export const M8_DOWN = '0008_area_tabs_reader.down.sql';
 export const readMigration = mig;
@@ -47,7 +49,8 @@ async function dataApiRoles() {
   END$$`);
 }
 
-// A fresh database with 0001-0005, and 0006 unless with6 is false; 0007 too when with7 is true; 0008 (plan 60) when with8.
+// A fresh database with 0001-0005, and 0006 unless with6 is false; 0007 too when with7 is true; 0008 (plan 60) when with8,
+// after 0007a (plan stories-cap-4mb), as on production. with7 alone stays 0006 + 0007 (the 0007 and door tests).
 export async function freshDb({ with6 = true, with7 = false, with8 = false } = {}) {
   await dropAll();
   await dataApiRoles();
@@ -60,6 +63,7 @@ export async function freshDb({ with6 = true, with7 = false, with8 = false } = {
     for (const f of BASE) await c.query(mig(f));
     if (with6) await c.query(mig(M6));
     if (with6 && (with7 || with8)) await c.query(mig(M7));
+    if (with6 && with8) await c.query(mig(M7A));
     if (with6 && with8) await c.query(mig(M8));
   } finally { await c.end(); }
   return name;
