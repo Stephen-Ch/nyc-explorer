@@ -2,7 +2,7 @@
 # Opens the saved level in a fresh editor and exports the whole level to glTF (metres, y up),
 # with material baking and lights off.
 # Run: UnrealEditor-Cmd.exe "<...>\Plan78.uproject" -ExecutePythonScript="<...>\gltf_export.py --out <...>\union1854.gltf" -unattended -nosplash -stdout
-# Optional: --level /Game/Plan78/L_Union1854 (default). Env vars PLAN78_GLTF_OUT, PLAN78_LEVEL also work.
+# Optional: --level /Game/Plan78/L_Union1854 (default). Paths must have no spaces.
 import os
 import sys
 
@@ -17,7 +17,7 @@ def log(msg):
 
 
 def args():
-    a = {'level': os.environ.get('PLAN78_LEVEL', LEVEL), 'out': os.environ.get('PLAN78_GLTF_OUT'), 'stay': False}
+    a = {'level': LEVEL, 'out': None, 'stay': False}
     argv = sys.argv[1:]
     i = 0
     while i < len(argv):

@@ -4,7 +4,8 @@
 # Input 2: a .gltf or .glb from gltf_export.py, OR the JSON written by verify_level.py.
 # Both must already be in metres, y up, z south (glTF numbers as written; verify-level numbers as it converted them).
 # PASS needs: exactly the page's ids, one object each, every object has a mesh, every corner within 5 cm both ways
-# (repeated corners dropped), every vertex at ground or roof height (within 5 cm), faces point outward
+# (repeated corners dropped), every vertex at ground or roof height (within 5 cm), a closed surface
+# (corners within 1 mm merged; every edge used exactly twice, once each way), faces point outward
 # (enclosed volume positive and within 2% of footprint area x height).
 # Standard library only, so it runs under Unreal's bundled python.exe.
 # Usage: python check.py <page blocks.json> <candidate .gltf | .glb | verify.json>
@@ -189,6 +190,37 @@ def one_way(a, b):
     return max(min(math.dist(p, q) for q in b) for p in a)
 
 
+def closed_surface(pts, tris):
+    """Merge corners within 1 mm; every edge must be used exactly once in each direction."""
+    cell, rep, ids = {}, [], []
+    for p in pts:
+        g = tuple(int(math.floor(c / 0.001)) for c in p)
+        hit = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    for k in cell.get((g[0] + dx, g[1] + dy, g[2] + dz), ()):
+                        if math.dist(p, rep[k]) <= 0.001:
+                            hit = k
+                            break
+        if hit is None:
+            hit = len(rep)
+            rep.append(p)
+            cell.setdefault(g, []).append(hit)
+        ids.append(hit)
+    edges = {}
+    for t in tris:
+        a, b, c = (ids[i] for i in t)
+        if a == b or b == c or a == c:
+            continue
+        for e in ((a, b), (b, c), (c, a)):
+            edges[e] = edges.get(e, 0) + 1
+    for (a, b), n in edges.items():
+        if n != 1 or edges.get((b, a)) != 1:
+            return False
+    return bool(edges)
+
+
 def check_one(b, o):
     pts, ring, top = o['pts'], [tuple(p) for p in b['ring']], b['top']
     if not o['valid']:
@@ -205,6 +237,8 @@ def check_one(b, o):
         d = max(one_way(ring, got), one_way(got, ring))
         if d > TOL:
             return '%s corners off by %.3f m' % (name, d)
+    if not closed_surface(pts, o['tris']):
+        return 'surface not closed or faces turned inconsistently'
     vol = 0.0
     for i, j, k in o['tris']:
         a, c, e = pts[i], pts[j], pts[k]

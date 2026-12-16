@@ -13,7 +13,7 @@
 #
 # Run (Windows, one fresh editor that quits when done):
 #   UnrealEditor-Cmd.exe "<...>\Plan78\Plan78.uproject" -ExecutePythonScript="<...>\build.py --blocks <...>\blocks-1854.json" -unattended -nosplash -stdout
-# Arguments may also come from environment variables PLAN78_BLOCKS, PLAN78_LEVEL, PLAN78_FLIP=1.
+# Paths must have no spaces (-ExecutePythonScript splits arguments on spaces).
 # Writes build-result.json next to this script (or --result <file>).
 import json
 import os
@@ -28,8 +28,7 @@ DEFAULT_LEVEL = ROOT + '/L_Union1854'
 
 
 def args():
-    a = {'blocks': os.environ.get('PLAN78_BLOCKS'), 'level': os.environ.get('PLAN78_LEVEL', DEFAULT_LEVEL),
-         'flip': os.environ.get('PLAN78_FLIP') == '1', 'result': None, 'stay': False}
+    a = {'blocks': None, 'level': DEFAULT_LEVEL, 'flip': False, 'result': None, 'stay': False}
     argv = sys.argv[1:]
     i = 0
     while i < len(argv):
@@ -89,6 +88,7 @@ def main():
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
+    levels.load_level('/Engine/Maps/Entry')        # make sure the old level is not open before deleting it
     if assets.does_directory_exist(ROOT):
         if not assets.delete_directory(ROOT) or assets.does_directory_exist(ROOT) and assets.list_assets(ROOT, True):
             raise SystemExit('could not delete old %s; stopping so nothing is doubled' % ROOT)

@@ -7,7 +7,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'runs', 's0-frozen-hashes.txt')
-FROZEN = ['check.py', 'verify_level.py', 'diff.py', 'data/blocks-1854.json', 'data/blocks-1854-changed.json',
+FROZEN = ['check.py', 'verify_level.py', 'diff.py', 'freeze.py', 'data/blocks-1854.json', 'data/blocks-1854-changed.json',
           'data/blocks-smoke.json', 'data/test-correct.gltf', 'data/test-correct-verify.json'] + \
          sorted(os.path.relpath(p, HERE).replace(os.sep, '/') for p in glob.glob(os.path.join(HERE, 'data', 'wrong', '*.gltf')))
 

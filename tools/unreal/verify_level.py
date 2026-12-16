@@ -5,12 +5,14 @@
 #     page_x = unreal_X / 100      (east)
 #     page_y = unreal_Z / 100      (up)
 #     page_z = unreal_Y / 100      (south)
-# This swaps two axes, which mirrors the numbers, so each triangle's corner order is reversed to keep
-# "front face = outward" (INFERRED; the smoke test checks it on a correct build).
+# Face direction: no handedness guess. For each triangle, Unreal's own face normal
+# (GeometryScript_MeshQueries.get_triangle_face_normal) is converted the same way, and the triangle's
+# corner order is set so its corners turn the same way as that normal in page numbers
+# (counter-clockwise seen from where the normal points). The check then tests that faces point outward.
 # The check (check.py) then compares this file with the page export and does no axis change itself.
 #
 # Run: UnrealEditor-Cmd.exe "<...>\Plan78.uproject" -ExecutePythonScript="<...>\verify_level.py --out <...>\verify.json" -unattended -nosplash -stdout
-# Optional: --level /Game/Plan78/L_Union1854 (default). Env vars PLAN78_VERIFY_OUT, PLAN78_LEVEL also work.
+# Optional: --level /Game/Plan78/L_Union1854 (default). Paths must have no spaces.
 import json
 import os
 import sys
@@ -26,7 +28,7 @@ def say(text):
 
 
 def options():
-    out = {'level': os.environ.get('PLAN78_LEVEL', LEVEL), 'out': os.environ.get('PLAN78_VERIFY_OUT'), 'stay': False}
+    out = {'level': LEVEL, 'out': None, 'stay': False}
     rest = list(sys.argv[1:])
     while rest:
         flag = rest.pop(0)
@@ -44,36 +46,44 @@ def options():
 
 
 def to_page(v):
-    """One Unreal world point (cm) -> page metres [x east, y up, z south]."""
-    return [round(v.x / 100.0, 5), round(v.z / 100.0, 5), round(v.y / 100.0, 5)]
+    """One Unreal world point or direction (cm) -> page numbers [x east, y up, z south]."""
+    return [v.x / 100.0, v.z / 100.0, v.y / 100.0]
 
 
-def mesh_by_geometry_script(sm):
+def pick(ret, kind):
+    """Unreal Python returns a value or a tuple (out values); find the item of the wanted type."""
+    if isinstance(ret, kind):
+        return ret
+    for r in (ret if isinstance(ret, (tuple, list)) else ()):
+        if isinstance(r, kind):
+            return r
+    raise RuntimeError('no %s in %r' % (kind.__name__, ret))
+
+
+def read_mesh(sm):
+    """Unreal mesh -> (points as Vector in cm, triangles as (a, b, c), Unreal face normal per triangle)."""
     dm = unreal.DynamicMesh()
-    got = unreal.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(
-        sm, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD())
-    if isinstance(got, (tuple, list)):
-        for g in got:
-            if isinstance(g, unreal.DynamicMesh):
-                dm = g
+    dm = pick(unreal.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(
+        sm, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD()), unreal.DynamicMesh)
     q, lu = unreal.GeometryScript_MeshQueries, unreal.GeometryScript_ListUtilities
-    pos = q.get_all_vertex_positions(dm, False)
-    pos = pos[0] if isinstance(pos, (tuple, list)) else pos
-    tri = q.get_all_triangle_indices(dm, False)
-    tri = tri[0] if isinstance(tri, (tuple, list)) else tri
+    pos = pick(q.get_all_vertex_positions(dm, False), unreal.GeometryScriptVectorList)
+    tri = pick(q.get_all_triangle_indices(dm, False), unreal.GeometryScriptTriangleList)
     points = list(lu.convert_vector_list_to_array(pos))
-    triangles = [(t.a, t.b, t.c) for t in lu.convert_triangle_list_to_array(tri)]
-    return points, triangles
+    triangles, normals = [], []
+    for k, t in enumerate(lu.convert_triangle_list_to_array(tri)):
+        triangles.append((t.x, t.y, t.z))
+        normals.append(pick(q.get_triangle_face_normal(dm, k), unreal.Vector))
+    return points, triangles, normals
 
 
-def mesh_by_description(sm):
-    md = sm.get_static_mesh_description(0)
-    points = [md.get_vertex_position(unreal.VertexID(i)) for i in range(md.get_vertex_count())]
-    triangles = []
-    for t in range(md.get_triangle_count()):
-        vs = md.get_triangle_vertices(unreal.TriangleID(t))
-        triangles.append(tuple(v.id_value if hasattr(v, 'id_value') else int(v) for v in vs))
-    return points, triangles
+def page_order(tri, pts, normal):
+    """Corner order that turns counter-clockwise (in page numbers) seen from where Unreal's normal points."""
+    a, b, c = (pts[i] for i in tri)
+    u = [b[i] - a[i] for i in range(3)]
+    w = [c[i] - a[i] for i in range(3)]
+    cross = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]
+    n = to_page(normal)
+    return list(tri) if sum(cross[i] * n[i] for i in range(3)) >= 0 else [tri[2], tri[1], tri[0]]
 
 
 def read_actor(actor):
@@ -87,16 +97,12 @@ def read_actor(actor):
     if sm is None:
         return rec
     rec['mesh'] = sm.get_name()
-    try:
-        points, triangles = mesh_by_geometry_script(sm)
-        rec['read_by'] = 'geometry script'
-    except Exception as e:  # noqa: BLE001
-        say('geometry script read failed for %s (%r); trying mesh description' % (rec['label'], e))
-        points, triangles = mesh_by_description(sm)
-        rec['read_by'] = 'mesh description'
+    points, triangles, normals = read_mesh(sm)
     world = [tf.transform_location(p) for p in points]
-    rec['positions'] = [to_page(p) for p in world]
-    rec['triangles'] = [[c, b, a] for a, b, c in triangles]   # reversed: see the note at the top
+    page_pts = [to_page(p) for p in world]
+    turn = tf.rotation
+    rec['positions'] = [[round(c, 5) for c in p] for p in page_pts]
+    rec['triangles'] = [page_order(t, page_pts, turn.rotate_vector(n)) for t, n in zip(triangles, normals)]
     rec['mesh_valid'] = bool(points) and bool(triangles)
     return rec
 
