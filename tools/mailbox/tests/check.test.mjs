@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { makeJobDir, tmpdir, MAILBOX, resultText, sha, nonce, editEvents } from './lib.mjs';
 import { judge, parseJob, runCheck, postJob1, postDecoys } from '../cloud-check.mjs';
 
-const v = (dir) => judge(dir).verdict;
+const v = (dir) => { const r = judge(dir); if (process.env.SHOWR) console.log("REASON", r.verdict, r.reason); return r.verdict; };
 
 test('a correct job passes', () => {
   const { dir } = makeJobDir(tmpdir('ok'));
@@ -56,6 +56,7 @@ for (const [name, opts] of Object.entries(FAILS)) {
     if (name === 'agent said FAIL') { const n = nonce(); o.nonce = n; o.resultText = resultText(n, [5, 9, 0], 'FAIL'); }
     const { dir } = makeJobDir(tmpdir('f'), o);
     const r = judge(dir);
+    if (process.env.SHOWR) console.log('REASON', name, '->', r.reason);
     assert.equal(r.verdict, 'FAIL', `${name}: got ${JSON.stringify(r)}`);
   });
 }

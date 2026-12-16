@@ -44,8 +44,10 @@ function startWatcher(t, extraEnv = {}, extraArgs = []) {
     '-Root', t.root, '-RepoUrl', 'file://' + t.bare, '-ClaudeExe', path.join(HERE, 'fake-claude.mjs'),
     '-NodeExe', process.execPath, '-GitExe', 'git', '-PollSeconds', '1', '-ShutdownCommand', t.stub,
     '-TestTokenFromEnv', ...extraArgs];
+  // like Vagon: no inherited git config variables (this sandbox sets some for its proxy)
+  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_CONFIG_(COUNT|KEY_|VALUE_)/.test(k)));
   const p = spawn('pwsh', args, {
-    env: { ...process.env, ...GITENV, P80_TEST_TOKEN: TOKEN, FAKE_ARGV_LOG: path.join(t.base, 'argv.log'), ...extraEnv },
+    env: { ...base, ...GITENV, P80_TEST_TOKEN: TOKEN, FAKE_ARGV_LOG: path.join(t.base, 'argv.log'), ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let out = '';
@@ -55,6 +57,7 @@ function startWatcher(t, extraEnv = {}, extraArgs = []) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const guard = (ms) => new Promise((r) => setTimeout(r, ms).unref()); // time limit that does not hold the test open
 async function cloudLoop(t, w, until, ms = 90000) {
   const end = Date.now() + ms;
   let exited = false;
@@ -64,7 +67,7 @@ async function cloudLoop(t, w, until, ms = 90000) {
     if (until && until()) break;
     await sleep(700);
   }
-  const code = await Promise.race([w.done, sleep(ms).then(() => 'timeout')]);
+  const code = await Promise.race([w.done, guard(ms).then(() => 'timeout')]);
   if (code === 'timeout') w.p.kill('SIGKILL');
   try { git(t.cloud, 'pull', '-q', '--rebase', 'origin', 'main'); runCheck({ repo: t.cloud, push: true }); } catch {}
   return code;
@@ -108,9 +111,11 @@ test('P0: self-test, job 1, cloud check, job 2, shutdown; no token on disk or in
     assert.deepEqual(k.argv, ['-p', 'Read JOB.md in this folder and do what it says.', '--settings', path.join(t.root, 'agent.json'),
       '--setting-sources', 'project', '--strict-mcp-config', '--permission-mode', 'dontAsk', '--max-turns', '20',
       '--output-format', 'stream-json', '--verbose']);
-    assert.equal(k.stdin, ''); assert.equal(k.disableAutoupdater, '1');
+    // empty input file: pwsh on Linux feeds it as one newline; nothing else reaches claude
+    assert.equal(k.stdin.trim(), ''); assert.equal(k.disableAutoupdater, '1');
     assert.ok(!JSON.stringify(k.env).includes(TOKEN), 'token in claude env');
     assert.equal(k.env.GIT_CONFIG_COUNT, undefined);
+    assert.ok(!JSON.stringify(k.env).includes('Authorization'), 'git header in claude env');
   }
   // token never written to disk: not in the work folders, logs, mailbox clone or any pushed commit
   assert.ok(!allText(t.root).includes(TOKEN), 'token on disk under root');
@@ -169,7 +174,7 @@ test('self-test FAIL: watcher stops before the loop, runs no job, no shutdown', 
   const t = setup();
   postJob(t, 'job-1');
   const w = startWatcher(t, { FAKE_SELFTEST_BAD: '1' });
-  const code = await Promise.race([w.done, sleep(50000).then(() => 'timeout')]);
+  const code = await Promise.race([w.done, guard(50000).then(() => 'timeout')]);
   assert.notEqual(code, 0);
   assert.match(w.out(), /SELF-TEST FAIL/);
   const calls = read(path.join(t.base, 'argv.log')).trim().split('\n').map((l) => JSON.parse(l).id);
