@@ -1004,7 +1004,7 @@ async function main() {
         uvs.push(uv ? uv.getX(i) : NaN, uv ? uv.getY(i) : NaN);
       }
       const mats = Array.isArray(m.material) ? m.material : [m.material];
-      const tex = (k) => { const t = mats[k] && mats[k].map; return t ? { wrapS: t.wrapS, wrapT: t.wrapT, rep: [t.repeat.x, t.repeat.y], off: [t.offset.x, t.offset.y], rot: t.rotation, w: t.image && t.image.width, h: t.image && t.image.height } : null; };
+      const tex = (k) => { const t = mats[k] && mats[k].map; return t ? { flipY: t.flipY, wrapS: t.wrapS, wrapT: t.wrapT, rep: [t.repeat.x, t.repeat.y], off: [t.offset.x, t.offset.y], rot: t.rotation, w: t.image && t.image.width, h: t.image && t.image.height } : null; };
       return { n: 1, house: m.userData.house === true, sameParent: !!other && other.parent === m.parent, indexed: !!g.index, count: p.count,
         groups: g.groups.map((q) => ({ start: q.start, count: q.count, mi: q.materialIndex })), nMats: mats.length, pos, uvs, tex1: tex(1), tex2: tex(2), c };
     }, CH.id);
@@ -1042,6 +1042,16 @@ async function main() {
         assert(bot.length > 0 && missE === 0 && extra === 0, `${k}: footprint vs the check's own clip: ${exp.length} corners, ${missE} missing, ${extra} page points off it`, bagL1);
         assert(h.ok, `${k}: simple ${h.crossings === 0}, shortest edge ${h.minEdge.toFixed(2)} m, sharpest turn ${h.worst.toFixed(0)} deg (need <= 150)`, bagL1);
       }
+      // the check's own pieces must equal the values pinned in landmarks75.csv at step 0 (cut, piece areas, pinnacle corners)
+      const csvRows = existsSync(CH.csv) ? readFileSync(CH.csv, 'utf8').split(/\r?\n/) : [];
+      const num = (re) => { for (const l of csvRows) { const m = l.match(re); if (m) return m.slice(1).map(Number); } return null; };
+      const cp = num(/^cut,back_cut,.*point (-?[\d.]+);(-?[\d.]+), normal (-?[\d.]+);(-?[\d.]+)/);
+      const okCut = cp && Math.hypot(cp[0] - ck.cut[0], cp[1] - ck.cut[1]) <= 0.05 && Math.hypot(cp[2] - ck.nb[0], cp[3] - ck.nb[1]) <= 0.001;
+      const badA = ['nave', 'south', 'gable', 'north'].filter((k) => { const a = num(new RegExp(`^piece_area,${k},(-?[\\d.]+)`)); return !a || Math.abs(a[0] - polyArea(ck.pieces[k])) > 0.05; });
+      const pc = num(/^pinnacle,north_tower_corners,"ring 24; ring 29; back-cut crossings (-?[\d.]+),(-?[\d.]+); (-?[\d.]+),(-?[\d.]+)"/);
+      const backC = ck.pieces.north.filter((p) => Math.abs((p[0] - ck.cut[0]) * ck.nb[0] + (p[1] - ck.cut[1]) * ck.nb[1]) < 1e-6);
+      const okPc = pc && backC.length === 2 && [[pc[0], pc[1]], [pc[2], pc[3]]].every((q) => backC.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.05));
+      assert(!!okCut && badA.length === 0 && !!okPc, `check's pieces equal landmarks75.csv: back cut ${!!okCut}, piece areas ${badA.length ? 'off ' + badA.join(', ') : 'all 4'}, pinnacle back corners ${!!okPc}`, bagL1);
       const outA = polyArea(ck.R);
       assert(Math.abs(tot - outA) <= 0.1, `piece areas ${tot.toFixed(2)} m2 vs outline ${outA.toFixed(2)} m2 (page toX/toZ)`, bagL1);
       const tops = { nave: CH.h.naveEave, south: CH.h.southEave, gable: CH.h.gableEave, north: CH.h.northTop, naveRoof: CH.h.naveRidge, gableRoof: CH.h.gablePeak, spire: CH.h.spireApex,
@@ -1072,7 +1082,7 @@ async function main() {
       for (const t of tris) for (const i of t) { const p = P3(i), s = (p[0] - fe.a[0]) * fu[0] + (p[2] - fe.a[1]) * fu[1], d = Math.abs((p[0] - fe.a[0]) * fu[1] - (p[2] - fe.a[1]) * fu[0]); if (d > 0.05 || s < -0.05 || s > FL + 0.05) offFace++; }
       assert(info.nMats >= 3 && tris.length > 0 && offFace === 0, `gable face slot [2]: ${tris.length} triangles, ${offFace} vertices off the gable's front edge (${FL.toFixed(2)} m)`, bagL2);
       const t2 = info.tex2;
-      assert(!!t2 && t2.wrapS === 1001 && t2.wrapT === 1001 && t2.rot === 0, `gable face texture clamped (ClampToEdge both ways), no rotation: ${!!t2 && t2.wrapS === 1001 && t2.wrapT === 1001}`, bagL2);
+      assert(!!t2 && t2.wrapS === 1001 && t2.wrapT === 1001 && t2.rot === 0 && t2.flipY === true, `gable face texture clamped (ClampToEdge both ways), no rotation, flipY (canvas row 0 = top): ${!!t2 && t2.wrapS === 1001 && t2.wrapT === 1001 && t2.flipY === true}`, bagL2);
       const samples = [];
       for (const [tag, pin] of [['rose window', CH.rose], ['door', CH.door]]) {
         const P = [fe.a[0] + pin.u * FL * fu[0], pin.h, fe.a[1] + pin.u * FL * fu[1]];
