@@ -38,6 +38,7 @@
   <p><b>Outlines:</b> NYPL Space/Time Directory, "Perris Atlas Footprints" (traced by NYPL librarians), CC0 public domain dedication.</p>
   <p><b>Heights are estimated:</b> the atlas has no height or storey field. The 58 listed houses, those facing the square plus Broadway 862 to 868, take their heights from prints, newspaper ads and later atlases; each of their cards names its sources and says how sure it is (Two sources, Best reading or One source). Their sizes use guessed measures: 3.5 m a storey, 1.5 m a raised basement, 2.0 m an attic. Every other building is a guess by material: brick or stone 3 storeys, wood or framed 2, unknown 2, at 3.5 m per storey. Colours are by material: red-brown brick or stone, tan wood or framed, grey unknown.</p>
   <p><b>Facades</b> of those 58 houses follow their sources: storeys, raised basement, attic, shop front, about 3 shuttered windows per 7.8 m of wall, and brick, brownstone or cream walls; the window spacing, basement doors and exact colours are guesses. Every other facade is a generic pattern chosen by the atlas's material and 'with stores under' fields. All these facades, the 58 included, are not drawings of the real buildings. Stoops, doors and cornices follow the general look of the Bornet, Bachmann and Hayward prints; their sizes and positions, and each house's tint, are guesses.</p>
+  <p><b>Church of the Puritans</b> (1846-47, James Renwick; the atlas's Congregational Church on Union Place at 15th St) is the one exception to the by-material rule: two front towers, a spire, a centre gable with a rose window over a round-arched door, and a nave. Shape from the 1849 Smillie print and an 1858-65 photo; heights estimated, scaled from the Spingler house beside it in the print (taken as 14.0 m). Door shape and stone colour come from the Smillie print only. The nave roof, the roof colour, the pinnacle size and the stone texture are guesses.</p>
   <p><b>Park:</b> oval, iron picket fence with gates, walks, rows of trees and the 1842 Croton fountain with its jet, from NYC Parks' history of Union Square, two 1849 prints (Bachmann, Smillie) and the National Park Service landmark report. Sizes, positions, counts, the walk layout and the look of the gate posts are estimates. The Washington statue (1856) is not shown because it came after 1854.</p>
   <p><b>Names</b> are shown as written in the atlas, spelling included.</p>
   <p><b>Known limits:</b> a few outlines overlap one another; streets are not drawn (outside the park the ground is a plain 10 m grid for scale); there is no collision, so you can walk through buildings.</p>
@@ -581,7 +582,7 @@ function placeCamera() {
     camera.lookAt(0, 0, 0);
   } else if (mode === 'focus' && centres.has(focusId)) {
     const c = centres.get(focusId);
-    camera.position.set(c.x, 40, c.z);
+    camera.position.set(c.x, focusId === CHURCH_ID ? CHURCH_FOCUS_Y : 40, c.z);   // plan 75: above the church's towers
     camera.up.set(0, 0, -1);
     camera.lookAt(c.x, 0, c.z);
   } else {
@@ -595,7 +596,179 @@ function placeCamera() {
   }
 }
 
+// ---------- plan 75: the Church of the Puritans (outline 51400003), shaped from the 1849 Smillie print and an 1858-65 photo ----------
+// Heights estimated (tools/3d-check/landmarks75.csv): scaled from Spingler's cornice in the Smillie print at 14.0 m. One mesh, pieces cut from the outline.
+const CHURCH_ID = 51400003;
+const CHURCH_H = { southEave: 20.6, spireApex: 25.55, gablePeak: 18.47, gableEave: 14.6, naveRidge: 18.47, naveEave: 14.6, northTop: 26.79, pinnacleTop: 27.04 };
+const CHURCH_RING = { back: 25, edgeA: 28, edgeB: 29, rear0: 0, rear1: 1, crossS: 21, crossN: 23, pinFront: [24, 29] }, CHURCH_DEPTH = 7.0;
+const ROSE = { u: 0.5, h: 11.82, r: 1.0 }, CHURCH_DOOR = { u: 0.5, w: 2.0, top: 3.6 };
+const SPIRE_CURVE = [[0, 1], [0.30, 0.70], [0.62, 0.37], [0.92, 0.11], [1, 0]]   /* height fraction : half-width fraction, landmarks75.csv */, SPIRE_BASE = 7.0, PINNACLE = 0.6;
+const CHURCH_SENT = 'Shape from the 1849 Smillie print and an 1858-65 photo; heights estimated';
+const CHURCH_FOCUS_Y = 50;
+function clipHalf(poly, a, n) {        // keep n.(p - a) >= 0; a vertex on the line is kept only where the ring enters or leaves there
+  const side = (p) => n[0] * (p[0] - a[0]) + n[1] * (p[1] - a[1]), E = 1e-9, out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const P = poly[i], Q = poly[(i + 1) % poly.length], O = poly[(i - 1 + poly.length) % poly.length], dp = side(P), dq = side(Q);
+    if (dp > E || (Math.abs(dp) <= E && (side(O) > E || dq > E))) out.push(P);
+    if ((dp > E && dq < -E) || (dp < -E && dq > E)) { const t = dp / (dp - dq); out.push([P[0] + t * (Q[0] - P[0]), P[1] + t * (Q[1] - P[1])]); }
+  }
+  const o = []; for (const p of out) if (!o.length || Math.hypot(p[0] - o[o.length - 1][0], p[1] - o[o.length - 1][1]) > 1e-6) o.push(p);
+  if (o.length > 1 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) < 1e-6) o.pop();
+  return o;
+}
+function stoneCanvas(w, hM, draw) {    // light stone with courses every 0.5 m; w px for the texture's width in metres
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(hM * 256 / w);
+  const g = cv.getContext('2d'), ppm = 256 / w, r = rng(1846);
+  g.fillStyle = '#d8d1c2'; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#c3bba9'; for (let m = 0; m < hM; m += 0.5) g.fillRect(0, Math.round(cv.height - m * ppm), cv.width, 1);
+  for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(0,0,0,${0.02 + r() * 0.03})`; g.fillRect(r() * cv.width, r() * cv.height, 2, 2); }
+  if (draw) draw(g, ppm, (m) => cv.height - m * ppm);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+function churchMaterials(faceLen) {
+  const wallTex = stoneCanvas(4, 4); wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.repeat.set(1 / 4, 1 / 4);   // UVs in metres
+  const faceTex = stoneCanvas(faceLen, CHURCH_H.gablePeak, (g, ppm, Y) => {           // gable front: round-arched door, rose window (Smillie)
+    const cx = ROSE.u * faceLen * ppm;
+    g.fillStyle = '#bdb4a2'; g.fillRect(0, Y(CHURCH_H.gableEave), 256, 0.3 * ppm);    // band at the eave
+    const arch = (x, w, top, fill, rim) => { const rr = w / 2 * ppm; g.beginPath(); g.moveTo(x - rr, Y(0)); g.lineTo(x - rr, Y(top) + rr); g.arc(x, Y(top) + rr, rr, Math.PI, 0); g.lineTo(x + rr, Y(0)); g.closePath(); g.fillStyle = fill; g.fill(); if (rim) { g.lineWidth = 0.25 * ppm; g.strokeStyle = rim; g.stroke(); } };
+    arch(CHURCH_DOOR.u * faceLen * ppm, CHURCH_DOOR.w + 0.5, CHURCH_DOOR.top + 0.25, '#bdb4a2');
+    arch(CHURCH_DOOR.u * faceLen * ppm, CHURCH_DOOR.w, CHURCH_DOOR.top, '#3a2a20');
+    const cy = Y(ROSE.h), R = ROSE.r * ppm;
+    g.beginPath(); g.arc(cx, cy, R + 0.2 * ppm, 0, Math.PI * 2); g.fillStyle = '#bdb4a2'; g.fill();
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fillStyle = '#26282e'; g.fill();
+    g.strokeStyle = '#bdb4a2'; g.lineWidth = Math.max(1, 0.07 * ppm);                  // tracery spokes, hub left dark
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.beginPath(); g.moveTo(cx + Math.cos(a) * 0.35 * R, cy + Math.sin(a) * 0.35 * R); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke(); }
+  });
+  faceTex.wrapS = faceTex.wrapT = THREE.ClampToEdgeWrapping;
+  const roof = new THREE.MeshLambertMaterial({ color: 0x5c564f });                   // roofs and spire: lit; dark colour a guess (spire dark in the photo)
+  const wall = new THREE.MeshLambertMaterial({ map: wallTex }); wall.name = 'wall:church';
+  const face = new THREE.MeshLambertMaterial({ map: faceTex }); face.name = 'wall:church-gable';
+  return [roof, wall, face];
+}
+function buildChurch(f) {
+  const R = f.geometry.coordinates[0].slice(0, -1).map(([lon, lat]) => [toX(lon), toZ(lat)]), K = CHURCH_RING;
+  const A = R[K.edgeA], B = R[K.edgeB], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+  const V = R[K.back], rm = [(R[K.rear0][0] + R[K.rear1][0]) / 2, (R[K.rear0][1] + R[K.rear1][1]) / 2];
+  let nb = [-u[1], u[0]]; if (nb[0] * (rm[0] - V[0]) + nb[1] * (rm[1] - V[1]) < 0) nb = [-nb[0], -nb[1]];   // nb points to the rear (ring edge 0-1)
+  const cut = [V[0] + CHURCH_DEPTH * nb[0], V[1] + CHURCH_DEPTH * nb[1]], neg = (v) => [-v[0], -v[1]];
+  const front = clipHalf(R, cut, neg(nb)), nave = clipHalf(R, cut, nb);
+  const south = clipHalf(front, R[K.crossS], neg(u)), rest = clipHalf(front, R[K.crossS], u);
+  const gable = clipHalf(rest, R[K.crossN], neg(u)), north = clipHalf(rest, R[K.crossN], u);
+  const S = (p) => (p[0] - V[0]) * u[0] + (p[1] - V[1]) * u[1], T = (p) => (p[0] - V[0]) * nb[0] + (p[1] - V[1]) * nb[1];
+  const W = (s, t) => [V[0] + s * u[0] + t * nb[0], V[1] + s * u[1] + t * nb[1]];
+  // gable face: the gable piece's front edge, south to north (from the cross cut through 21 to vertex 23)
+  let fe = null; gable.forEach((a, i) => { const b = gable[(i + 1) % gable.length], t = (T(a) + T(b)) / 2; if (!fe || t < fe.t) fe = { a, b, t }; });
+  if (S(fe.a) > S(fe.b)) fe = { a: fe.b, b: fe.a, t: fe.t };
+  const FL = Math.hypot(fe.b[0] - fe.a[0], fe.b[1] - fe.a[1]), fu = [(fe.b[0] - fe.a[0]) / FL, (fe.b[1] - fe.a[1]) / FL];
+  const isFace = (a, b) => [[a, fe.a], [b, fe.b]].every(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6) || [[a, fe.b], [b, fe.a]].every(([p, q]) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6);
+  const faceUV = (x, y, z) => [((x - fe.a[0]) * fu[0] + (z - fe.a[1]) * fu[1]) / FL, y / CHURCH_H.gablePeak];
+
+  const pos = [], nor = [], uvs = [], groups = [], pieces = [];
+  let buckets = null;
+  const tri = (p, q, r, hint, mi, uvf) => {        // one triangle wound to face along hint (outward), flat normal
+    const e1 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], e2 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    let g = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const gl = Math.hypot(...g); if (gl < 1e-9) return;
+    let pts = [p, q, r]; if (g[0] * hint[0] + g[1] * hint[1] + g[2] * hint[2] < 0) { pts = [p, r, q]; g = g.map((v) => -v); }
+    for (const v of pts) { buckets[mi].pos.push(...v); buckets[mi].nor.push(g[0] / gl, g[1] / gl, g[2] / gl); buckets[mi].uv.push(...uvf(v)); }
+  };
+  const metreUV = (dir) => (v) => [v[0] * dir[0] + v[2] * dir[1], v[1]];       // u along the wall's line, v height (metres)
+  const signedArea = (p) => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+  const walls = (poly, y0, y1) => {
+    const sa = signedArea(poly);
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-6) return;
+      const d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], out = sa > 0 ? [d[1], 0, -d[0]] : [-d[1], 0, d[0]];
+      const face = isFace(a, b), mi = face ? 2 : 1, uvf = face ? (v) => faceUV(...v) : metreUV(d);
+      const a0 = [a[0], y0, a[1]], b0 = [b[0], y0, b[1]], b1 = [b[0], y1, b[1]], a1 = [a[0], y1, a[1]];
+      tri(a0, b0, b1, out, mi, uvf); tri(a0, b1, a1, out, mi, uvf);
+    });
+  };
+  const cap = (poly, y) => {
+    const ix = THREE.ShapeUtils.triangulateShape(poly.map(([x, z]) => new THREE.Vector2(x, z)), []);
+    for (const [i, j, k] of ix) tri([poly[i][0], y, poly[i][1]], [poly[j][0], y, poly[j][1]], [poly[k][0], y, poly[k][1]], [0, 1, 0], 0, (v) => [v[0], v[2]]);
+  };
+  const piece = (name, fn) => {
+    buckets = [0, 1, 2].map(() => ({ pos: [], nor: [], uv: [] }));
+    fn();
+    const start = pos.length / 3;
+    buckets.forEach((b, mi) => { if (!b.pos.length) return; groups.push({ start: pos.length / 3, count: b.pos.length / 3, mi }); pos.push(...b.pos); nor.push(...b.nor); uvs.push(...b.uv); });
+    pieces.push({ name, start, count: pos.length / 3 - start });
+  };
+  const H = CHURCH_H;
+  piece('nave', () => walls(nave, 0, H.naveEave));
+  piece('naveRoof', () => {                         // rectangle with gable ends; ridge square to the front; overhangs the buttress jogs
+    const ss = nave.map(S), ts = nave.map(T), s0 = Math.min(...ss), s1 = Math.max(...ss), t0 = CHURCH_DEPTH, t1 = Math.max(...ts), sm = (s0 + s1) / 2;
+    const P = (s, t, y) => { const w = W(s, t); return [w[0], y, w[1]]; }, up = (s) => [s * u[0] * 0.5, 1, s * u[1] * 0.5];
+    tri(P(s0, t0, H.naveEave), P(s0, t1, H.naveEave), P(sm, t1, H.naveRidge), up(-1), 0, (v) => [v[0], v[2]]); tri(P(s0, t0, H.naveEave), P(sm, t1, H.naveRidge), P(sm, t0, H.naveRidge), up(-1), 0, (v) => [v[0], v[2]]);
+    tri(P(s1, t0, H.naveEave), P(s1, t1, H.naveEave), P(sm, t1, H.naveRidge), up(1), 0, (v) => [v[0], v[2]]); tri(P(s1, t0, H.naveEave), P(sm, t1, H.naveRidge), P(sm, t0, H.naveRidge), up(1), 0, (v) => [v[0], v[2]]);
+    tri(P(s0, t0, H.naveEave), P(s1, t0, H.naveEave), P(sm, t0, H.naveRidge), [-nb[0], 0, -nb[1]], 1, metreUV(u));   // front gable end (behind the towers)
+    tri(P(s0, t1, H.naveEave), P(s1, t1, H.naveEave), P(sm, t1, H.naveRidge), [nb[0], 0, nb[1]], 1, metreUV(u));     // rear gable end
+    // eave closers: the roof's eaves run on the rectangle's edges, so where a nave wall stands inside them, stone fills from the wall top up to the roof
+    const roofY = (p) => H.naveEave + (H.naveRidge - H.naveEave) * Math.max(0, 1 - Math.abs(S(p) - sm) / ((s1 - s0) / 2));
+    const sa = signedArea(nave);
+    nave.forEach((a, i) => {
+      const b = nave[(i + 1) % nave.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 1e-6 || (T(a) < t0 + 1e-6 && T(b) < t0 + 1e-6) || (T(a) > t1 - 0.5 && T(b) > t1 - 0.5)) return;   // not on the back cut (behind the towers) or the rear gable end
+      const d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], out = sa > 0 ? [d[1], 0, -d[0]] : [-d[1], 0, d[0]];
+      const pts = [a]; if ((S(a) - sm) * (S(b) - sm) < 0) { const f = (sm - S(a)) / (S(b) - S(a)); pts.push([a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])]); } pts.push(b);
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const p = pts[k], q = pts[k + 1], yp = roofY(p), yq = roofY(q);
+        if (yp - H.naveEave < 1e-3 && yq - H.naveEave < 1e-3) continue;
+        const p0 = [p[0], H.naveEave, p[1]], q0 = [q[0], H.naveEave, q[1]], q1 = [q[0], yq, q[1]], p1 = [p[0], yp, p[1]];
+        tri(p0, q0, q1, out, 1, metreUV(d)); tri(p0, q1, p1, out, 1, metreUV(d));
+      }
+    });
+  });
+  piece('south', () => { walls(south, 0, H.southEave); cap(south, H.southEave); });
+  piece('north', () => { walls(north, 0, H.northTop); cap(north, H.northTop); });
+  piece('gable', () => walls(gable, 0, H.gableEave));
+  piece('gableRoof', () => {                        // ridge square to the front, from the face's middle to the back edge's middle
+    const back = gable.filter((p) => Math.abs(T(p) - CHURCH_DEPTH) < 1e-6).sort((p, q) => S(p) - S(q));
+    const ba = back[0], bb = back[back.length - 1], fm = [(fe.a[0] + fe.b[0]) / 2, (fe.a[1] + fe.b[1]) / 2], bm = [(ba[0] + bb[0]) / 2, (ba[1] + bb[1]) / 2];
+    const Y = (p, y) => [p[0], y, p[1]];
+    tri(Y(fe.a, H.gableEave), Y(fe.b, H.gableEave), Y(fm, H.gablePeak), [-nb[0], 0, -nb[1]], 2, (v) => faceUV(...v));   // front gable: part of the face
+    tri(Y(ba, H.gableEave), Y(bb, H.gableEave), Y(bm, H.gablePeak), [nb[0], 0, nb[1]], 1, metreUV(u));
+    tri(Y(fe.a, H.gableEave), Y(ba, H.gableEave), Y(bm, H.gablePeak), [-u[0] * 0.5, 1, -u[1] * 0.5], 0, (v) => [v[0], v[2]]); tri(Y(fe.a, H.gableEave), Y(bm, H.gablePeak), Y(fm, H.gablePeak), [-u[0] * 0.5, 1, -u[1] * 0.5], 0, (v) => [v[0], v[2]]);
+    tri(Y(fe.b, H.gableEave), Y(bb, H.gableEave), Y(bm, H.gablePeak), [u[0] * 0.5, 1, u[1] * 0.5], 0, (v) => [v[0], v[2]]); tri(Y(fe.b, H.gableEave), Y(bm, H.gablePeak), Y(fm, H.gablePeak), [u[0] * 0.5, 1, u[1] * 0.5], 0, (v) => [v[0], v[2]]);
+  });
+  piece('spire', () => {                            // square, on the south tower's middle; mean of the two images' profiles, which renders nearly straight
+    const ss = south.map(S), ts = south.map(T), sc = (Math.min(...ss) + Math.max(...ss)) / 2, tc = (Math.min(...ts) + Math.max(...ts)) / 2, hw = SPIRE_BASE / 2;
+    const lv = SPIRE_CURVE.map(([f, w]) => ({ y: H.southEave + (H.spireApex - H.southEave) * f, c: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => W(sc + a * hw * w, tc + b * hw * w)) }));
+    const axis = W(sc, tc);
+    const b0 = lv[0].c.map(([x, z]) => [x, lv[0].y, z]);                        // base underside: closes the spire where it overhangs the tower's front recess
+    tri(b0[0], b0[1], b0[2], [0, -1, 0], 0, (v) => [v[0], v[2]]); tri(b0[0], b0[2], b0[3], [0, -1, 0], 0, (v) => [v[0], v[2]]);
+    for (let k = 0; k + 1 < lv.length; k++) for (let j = 0; j < 4; j++) {
+      const p0 = lv[k].c[j], p1 = lv[k].c[(j + 1) % 4], q0 = lv[k + 1].c[j], q1 = lv[k + 1].c[(j + 1) % 4], m = [(p0[0] + p1[0]) / 2 - axis[0], (p0[1] + p1[1]) / 2 - axis[1]];
+      const hint = [m[0], 0.5, m[1]], A0 = [p0[0], lv[k].y, p0[1]], A1 = [p1[0], lv[k].y, p1[1]], B0 = [q0[0], lv[k + 1].y, q0[1]], B1 = [q1[0], lv[k + 1].y, q1[1]];
+      tri(A0, A1, B1, hint, 0, (v) => [v[0], v[2]]); if (k + 2 < lv.length) tri(A0, B1, B0, hint, 0, (v) => [v[0], v[2]]);
+    }
+  });
+  const nc = north.reduce((s, p) => [s[0] + p[0] / north.length, s[1] + p[1] / north.length], [0, 0]);
+  const onCut = (p) => Math.abs(T(p) - CHURCH_DEPTH) < 1e-6;
+  const corners = [...CHURCH_RING.pinFront.map((i) => R[i]), ...north.filter(onCut)];
+  corners.forEach((q, i) => piece(`pinnacle${i}`, () => {   // small corner pinnacles on the north tower (both images: about 0.25 m)
+    const su = Math.sign((nc[0] - q[0]) * u[0] + (nc[1] - q[1]) * u[1]) * PINNACLE, st = Math.sign((nc[0] - q[0]) * nb[0] + (nc[1] - q[1]) * nb[1]) * PINNACLE;
+    const sq = [q, [q[0] + su * u[0], q[1] + su * u[1]], [q[0] + su * u[0] + st * nb[0], q[1] + su * u[1] + st * nb[1]], [q[0] + st * nb[0], q[1] + st * nb[1]]];
+    walls(sq, H.northTop, H.pinnacleTop); cap(sq, H.pinnacleTop);
+  }));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  for (const g of groups) geo.addGroup(g.start, g.count, g.mi);
+  const mesh = new THREE.Mesh(geo, churchMaterials(FL));
+  mesh.userData = { building: true, id: f.properties.id, props: f.properties, heightM: Math.max(H.spireApex, H.pinnacleTop), church: true };
+  const ring = f.geometry.coordinates[0].slice(0, -1);
+  centres.set(f.properties.id, { x: toX(ring.reduce((s, p) => s + p[0], 0) / ring.length), z: toZ(ring.reduce((s, p) => s + p[1], 0) / ring.length) });
+  churchInfo = { id: f.properties.id, pieces, heights: { ...CHURCH_H }, cuts: { back: { p: cut, n: nb }, crossS: { p: R[K.crossS], n: u }, crossN: { p: R[K.crossN], n: u } } };
+  return mesh;
+}
+let churchInfo = null;
+
 function buildMesh(f) {
+  if (f.properties.id === CHURCH_ID && !PLAIN) return buildChurch(f);   // plan 75; ?plain keeps the plain prism
   const ring = f.geometry.coordinates[0].slice(0, -1);   // closing vertex excluded
   let sx = 0, sy = 0;
   // Shape space: (x east, y north). After rotateX(-PI/2): world (x, height, -y) = (x, height, z south).
@@ -648,7 +821,11 @@ function showCard(mesh) {
   const src = el('div', undefined, 'src');
   src.append(el('div', 'Outline: Perris atlas 1854 (NYPL, CC0)'));
   const house = HOUSES[p.id];
-  if (house) {
+  if (mesh.userData.church) {
+    src.append(el('div', `Height: estimated (north tower about ${CHURCH_H.northTop.toFixed(1)} m, spire about ${CHURCH_H.spireApex.toFixed(1)} m, south tower about ${CHURCH_H.southEave.toFixed(1)} m, gable about ${CHURCH_H.gablePeak.toFixed(1)} m)`));
+    src.append(el('div', CHURCH_SENT + ' (Spingler house beside it in the print taken as 14.0 m).'));
+    src.append(el('div', 'Door shape and stone colour from the Smillie print only.'));
+  } else if (house) {
     src.append(el('div', `Height: ${PROFILES[house[1]].sent}`));
     src.append(el('div', `How sure: ${house[3]}`));
     src.append(el('div', `Sources: ${house[4]}`));
@@ -740,7 +917,7 @@ try {
   if (mode !== 'walk') document.getElementById('controls').textContent = 'Fixed view: click a building for its card. Open the page without ?view or ?focus to walk.';
   const front74 = {};                  // plan 74, for the checks: the front edges and runs this page used (ring vertex index of each edge)
   for (const [id, fr] of fronts) front74[id] = { zone: fr.zone.map((e) => e.k), runs: fr.runs.map((r) => ({ edges: r.edges.map((e) => e.k), m: r.m })) };
-  window.__scene3d = { scene, camera, ready: true, mode, renderer, showCard, front74, parts };
+  window.__scene3d = { scene, camera, ready: true, mode, renderer, showCard, front74, parts, church: churchInfo };
   renderer.setAnimationLoop(tick);
 } catch (err) {
   status.textContent = 'Could not load the building outlines (' + err.message + ').';

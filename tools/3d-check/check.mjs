@@ -3,6 +3,7 @@
 // Plan 71 adds K1, K2, K3, K5 and changes F3 per K4 (see tools/3d-check/PLAN-71.md); K7 = everything above still passes.
 // Plan 72 replaces F6's frame-gap median with drawing time (see tools/3d-check/PLAN-72.md).
 // Plan 73 adds H2, H3, H4, T1 (PLAN-73.md). Plan 74 adds D1-D5 and updates H4's About sentences (PLAN-74.md; values pinned from front74.csv).
+// Plan 75 adds L1-L3 (the Church of the Puritans) and changes P2, H2, H4 for it (PLAN-75.md; values pinned from landmarks75.csv).
 // Run from the repo root:  node tools/3d-check/check.mjs
 // Serves apps/web-mvc/wwwroot with python3 http.server on 127.0.0.1 and drives
 // /usr/bin/google-chrome through playwright-core. Exit code 0 only if every proof passes.
@@ -234,9 +235,60 @@ function distToSeg(px, pz, ax, az, bx, bz) {
   return Math.hypot(px - ax - t * vx, pz - az - t * vz);
 }
 
+// ---- Plan 75 (plans/plan-75 draft 9; values pinned from tools/3d-check/landmarks75.csv, step 0): the Church of the Puritans ----
+const CH = {
+  id: 51400003,
+  ring: { back: 25, edgeA: 28, edgeB: 29, rear0: 0, rear1: 1, crossS: 21, crossN: 23, pinFront: [24, 29] }, depth: 7.0,
+  h: { southEave: 20.6, spireApex: 25.55, gablePeak: 18.47, gableEave: 14.6, naveRidge: 18.47, naveEave: 14.6, northTop: 26.79, pinnacleTop: 27.04 },
+  rose: { u: 0.5, h: 11.82 }, door: { u: 0.5, h: 1.8 },
+  focusY: 50,
+  sentence: 'Shape from the 1849 Smillie print and an 1858-65 photo; heights estimated',
+  csv: join(HERE, 'landmarks75.csv'),
+};
+CH.top = Math.max(CH.h.spireApex, CH.h.pinnacleTop);   // H2: the church's highest point (no finial). Measured: the north tower pinnacles stand above the spire apex.
+const CH_CSV_KEYS = { southEave: 'south_tower_eave', spireApex: 'spire_apex', gablePeak: 'gable_peak', gableEave: 'gable_eave', naveRidge: 'nave_ridge', naveEave: 'nave_eave', northTop: 'north_tower_top', pinnacleTop: 'north_pinnacle_top' };
+// Half-plane clip (keep n.(p - a) >= 0). A ring vertex lying on the line is kept only where the ring enters or leaves (a neighbour strictly inside).
+function clipHalf(poly, a, n) {
+  const side = (p) => n[0] * (p[0] - a[0]) + n[1] * (p[1] - a[1]), E = 1e-9, out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const P = poly[i], Q = poly[(i + 1) % poly.length], O = poly[(i - 1 + poly.length) % poly.length];
+    const dp = side(P), dq = side(Q);
+    if (dp > E) out.push(P); else if (Math.abs(dp) <= E && (side(O) > E || dq > E)) out.push(P);
+    if ((dp > E && dq < -E) || (dp < -E && dq > E)) { const t = dp / (dp - dq); out.push([P[0] + t * (Q[0] - P[0]), P[1] + t * (Q[1] - P[1])]); }
+  }
+  const o = []; for (const p of out) if (!o.length || Math.hypot(p[0] - o[o.length - 1][0], p[1] - o[o.length - 1][1]) > 1e-6) o.push(p);
+  if (o.length > 1 && Math.hypot(o[0][0] - o[o.length - 1][0], o[0][1] - o[o.length - 1][1]) < 1e-6) o.pop();
+  return o;
+}
+const polyArea = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+function churchPieces() {               // the check's own pieces, from the json and the pinned ring indexes
+  const R = byId.get(CH.id).geometry.coordinates[0].slice(0, -1).map(([lo, la]) => [toX(lo), toZ(la)]);
+  const A = R[CH.ring.edgeA], B = R[CH.ring.edgeB], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
+  let nb = [-u[1], u[0]];
+  const rm = [(R[CH.ring.rear0][0] + R[CH.ring.rear1][0]) / 2, (R[CH.ring.rear0][1] + R[CH.ring.rear1][1]) / 2], V = R[CH.ring.back];
+  if (nb[0] * (rm[0] - V[0]) + nb[1] * (rm[1] - V[1]) < 0) nb = [-nb[0], -nb[1]];
+  const cut = [V[0] + CH.depth * nb[0], V[1] + CH.depth * nb[1]], neg = (v) => [-v[0], -v[1]];
+  const front = clipHalf(R, cut, neg(nb)), nave = clipHalf(R, cut, nb);
+  const south = clipHalf(front, R[CH.ring.crossS], neg(u)), rest = clipHalf(front, R[CH.ring.crossS], u);
+  const gable = clipHalf(rest, R[CH.ring.crossN], neg(u)), north = clipHalf(rest, R[CH.ring.crossN], u);
+  return { R, u, nb, cut, pieces: { nave, south, gable, north } };
+}
+function polyHealth(p) {                // simple polygon, no zero-length edge, no turn sharper than 150 degrees
+  let minEdge = Infinity, worst = 0, crossings = 0;
+  for (let i = 0; i < p.length; i++) {
+    const a = p[(i - 1 + p.length) % p.length], b = p[i], c = p[(i + 1) % p.length];
+    const v1 = [b[0] - a[0], b[1] - a[1]], v2 = [c[0] - b[0], c[1] - b[1]];
+    minEdge = Math.min(minEdge, Math.hypot(...v2));
+    worst = Math.max(worst, Math.abs(Math.atan2(v1[0] * v2[1] - v1[1] * v2[0], v1[0] * v2[0] + v1[1] * v2[1])) * 180 / Math.PI);
+  }
+  const X = (a, b, c, d) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+  for (let i = 0; i < p.length; i++) for (let k = i + 2; k < p.length; k++) { if (i === 0 && k === p.length - 1) continue; if (X(p[i], p[(i + 1) % p.length], p[k], p[(k + 1) % p.length])) crossings++; }
+  return { minEdge, worst, crossings, ok: minEdge > 0.01 && worst <= 150 && crossings === 0 };
+}
+
 const results = {};   // proof -> { status: 'passed'|'failed'|'not run', detail }
 const set = (k, ok, detail) => { results[k] = { status: ok ? 'passed' : 'failed', detail }; };
-for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1', 'D1', 'D2', 'D3', 'D4', 'D5']) results[k] = { status: 'not run', detail: '' };
+for (const k of ['P1', 'P2', 'P2b', 'P2c', 'P3', 'P6', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1', 'D1', 'D2', 'D3', 'D4', 'D5', 'L1', 'L2', 'L3']) results[k] = { status: 'not run', detail: '' };
 
 function finish(code) {
   console.log('\n=== RESULTS ===');
@@ -257,7 +309,7 @@ const byId = new Map(feats.map((f) => [f.properties.id, f]));
 // ---------- P6 (code part): no HTML injection sinks, no storage ----------
 if (!existsSync(PAGE_FILE)) {
   set('P6', false, 'page file missing');
-  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1', 'D1', 'D2', 'D3', 'D4', 'D5']) results[k] = { status: 'failed', detail: 'page file missing' };
+  for (const k of ['P2', 'P2b', 'P2c', 'P3', 'F1', 'F2', 'F3', 'F5', 'F6', 'K1', 'K2', 'K3', 'K5', 'H2', 'H3', 'H4', 'T1', 'D1', 'D2', 'D3', 'D4', 'D5', 'L1', 'L2', 'L3']) results[k] = { status: 'failed', detail: 'page file missing' };
   finish(1);
 }
 const pageSrc = readFileSync(PAGE_FILE, 'utf8');
@@ -419,7 +471,11 @@ async function main() {
       await page.waitForTimeout(400);
       const card = await page.evaluate(() => { const el = document.getElementById('card'); return el && !el.hidden ? el.textContent : ''; });
       const p = byId.get(id).properties;
+      const camY = await page.evaluate(() => window.__scene3d.camera.position.y);   // plan 75: focus camera raised for the church only
+      const wantY = id === CH.id ? CH.focusY : 40;
+      assert(Math.abs(camY - wantY) < 0.01, `${id}: focus camera at ${camY.toFixed(1)} m (need ${wantY})`, bag);
       const need = [String(id), p.street, p.number, p.materials].filter((v) => v !== null && v !== undefined && v !== '');
+      if (id === CH.id) need.push(CH.sentence);
       const miss = need.filter((v) => !card.includes(String(v)));
       const fixed = ['Outline: Perris atlas 1854 (NYPL, CC0)', 'Height: estimated'].filter((s) => !card.includes(s));
       if (p.name && !card.includes('as written in the atlas')) fixed.push('as written in the atlas');
@@ -659,7 +715,7 @@ async function main() {
     const heightCheck = (info, tag) => {
       let offH = 0, offO = 0, nH = 0; const ex = [];
       for (const i of info) {
-        const h = H73.get(i.id), want = h ? PROFILE73[h.profile].h : OLD_HEIGHT(byId.get(i.id).properties.materials);
+        const h = H73.get(i.id), want = h ? PROFILE73[h.profile].h : (i.id === CH.id && tag === 'full view' ? CH.top : OLD_HEIGHT(byId.get(i.id).properties.materials));   // plan 75: the church's highest point in the full view
         if (h) nH++;
         if (Math.abs(i.top - want) > 0.05) { h ? offH++ : offO++; if (ex.length < 5) ex.push(`${i.id} ${i.top.toFixed(2)}/${want}`); }
       }
@@ -746,6 +802,7 @@ async function main() {
       `unlisted cards keep today's wording (51398609 brick, 51424327 wood)`, bagH4);
     const about73 = await page.evaluate(() => (document.getElementById('about') || {}).textContent || '');
     ABOUT73.forEach((s, i) => assert(about73.includes(s), `About has the pinned sentence ${i + 1} (plans 73, 74)`, bagH4));
+    assert(about73.includes(CH.sentence), `About has the pinned church sentence (plan 75)`, bagH4);
     set('H4', bagH4.every((s) => s.startsWith('ok')), bagH4.join(' | '));
     await page.close();
   } catch (e) { for (const k of ['H2', 'H3', 'H4', 'T1']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
@@ -927,6 +984,150 @@ async function main() {
     assert(nT > 0 && flipped === 0 && noUnder === 0, `details mesh: ${nT} triangles, ${flipped} facing against their normal; cornices without an underside: ${noUnder}`, bagD4);
     set('D4', bagD4.every((s) => s.startsWith('ok')), bagD4.join(' | '));
   } catch (e) { for (const k of ['D1', 'D2', 'D3', 'D4', 'D5']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
+
+  // ---------- Plan 75: L1 church shape, L2 gable face, L3 heights copied from landmarks75.csv ----------
+  try {
+    const bagL1 = [], bagL2 = [], bagL3 = [];
+    const ck = churchPieces();
+    const page = await open('?view=overview');
+    const info = await page.evaluate((id) => {
+      const ms = [], any = [];
+      window.__scene3d.scene.traverse((o) => { if (o.isMesh && o.userData && o.userData.building === true) { any.push(o); if (o.userData.id === id) ms.push(o); } });
+      const c = window.__scene3d.church || null;
+      if (ms.length !== 1) return { n: ms.length, c };
+      const m = ms[0], g = m.geometry, other = any.find((o) => o !== m);
+      m.updateMatrixWorld(true);
+      const e = m.matrixWorld.elements, p = g.attributes.position, uv = g.attributes.uv, pos = [], uvs = [];
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+        uvs.push(uv ? uv.getX(i) : NaN, uv ? uv.getY(i) : NaN);
+      }
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      const tex = (k) => { const t = mats[k] && mats[k].map; return t ? { flipY: t.flipY, wrapS: t.wrapS, wrapT: t.wrapT, rep: [t.repeat.x, t.repeat.y], off: [t.offset.x, t.offset.y], rot: t.rotation, w: t.image && t.image.width, h: t.image && t.image.height } : null; };
+      return { n: 1, house: m.userData.house === true, sameParent: !!other && other.parent === m.parent, indexed: !!g.index, count: p.count,
+        groups: g.groups.map((q) => ({ start: q.start, count: q.count, mi: q.materialIndex })), nMats: mats.length, pos, uvs, tex1: tex(1), tex2: tex(2), c };
+    }, CH.id);
+    // ---- L1 ----
+    assert(info.n === 1 && !info.house && info.sameParent, `church ${CH.id}: meshes ${info.n} (need 1), marked as a house: ${!!info.house}, in the buildings group: ${!!info.sameParent}`, bagL1);
+    const c = info.c;
+    if (info.n === 1 && c && Array.isArray(c.pieces)) {
+      const names = ['nave', 'naveRoof', 'south', 'north', 'gable', 'gableRoof', 'spire', 'pinnacle0', 'pinnacle1', 'pinnacle2', 'pinnacle3'];
+      const got = c.pieces.map((q) => q.name).sort(), want = [...names].sort();
+      assert(JSON.stringify(got) === JSON.stringify(want), `pieces listed: ${got.join(', ')}`, bagL1);
+      const ranges = [...c.pieces].sort((a, b) => a.start - b.start); let at = 0, contig = true;
+      for (const r of ranges) { if (r.start !== at || r.count <= 0) contig = false; at = r.start + r.count; }
+      assert(!info.indexed && contig && at === info.count, `piece vertex ranges cover every vertex once: ${contig && at === info.count} (${at}/${info.count}), non-indexed: ${!info.indexed}`, bagL1);
+      const gs = [...info.groups].sort((a, b) => a.start - b.start); let ga = 0, gc = true;
+      for (const q of gs) { if (q.start !== ga || q.count % 3 || q.mi < 0 || q.mi >= info.nMats) gc = false; ga = q.start + q.count; }
+      assert(gc && ga === info.count, `material groups cover every triangle once: ${gc && ga === info.count} (${ga / 3}/${info.count / 3} triangles)`, bagL1);
+      // back cut: parallel to edge 28-29 within 1 degree, 7.0 m (within 0.05) behind vertex 25, on the rear side
+      const bc = c.cuts && c.cuts.back, V = ck.R[CH.ring.back];
+      if (bc) {
+        const ld = [-bc.n[1], bc.n[0]], ln = Math.hypot(...ld), cosA = Math.abs(ld[0] * ck.u[0] + ld[1] * ck.u[1]) / ln;
+        const ang = Math.acos(Math.min(1, cosA)) * 180 / Math.PI;
+        const nn = [bc.n[0] / Math.hypot(...bc.n), bc.n[1] / Math.hypot(...bc.n)];
+        const dist = Math.abs((V[0] - bc.p[0]) * nn[0] + (V[1] - bc.p[1]) * nn[1]), rear = (bc.p[0] - V[0]) * ck.nb[0] + (bc.p[1] - V[1]) * ck.nb[1] > 0;
+        assert(ang <= 1 && Math.abs(dist - CH.depth) <= 0.05 && rear, `back cut ${ang.toFixed(2)} deg off edge 28-29, ${dist.toFixed(3)} m from vertex 25 (need ${CH.depth}), behind it: ${rear}`, bagL1);
+      } else assert(false, 'page lists no back cut', bagL1);
+      const vtx = (r) => { const out = []; for (let i = r.start; i < r.start + r.count; i++) out.push([info.pos[i * 3], info.pos[i * 3 + 1], info.pos[i * 3 + 2]]); return out; };
+      const piece = Object.fromEntries(c.pieces.map((q) => [q.name, vtx(q)]));
+      const top = (vs) => Math.max(...vs.map((v) => v[1]));
+      let tot = 0;
+      for (const k of ['nave', 'south', 'gable', 'north']) {
+        const exp = ck.pieces[k], h = polyHealth(exp); tot += polyArea(exp);
+        const bot = (piece[k] || []).filter((v) => Math.abs(v[1]) < 0.01).map((v) => [v[0], v[2]]);
+        const near = (p, set) => set.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.05);
+        const missE = exp.filter((p) => !near(p, bot)).length, extra = bot.filter((p) => !near(p, exp)).length;
+        assert(bot.length > 0 && missE === 0 && extra === 0, `${k}: footprint vs the check's own clip: ${exp.length} corners, ${missE} missing, ${extra} page points off it`, bagL1);
+        assert(h.ok, `${k}: simple ${h.crossings === 0}, shortest edge ${h.minEdge.toFixed(2)} m, sharpest turn ${h.worst.toFixed(0)} deg (need <= 150)`, bagL1);
+      }
+      // the check's own pieces must equal the values pinned in landmarks75.csv at step 0 (cut, piece areas, pinnacle corners)
+      const csvRows = existsSync(CH.csv) ? readFileSync(CH.csv, 'utf8').split(/\r?\n/) : [];
+      const num = (re) => { for (const l of csvRows) { const m = l.match(re); if (m) return m.slice(1).map(Number); } return null; };
+      const cp = num(/^cut,back_cut,.*point (-?[\d.]+);(-?[\d.]+), normal (-?[\d.]+);(-?[\d.]+)/);
+      const okCut = cp && Math.hypot(cp[0] - ck.cut[0], cp[1] - ck.cut[1]) <= 0.05 && Math.hypot(cp[2] - ck.nb[0], cp[3] - ck.nb[1]) <= 0.001;
+      const badA = ['nave', 'south', 'gable', 'north'].filter((k) => { const a = num(new RegExp(`^piece_area,${k},(-?[\\d.]+)`)); return !a || Math.abs(a[0] - polyArea(ck.pieces[k])) > 0.05; });
+      const pc = num(/^pinnacle,north_tower_corners,"ring 24; ring 29; back-cut crossings (-?[\d.]+),(-?[\d.]+); (-?[\d.]+),(-?[\d.]+)"/);
+      const backC = ck.pieces.north.filter((p) => Math.abs((p[0] - ck.cut[0]) * ck.nb[0] + (p[1] - ck.cut[1]) * ck.nb[1]) < 1e-6);
+      const okPc = pc && backC.length === 2 && [[pc[0], pc[1]], [pc[2], pc[3]]].every((q) => backC.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.05));
+      assert(!!okCut && badA.length === 0 && !!okPc, `check's pieces equal landmarks75.csv: back cut ${!!okCut}, piece areas ${badA.length ? 'off ' + badA.join(', ') : 'all 4'}, pinnacle back corners ${!!okPc}`, bagL1);
+      const outA = polyArea(ck.R);
+      assert(Math.abs(tot - outA) <= 0.1, `piece areas ${tot.toFixed(2)} m2 vs outline ${outA.toFixed(2)} m2 (page toX/toZ)`, bagL1);
+      const tops = { nave: CH.h.naveEave, south: CH.h.southEave, gable: CH.h.gableEave, north: CH.h.northTop, naveRoof: CH.h.naveRidge, gableRoof: CH.h.gablePeak, spire: CH.h.spireApex,
+        pinnacle0: CH.h.pinnacleTop, pinnacle1: CH.h.pinnacleTop, pinnacle2: CH.h.pinnacleTop, pinnacle3: CH.h.pinnacleTop };
+      const offTop = Object.entries(tops).filter(([k, h]) => !piece[k] || Math.abs(top(piece[k]) - h) > 0.1).map(([k]) => `${k} ${piece[k] ? top(piece[k]).toFixed(2) : '-'}/${tops[k]}`);
+      assert(offTop.length === 0, `piece tops at their pinned heights: ${offTop.length ? 'off ' + offTop.join(', ') : 'all 11'}`, bagL1);
+      if (piece.spire) {
+        const ap = piece.spire.reduce((a, v) => (v[1] > a[1] ? v : a));
+        assert(inPoly(ap[0], ap[2], ck.pieces.south), `spire apex (${ap[0].toFixed(2)}, ${ap[2].toFixed(2)}) over the south tower: ${inPoly(ap[0], ap[2], ck.pieces.south)}`, bagL1);
+      }
+      const onCut = (p) => Math.abs((p[0] - ck.cut[0]) * ck.nb[0] + (p[1] - ck.cut[1]) * ck.nb[1]) < 1e-6;
+      const corners = [...CH.ring.pinFront.map((i) => ck.R[i]), ...ck.pieces.north.filter(onCut)];
+      const used = new Set(); let onCorner = 0;
+      for (const k of ['pinnacle0', 'pinnacle1', 'pinnacle2', 'pinnacle3']) {
+        const base = (piece[k] || []).filter((v) => Math.abs(v[1] - CH.h.northTop) < 0.01);
+        const j = corners.findIndex((q, ix) => !used.has(ix) && base.some((v) => Math.hypot(v[0] - q[0], v[2] - q[1]) <= 0.05));
+        if (j >= 0) { used.add(j); onCorner++; }
+      }
+      assert(corners.length === 4 && onCorner === 4, `pinnacles standing on the 4 pinned north tower corners at ${CH.h.northTop} m: ${onCorner} (corners found ${corners.length})`, bagL1);
+      // ---- L2: gable face ----
+      const gp = ck.pieces.gable, tOf = (p) => (p[0] - ck.R[CH.ring.back][0]) * ck.nb[0] + (p[1] - ck.R[CH.ring.back][1]) * ck.nb[1];
+      let fe = null; gp.forEach((a, i) => { const b = gp[(i + 1) % gp.length], t = (tOf(a) + tOf(b)) / 2; if (!fe || t < fe.t) fe = { a, b, t }; });
+      if (Math.hypot(fe.a[0] - ck.R[CH.ring.crossN][0], fe.a[1] - ck.R[CH.ring.crossN][1]) < 1e-6) fe = { a: fe.b, b: fe.a, t: fe.t };   // run south to north: from the cross cut through 21 to vertex 23
+      const FL = Math.hypot(fe.b[0] - fe.a[0], fe.b[1] - fe.a[1]), fu = [(fe.b[0] - fe.a[0]) / FL, (fe.b[1] - fe.a[1]) / FL];
+      const tris = []; for (const q of info.groups) if (q.mi === 2) for (let i = q.start; i < q.start + q.count; i += 3) tris.push([i, i + 1, i + 2]);
+      const P3 = (i) => [info.pos[i * 3], info.pos[i * 3 + 1], info.pos[i * 3 + 2]], UV = (i) => [info.uvs[i * 2], info.uvs[i * 2 + 1]];
+      let offFace = 0;
+      for (const t of tris) for (const i of t) { const p = P3(i), s = (p[0] - fe.a[0]) * fu[0] + (p[2] - fe.a[1]) * fu[1], d = Math.abs((p[0] - fe.a[0]) * fu[1] - (p[2] - fe.a[1]) * fu[0]); if (d > 0.05 || s < -0.05 || s > FL + 0.05) offFace++; }
+      assert(info.nMats >= 3 && tris.length > 0 && offFace === 0, `gable face slot [2]: ${tris.length} triangles, ${offFace} vertices off the gable's front edge (${FL.toFixed(2)} m)`, bagL2);
+      const t2 = info.tex2;
+      assert(!!t2 && t2.wrapS === 1001 && t2.wrapT === 1001 && t2.rot === 0 && t2.flipY === true, `gable face texture clamped (ClampToEdge both ways), no rotation, flipY (canvas row 0 = top): ${!!t2 && t2.wrapS === 1001 && t2.wrapT === 1001 && t2.flipY === true}`, bagL2);
+      const samples = [];
+      for (const [tag, pin] of [['rose window', CH.rose], ['door', CH.door]]) {
+        const P = [fe.a[0] + pin.u * FL * fu[0], pin.h, fe.a[1] + pin.u * FL * fu[1]];
+        let hit = null;
+        for (const t of tris) {
+          const [A, B, C] = t.map(P3), v0 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v1 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], v2 = [P[0] - A[0], P[1] - A[1], P[2] - A[2]];
+          const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+          const d00 = dot(v0, v0), d01 = dot(v0, v1), d11 = dot(v1, v1), d20 = dot(v2, v0), d21 = dot(v2, v1), den = d00 * d11 - d01 * d01;
+          if (Math.abs(den) < 1e-12) continue;
+          const b1 = (d11 * d20 - d01 * d21) / den, b2 = (d00 * d21 - d01 * d20) / den, b0 = 1 - b1 - b2;
+          const q = [A[0] + b1 * v0[0] + b2 * v1[0], A[1] + b1 * v0[1] + b2 * v1[1], A[2] + b1 * v0[2] + b2 * v1[2]];
+          if (Math.min(b0, b1, b2) < -1e-4 || Math.hypot(q[0] - P[0], q[1] - P[1], q[2] - P[2]) > 0.05) continue;
+          const [ua, ub, uc] = t.map(UV); hit = [b0 * ua[0] + b1 * ub[0] + b2 * uc[0], b0 * ua[1] + b1 * ub[1] + b2 * uc[1]]; break;
+        }
+        if (!hit) { assert(false, `${tag}: pinned point (u ${pin.u}, ${pin.h} m) not on the gable face`, bagL2); continue; }
+        const want = [pin.u, pin.h / CH.h.gablePeak];
+        assert(Math.abs(hit[0] - want[0]) <= 0.01 && Math.abs(hit[1] - want[1]) <= 0.01, `${tag}: uv (${hit[0].toFixed(3)}, ${hit[1].toFixed(3)}) at the pinned rule (${want[0].toFixed(3)}, ${want[1].toFixed(3)})`, bagL2);
+        const tu = Math.min(1, Math.max(0, hit[0] * t2.rep[0] + t2.off[0])), tv = Math.min(1, Math.max(0, hit[1] * t2.rep[1] + t2.off[1]));
+        samples.push({ tag, tu, tv });
+      }
+      const px = await page.evaluate(({ id, samples }) => {
+        let m = null; window.__scene3d.scene.traverse((o) => { if (o.isMesh && o.userData && o.userData.building === true && o.userData.id === id) m = o; });
+        const read = (img) => { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g.getImageData(0, 0, cv.width, cv.height); };
+        const lum = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const f = read(m.material[2].map.image), out = samples.map((s) => { const x = Math.min(f.width - 1, Math.floor(s.tu * f.width)), y = Math.min(f.height - 1, Math.floor((1 - s.tv) * f.height)); return { tag: s.tag, l: lum(f.data, (y * f.width + x) * 4) }; });
+        const w = read(m.material[1].map.image); let dark = 0; for (let i = 0; i < w.data.length; i += 4) if (lum(w.data, i) < 80) dark++;
+        return { out, wallDark: dark, wallPx: w.width * w.height };
+      }, { id: CH.id, samples }).catch((e) => ({ err: e.message }));
+      if (px.err) assert(false, 'texture read: ' + px.err, bagL2);
+      else {
+        for (const s of px.out) assert(s.l < 80, `${s.tag}: texture reads dark there (luminance ${s.l.toFixed(0)}, need < 80)`, bagL2);
+        assert(px.wallDark === 0, `wall slot [1] texture has no rose window: ${px.wallDark} dark pixels of ${px.wallPx} (one full repeat)`, bagL2);
+      }
+    } else { assert(false, 'page lists no church pieces (window.__scene3d.church)', bagL1); assert(false, 'no church mesh to read', bagL2); }
+    // ---- L3: copy check, page heights = landmarks75.csv ----
+    const rows = existsSync(CH.csv) ? readFileSync(CH.csv, 'utf8').split(/\r?\n/).map((l) => l.split(',')) : [];
+    const csvH = Object.fromEntries(rows.filter((r) => r[0] === 'height').map((r) => [r[1], Number(r[2])]));
+    const ph = (c && c.heights) || {};
+    const badL3 = Object.entries(CH_CSV_KEYS).filter(([k, ck2]) => !(Math.abs(CH.h[k] - csvH[ck2]) <= 0.005 && Math.abs(ph[k] - csvH[ck2]) <= 0.005)).map(([k, ck2]) => `${k} pinned ${CH.h[k]} page ${ph[k]} csv ${csvH[ck2]}`);
+    assert(rows.length > 0 && badL3.length === 0, `heights: check pins, page and landmarks75.csv agree on ${Object.keys(CH_CSV_KEYS).length - badL3.length}/${Object.keys(CH_CSV_KEYS).length}${badL3.length ? ' (' + badL3.join('; ') + ')' : ''}`, bagL3);
+    set('L1', bagL1.every((s) => s.startsWith('ok')), bagL1.join(' | '));
+    set('L2', bagL2.every((s) => s.startsWith('ok')), bagL2.join(' | '));
+    set('L3', bagL3.every((s) => s.startsWith('ok')), bagL3.join(' | '));
+    await page.close();
+  } catch (e) { for (const k of ['L1', 'L2', 'L3']) if (results[k].status === 'not run') set(k, false, 'error: ' + e.message); }
 
   // ---------- K6: screenshot from the south gate along the park's long axis, for Stephen (no pixel test) ----------
   try {
