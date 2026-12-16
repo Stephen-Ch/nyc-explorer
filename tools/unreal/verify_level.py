@@ -65,7 +65,7 @@ def read_mesh(sm):
     dm = unreal.DynamicMesh()
     dm = pick(unreal.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(
         sm, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(), unreal.GeometryScriptMeshReadLOD()), unreal.DynamicMesh)
-    q, lu = unreal.GeometryScript_MeshQueries, unreal.GeometryScript_ListUtilities
+    q, lu = unreal.GeometryScript_MeshQueries, unreal.GeometryScript_List
     pos = pick(q.get_all_vertex_positions(dm, False), unreal.GeometryScriptVectorList)
     tri = pick(q.get_all_triangle_indices(dm, False), unreal.GeometryScriptTriangleList)
     points = list(lu.convert_vector_list_to_array(pos))
