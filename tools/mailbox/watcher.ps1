@@ -56,13 +56,14 @@ function Invoke-Git([string[]]$GitArgs, [string]$Dir = $Mailbox) {
     $psi.UseShellExecute = $false
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
-    $basic = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$($script:Token)"))
     $e = $psi.Environment
-    $e['GIT_CONFIG_COUNT'] = '2'
+    $e['GIT_CONFIG_COUNT'] = '3'
     $e['GIT_CONFIG_KEY_0'] = 'http.extraHeader'
-    $e['GIT_CONFIG_VALUE_0'] = "Authorization: Basic $basic"
+    $e['GIT_CONFIG_VALUE_0'] = "Authorization: Basic $($script:TokenB64)"
     $e['GIT_CONFIG_KEY_1'] = 'credential.helper'
     $e['GIT_CONFIG_VALUE_1'] = ''
+    $e['GIT_CONFIG_KEY_2'] = 'core.autocrlf'   # MinGit's own config turns this on; evidence must stay byte for byte
+    $e['GIT_CONFIG_VALUE_2'] = 'false'
     $e['GIT_TERMINAL_PROMPT'] = '0'
     $e['GIT_AUTHOR_NAME'] = 'vagon-mailbox'; $e['GIT_AUTHOR_EMAIL'] = 'vagon-mailbox'
     $e['GIT_COMMITTER_NAME'] = 'vagon-mailbox'; $e['GIT_COMMITTER_EMAIL'] = 'vagon-mailbox'
@@ -78,7 +79,12 @@ function Push-WithRetry {
         $r = Invoke-Git @('push', '-q', 'origin', 'HEAD:main')
         if ($r.Code -eq 0) { return $true }
         Say "push try $i failed: $($r.Err.Trim())"
-        $null = Invoke-Git @('pull', '-q', '--rebase', 'origin', 'main')
+        $pl = Invoke-Git @('pull', '-q', '--rebase', 'origin', 'main')
+        if ($pl.Code -ne 0) {
+            $null = Invoke-Git @('rebase', '--abort')
+            Say "pull before retry failed: $($pl.Err.Trim())"
+            return $false
+        }
     }
     return $false
 }
@@ -89,9 +95,12 @@ function Stop-Computer([string]$reason) {
         $dest = Join-Path $Mailbox 'vagon'
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -LiteralPath $SessionLog -Destination (Join-Path $dest 'WATCHER-SESSION.log') -Force
-        $null = Invoke-Git @('add', '--', 'vagon/WATCHER-SESSION.log')
-        $null = Invoke-Git @('commit', '-q', '-m', "vagon: session log ($reason)")
-        $null = Push-WithRetry
+        if (Test-Secret @((Join-Path $dest 'WATCHER-SESSION.log'))) { Write-Host 'session log not pushed: secret found' }
+        else {
+            $null = Invoke-Git @('add', '--', 'vagon/WATCHER-SESSION.log')
+            $null = Invoke-Git @('commit', '-q', '-m', "vagon: session log ($reason)")
+            $null = Push-WithRetry
+        }
     } catch { Write-Host "session log push failed: $($_.Exception.Message)" }
     $parts = $ShutdownCommand -split ' '
     & $parts[0] @($parts | Select-Object -Skip 1)
@@ -160,7 +169,7 @@ function Invoke-Job([string]$Id, [string]$Dest) {
 function Test-Secret([string[]]$Files) {
     foreach ($f in $Files) {
         $text = [IO.File]::ReadAllText($f)
-        if ($text.Contains('github_pat_') -or ($script:Token -and $text.Contains($script:Token))) { return $f }
+        if ($text.Contains('github_pat_') -or ($script:Token -and ($text.Contains($script:Token) -or $text.Contains($script:TokenB64)))) { return $f }
     }
     return $null
 }
@@ -177,6 +186,7 @@ if ($TestTokenFromEnv) {
     $sec.Dispose()
 }
 if (-not $script:Token) { Write-Host 'No token given. Stopping.'; exit 1 }
+$script:TokenB64 = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$($script:Token)"))
 
 Say "watcher start, poll $PollSeconds s, job limit $([int]($TimeoutMs / 1000)) s"
 
@@ -211,7 +221,7 @@ while ($true) {
     if (($now - $StartedAt).TotalHours -ge $MaxHours) { Stop-Computer 'max time' }
     if (($now - $script:LastActivity).TotalMinutes -ge $IdleMinutes) { Stop-Computer 'idle' }
     $pull = Invoke-Git @('pull', '-q', '--rebase', 'origin', 'main')
-    if ($pull.Code -ne 0) { Say "pull failed: $($pull.Err.Trim())"; Start-Sleep -Seconds $PollSeconds; continue }
+    if ($pull.Code -ne 0) { $null = Invoke-Git @('rebase', '--abort'); Say "pull failed: $($pull.Err.Trim())"; Start-Sleep -Seconds $PollSeconds; continue }
     $done = @(Get-Content -LiteralPath $DoneFile | Where-Object { $_ })
     $job = $null
     $jobsDir = Join-Path $Mailbox 'jobs'

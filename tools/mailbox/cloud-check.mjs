@@ -83,7 +83,8 @@ export function judge(dir) {
   const wlPath = path.join(dir, 'WATCHER.log');
   if (!fs.existsSync(wlPath)) return r('BLOCKED', 'no WATCHER.log');
   const wl = readKV(fs.readFileSync(wlPath, 'utf8'));
-  if (wl.JOB_ID && wl.JOB_ID !== job.id) return r('FAIL', 'WATCHER.log is for another job');
+  if (!wl.JOB_ID) return r('BLOCKED', 'WATCHER.log has no JOB_ID');
+  if (wl.JOB_ID !== job.id) return r('FAIL', 'WATCHER.log is for another job');
   if (wl.TIMEOUT === 'yes') return r('FAIL', 'timeout');
   if (wl.OUT_EXTRA && wl.OUT_EXTRA !== 'none') return r('FAIL', `watcher dropped extra files: ${wl.OUT_EXTRA}`);
   const stPath = path.join(dir, 'claude-stream.jsonl');
@@ -109,6 +110,16 @@ export function judge(dir) {
   for (const e of events) if (e.type === 'user' && Array.isArray(e.message?.content))
     for (const b of e.message.content) if (b.type === 'tool_result' && reads.has(b.tool_use_id) && b.is_error !== true) { const v = resultVersions(b.content); if (v) read = v; }
   if (!read) return r('FAIL', 'no successful Build.version read');
+  // the stream itself must show this run writing RESULT.md with this job's nonce (no replayed streams)
+  const writes = new Map();
+  for (const e of events) if (e.type === 'assistant' && Array.isArray(e.message?.content))
+    for (const b of e.message.content) if (b.type === 'tool_use' && ['Write', 'Edit', 'MultiEdit'].includes(b.name)
+      && /(^|\/)out\/result\.md$/.test(normPath(b.input?.file_path))
+      && JSON.stringify(b.input).includes(job.nonce)) writes.set(b.id, true);
+  let wrote = false;
+  for (const e of events) if (e.type === 'user' && Array.isArray(e.message?.content))
+    for (const b of e.message.content) if (b.type === 'tool_result' && writes.has(b.tool_use_id) && b.is_error !== true) wrote = true;
+  if (!wrote) return r('FAIL', 'stream shows no successful write of out/RESULT.md with this nonce');
   const got = [res.MajorVersion, res.MinorVersion, res.PatchVersion].map((x) => (/^\d+$/.test(x ?? '') ? Number(x) : NaN));
   if (got.join('.') !== read.join('.')) return r('FAIL', `RESULT version ${got.join('.')} differs from the read ${read.join('.')}`);
   const results = events.filter((e) => e.type === 'result');
@@ -136,7 +147,13 @@ function commitAndPush(repo, files, msg, push) {
     for (let i = 1; ; i++) {
       try { git(repo, 'push', '-q', 'origin', 'HEAD:main'); break; } catch (e) {
         if (i >= 5) throw new Error('push failed 5 times');
-        git(repo, ...GIT_ID, 'pull', '-q', '--rebase', 'origin', 'main');
+        try { git(repo, ...GIT_ID, 'pull', '-q', '--rebase', 'origin', 'main'); } catch {
+          // another check run wrote SUMMARY.md first: drop this run's commit; the next run redoes the work
+          try { git(repo, 'rebase', '--abort'); } catch {}
+          git(repo, 'reset', '-q', '--hard', 'origin/main');
+          git(repo, 'clean', '-q', '-fd', '--', 'jobs');
+          throw new Error('clash with another check run; nothing recorded by this run, the next run redoes it');
+        }
       }
     }
   }
@@ -145,6 +162,7 @@ function commitAndPush(repo, files, msg, push) {
 function newJob(repo, id, { expires, shutdownAfter }) {
   const dir = path.join(repo, 'jobs', id);
   if (fs.existsSync(dir)) throw new Error(`${id} already exists`);
+  if (!fs.existsSync(templateFor(repo))) throw new Error('job-text.md missing next to cloud-check.mjs; copy it into the mailbox');
   fs.mkdirSync(dir, { recursive: true });
   const f = { id, nonce: crypto.randomBytes(16).toString('hex'), expires, shutdownAfter };
   fs.writeFileSync(path.join(dir, 'JOB.md'), renderJob(f, templateFor(repo)));
@@ -153,8 +171,9 @@ function newJob(repo, id, { expires, shutdownAfter }) {
 function templateFor(repo) { const t = path.join(repo, 'job-text.md'); return fs.existsSync(t) ? t : path.join(HERE, 'job-text.md'); }
 const sixHours = () => isoNow(new Date(Date.now() + 6 * 3600e3));
 
-export function runCheck({ repo = process.cwd(), push = true, now = new Date() } = {}) {
-  if (push && hasRemote(repo)) git(repo, ...GIT_ID, 'pull', '-q', '--rebase', 'origin', 'main');
+const GRACE_MS = 30 * 60e3; // job limit 20 min plus push time: a late result must still be judged
+export function runCheck({ repo = process.cwd(), push = true, now = new Date(), pullFirst = true } = {}) {
+  if (push && pullFirst && hasRemote(repo)) git(repo, ...GIT_ID, 'pull', '-q', '--rebase', 'origin', 'main');
   const sumPath = path.join(repo, 'SUMMARY.md');
   let summary = fs.existsSync(sumPath) ? fs.readFileSync(sumPath, 'utf8') : '# Mailbox summary\n\n';
   const has = (id) => summary.split('\n').some((l) => l.includes(` . ${id} . `));
@@ -171,7 +190,7 @@ export function runCheck({ repo = process.cwd(), push = true, now = new Date() }
     else {
       let exp = null;
       try { exp = Date.parse(parseJob(fs.readFileSync(path.join(dir, 'JOB.md'), 'utf8')).expires); } catch { v = { verdict: 'BLOCKED', reason: 'JOB.md unreadable' }; }
-      if (!v && exp < now.getTime()) v = { verdict: 'BLOCKED', reason: 'expired with no result' };
+      if (!v && exp + GRACE_MS < now.getTime()) v = { verdict: 'BLOCKED', reason: 'expired with no result' };
       if (!v) continue; // still waiting
     }
     summary += `- ${isoNow(now)} . ${id} . ${v.verdict} . ${v.reason}\n`;

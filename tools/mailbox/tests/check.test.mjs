@@ -213,7 +213,7 @@ test('check: two overlapping runs; the second stops cleanly and records nothing 
   const b = path.join(base, 'b'); G(base, 'clone', '-q', bare, b);
   // b judges first but has not pushed yet; a judges and pushes; then b pushes and clashes on SUMMARY.md
   runCheck({ repo: a, push: true });
-  assert.throws(() => runCheck({ repo: b, push: true, pullFirst: false }), /clash/);
+  assert.throws(() => runCheck({ repo: b, push: true, pullFirst: false, now: new Date(Date.now() - 60e3) }), /clash/);
   assert.equal(G(b, 'status', '--porcelain').trim(), '');
   assert.match(runCheck({ repo: b, push: true }), /nothing new/);
   G(a, 'pull', '-q', 'origin', 'main');

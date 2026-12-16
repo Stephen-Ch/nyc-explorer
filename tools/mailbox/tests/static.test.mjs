@@ -71,7 +71,10 @@ test('watcher: the shutdown session-log push is scanned for secrets too', () => 
 });
 
 test('watcher: secret scan also looks for the base64 git header form of the token', () => {
-  assert.match(read('watcher.ps1'), /ToBase64String[\s\S]*function Test-Secret[\s\S]*\$script:TokenB64/);
+  const w = read('watcher.ps1');
+  assert.match(w, /\$script:TokenB64 = \[Convert\]::ToBase64String/);
+  const fn = w.slice(w.indexOf('function Test-Secret'), w.indexOf('function New-Nonce'));
+  assert.match(fn, /\$script:TokenB64/);
 });
 
 test('PowerShell scripts parse', () => {
