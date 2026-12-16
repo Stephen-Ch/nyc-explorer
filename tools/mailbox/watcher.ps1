@@ -81,9 +81,14 @@ function Push-WithRetry {
         Say "push try $i failed: $($r.Err.Trim())"
         $pl = Invoke-Git @('pull', '-q', '--rebase', 'origin', 'main')
         if ($pl.Code -ne 0) {
-            $null = Invoke-Git @('rebase', '--abort')
             Say "pull before retry failed: $($pl.Err.Trim())"
-            return $false
+            $git = Join-Path $Mailbox '.git'
+            if ((Test-Path (Join-Path $git 'rebase-merge')) -or (Test-Path (Join-Path $git 'rebase-apply'))) {
+                $null = Invoke-Git @('rebase', '--abort')
+                Say 'rebase conflict: giving up'
+                return $false
+            }
+            Start-Sleep -Seconds 10   # network trouble: keep the remaining tries
         }
     }
     return $false
@@ -264,7 +269,7 @@ while ($true) {
         Stop-Computer 'secret found'
     }
     $null = Invoke-Git @('commit', '-q', '-m', "vagon: $($job.Id) result")
-    if (-not (Push-WithRetry)) { Stop-Computer 'push failed 5 times' }
+    if (-not (Push-WithRetry)) { Stop-Computer 'push failed' }
     Say "PUSHED $($job.Id)"
     if ($job.ShutdownAfter) { Stop-Computer 'job asked' }
 }
