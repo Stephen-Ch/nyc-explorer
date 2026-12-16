@@ -88,13 +88,33 @@ def main():
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
-    levels.load_level('/Engine/Maps/Entry')        # make sure the old level is not open before deleting it
-    if assets.does_directory_exist(ROOT):
-        if not assets.delete_directory(ROOT) or assets.does_directory_exist(ROOT) and assets.list_assets(ROOT, True):
-            raise SystemExit('could not delete old %s; stopping so nothing is doubled' % ROOT)
-        log('deleted old ' + ROOT)
-    if not levels.new_level(a['level']):
+    # UE 5.9: delete_directory does not really remove a saved map in the same session, and new_level then
+    # fails with "An asset already exists at this location". So: if the level exists, reuse it, emptied of
+    # every actor; the old mesh assets are deleted and made again. Nothing can be doubled (checked below).
+    level_existed = assets.does_asset_exist(a['level'])
+    if level_existed:
+        if not levels.load_level(a['level']):
+            raise SystemExit('could not open existing level ' + a['level'])
+        old = list(actors.get_all_level_actors())
+        if old:
+            actors.destroy_actors(old)
+        if not levels.save_current_level():
+            raise SystemExit('could not save emptied level ' + a['level'])
+        log('emptied existing level %s (%d actors removed)' % (a['level'], len(old)))
+    # UE 5.9: delete_directory of 610 meshes ran >14 min with no progress (killed). So old meshes are NOT deleted:
+    # each build writes its meshes to a new folder Meshes_<time>; old folders are unused (no actor uses them)
+    # and can be removed from disk while the editor is closed.
+    mesh_dir = MESH_DIR + '_' + time.strftime('%Y%m%d_%H%M%S')
+    if assets.does_directory_exist(mesh_dir) and assets.list_assets(mesh_dir, True):
+        raise SystemExit('mesh folder %s already has assets; stopping' % mesh_dir)
+    log('meshes go to ' + mesh_dir)
+    if level_existed:
+        pass                                       # the emptied level is still the open level
+    elif not levels.new_level(a['level']):
         raise SystemExit('new_level failed for ' + a['level'])
+    start = list(actors.get_all_level_actors())
+    if any(isinstance(x, unreal.StaticMeshActor) for x in start):
+        raise SystemExit('level still has StaticMeshActors before building; stopping so nothing is doubled')
 
     made, problems = 0, []
     for b in buildings:
@@ -108,8 +128,10 @@ def main():
             for name, val in (('enable_nanite', False), ('enable_collision', False), ('enable_recompute_normals', True)):
                 if hasattr(opts, name):
                     setattr(opts, name, val)
-            sm = pick_mesh(unreal.GeometryScript_CreateNewAsset.create_new_static_mesh_asset_from_mesh(
-                dm, '%s/SM_%d' % (MESH_DIR, bid), opts))
+            # UE 5.9 Python name is GeometryScript_NewAssetUtils (ScriptName in CreateNewAssetUtilityFunctions.h)
+            new_asset_lib = getattr(unreal, 'GeometryScript_NewAssetUtils', None) or unreal.GeometryScript_CreateNewAsset
+            sm = pick_mesh(new_asset_lib.create_new_static_mesh_asset_from_mesh(
+                dm, '%s/SM_%d' % (mesh_dir, bid), opts))
             if sm is None:
                 problems.append((bid, 'mesh asset not created')); continue
             act = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
@@ -122,9 +144,10 @@ def main():
             log('%d built' % made)
 
     in_level = [x for x in actors.get_all_level_actors() if isinstance(x, unreal.StaticMeshActor)]
-    saved_assets = assets.save_directory(ROOT, only_if_is_dirty=False, recursive=True)
+    saved_assets = assets.save_directory(mesh_dir, only_if_is_dirty=False, recursive=True)
     saved_level = levels.save_current_level()
-    result = {'blocks': os.path.abspath(a['blocks']), 'level': a['level'], 'flip_north_south': a['flip'],
+    result = {'blocks': os.path.abspath(a['blocks']), 'level': a['level'], 'level_reused_emptied': level_existed, 'mesh_dir': mesh_dir,
+              'flip_north_south': a['flip'],
               'buildings_in_file': len(buildings), 'built': made, 'static_mesh_actors_in_level': len(in_level),
               'saved_assets': bool(saved_assets), 'saved_level': bool(saved_level), 'problems': problems[:50],
               'seconds': round(time.time() - t0, 1), 'engine': unreal.SystemLibrary.get_engine_version()}

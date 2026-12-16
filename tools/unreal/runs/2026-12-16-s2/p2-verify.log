@@ -1,0 +1,434 @@
+﻿LogInit: Display: Running engine for game: Plan78
+LogCore: Display: Requested channels: 'cpu,gpu,frame,log,bookmark,screenshot,region'
+LogTrace: Display: Control listening on port 1985
+LogCsvProfiler: Display: Metadata set : platform="Windows"
+LogCsvProfiler: Display: Metadata set : config="Development"
+LogCsvProfiler: Display: Metadata set : buildversion="++UE5+Release-5.9-CL-61469031"
+LogCsvProfiler: Display: Metadata set : engineversion="5.9.0-61469031+++UE5+Release-5.9"
+LogCsvProfiler: Display: Metadata set : enginereleaseversion="5.9.0"
+LogCsvProfiler: Display: Metadata set : os="Windows Server 2022 (24H2) [10.0.26100.7462] "
+LogCsvProfiler: Display: Metadata set : cpu="AuthenticAMD|AMD EPYC 7R32"
+LogCsvProfiler: Display: Metadata set : pgoenabled="0"
+LogCsvProfiler: Display: Metadata set : pgoprofilingenabled="0"
+LogCsvProfiler: Display: Metadata set : ltoenabled="0"
+LogCsvProfiler: Display: Metadata set : asan="0"
+LogCsvProfiler: Display: Metadata set : mergedmodules="0"
+LogCsvProfiler: Display: Metadata set : compacttset="0"
+LogCsvProfiler: Display: Metadata set : commandline="" C:/p78/nyc-explorer-main/tools/unreal/Plan78/Plan78.uproject -ExecutePythonScript="C:/p78/nyc-explorer-main/tools/unreal/verify_level.py --out C:/p78/nyc-explorer-main/tools/unreal/runs/p2-verify.json" -unattended -nosplash -stdout""
+LogCsvProfiler: Display: Metadata set : loginid="a452ca6a260f41b9a90319ecbb040e75"
+LogCsvProfiler: Display: Metadata set : llm="0"
+LogCsvProfiler: Display: Metadata set : zenstreaming="0"
+LogCsvProfiler: Display: Metadata set : systemresolution.resx="1280"
+LogCsvProfiler: Display: Metadata set : systemresolution.resy="720"
+LogAudio: Display: Pre-Initializing Audio Device Manager...
+LogAudio: Display: AudioInfo: 'OPUS' Registered
+LogAudioDebug: Display: Lib vorbis DLL was dynamically loaded.
+LogAudio: Display: AudioInfo: 'OGG' Registered
+LogAudio: Display: AudioInfo: 'ADPCM' Registered
+LogAudio: Display: AudioInfo: 'PCM' Registered
+LogAudio: Display: AudioInfo: 'BINKA' Registered
+LogAudio: Display: AudioInfo: 'RADA' Registered
+LogAudio: Display: Audio Device Manager Pre-Initialized
+LogAssetRegistry: Display: FindShardedCacheFiles: 1 via .ref, 0 via migration fallback, 1 total
+Using bundled DotNet SDK version: 10.0 win-x64
+Running UnrealBuildTool: dotnet "..\..\Engine\Binaries\DotNET\UnrealBuildTool\UnrealBuildTool.dll" -Mode=ValidatePlatforms -OutputSDKs  -AllPlatforms  -project="C:/p78/nyc-explorer-main/tools/unreal/Plan78/Plan78.uproject" -log="C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/Logs/AutoSDKInfo.txt" -verbose -timestamps
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PreLoad): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+LogAssetRegistry: Display: LoadCacheFiles: loading 1 cache files, memory-mapping=enabled
+LogConfig: Display: Loading IOS ini files took 0.06 seconds
+LogConfig: Display: Loading Mac ini files took 0.06 seconds
+LogConfig: Display: Loading Android ini files took 0.07 seconds
+LogConfig: Display: Loading Linux ini files took 0.10 seconds
+LogConfig: Display: Loading VulkanPC ini files took 0.06 seconds
+LogConfig: Display: Loading TVOS ini files took 0.07 seconds
+LogConfig: Display: Loading Unix ini files took 0.07 seconds
+LogConfig: Display: Loading Windows ini files took 0.07 seconds
+LogConfig: Display: Loading VisionOS ini files took 0.05 seconds
+LogAssetRegistry: Display: Asset registry cache read as 120.6 MiB from ../../../../../../../p78/nyc-explorer-main/tools/unreal/Plan78/Intermediate/CachedAssetRegistry/CachedAssetRegistry_0_DA9C415D4531C74E0AD7B488714C06F4.bin (memory-mapped=yes)
+Log file: C:\p78\nyc-explorer-main\tools\unreal\Plan78\Saved\Logs\AutoSDKInfo.txt
+##PlatformValidate: Win64 INVALID 10.0.26100.0
+##PlatformValidate: Mac INVALID 26.1.1
+##PlatformValidate: IOS INVALID 26.1.1
+##PlatformValidate: Android INVALID r27c
+##PlatformValidate: Linux INVALID v26_clang-20.1.8-rockylinux8
+##PlatformValidate: LinuxArm64 INVALID <UNKNOWN>
+##PlatformValidate: TVOS INVALID 26.1.1
+##PlatformValidate: VisionOS INVALID <UNKNOWN>
+##PlatformValidate: Wasm INVALID <UNKNOWN>
+Unable to find required SDK version 'MainVersion' for platform LinuxArm64. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform VisionOS. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform Wasm. Check your SDK.json files
+Trace written to file C:\Users\Administrator\AppData\Local\UnrealBuildTool\Trace.uba with size 1.1kb
+LogAsyncCompilation: Display: MemorySharingInfo: UsedMemory=316MiB, MaxMemoryAvailable=37510MiB
+RenderDocPlugin: Display: RenderDoc plugin will not be loaded. Use '-AttachRenderDoc' on the cmd line or enable 'renderdoc.AutoAttach' in the plugin settings.
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Log is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.CSV is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Horde is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Log is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.CSV is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Horde is disabled for this application
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+[2026.12.16-17.17.05:808][  0]LogCsvProfiler: Display: Metadata set : systemresolution.resx="1920"
+[2026.12.16-17.17.05:808][  0]LogCsvProfiler: Display: Metadata set : systemresolution.resy="1080"
+[2026.12.16-17.17.05:814][  0]LogHAL: Display: Platform has ~ 32 GB [33963421696 / 34359738368 / 32], which maps to Largest [LargestMinGB=32, LargerMinGB=12, DefaultMinGB=8, SmallerMinGB=6, SmallestMinGB=0)
+[2026.12.16-17.17.05:838][  0]LogCsvProfiler: Display: Metadata set : extradevelopmentmemorymb="0"
+[2026.12.16-17.17.05:840][  0]LogObj: Display: Attempting to load config data for Default__DownlinkBandwidthManagerConfig before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+[2026.12.16-17.17.06:606][  0]LogWindowsTouchpad: Display: CacheForceMaxTouchpadSensitivityMode SetMaxTouchpadSensitivity
+[2026.12.16-17.17.06:609][  0]LogObj: Display: Attempting to load config data for Default__SlateThemeManager before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+[2026.12.16-17.17.07:432][  0]LogD3D12RHI: Display: Creating D3D12 RHI with Max Feature Level SM5
+[2026.12.16-17.17.07:439][  0]LogRHI: Display: Timeout Detection and Recovery (TDR) summary: 
+
+	- TDR settings OK - Level: Recover, Delay: 2, DdiDelay: 5
+[2026.12.16-17.17.07:800][  0]LogD3D12RHI: Display: Not using pipeline state disk cache per r.D3D12.PSO.DiskCache=0
+[2026.12.16-17.17.07:800][  0]LogD3D12RHI: Display: Not using driver-optimized pipeline state disk cache per r.D3D12.PSO.DriverOptimizedDiskCache=0
+[2026.12.16-17.17.07:811][  0]LogCsvProfiler: Display: Metadata set : verbatimrhiname="D3D12"
+[2026.12.16-17.17.07:811][  0]LogCsvProfiler: Display: Metadata set : rhiname="D3D12"
+[2026.12.16-17.17.07:811][  0]LogCsvProfiler: Display: Metadata set : rhifeaturelevel="SM5"
+[2026.12.16-17.17.07:811][  0]LogCsvProfiler: Display: Metadata set : shaderplatform="PCD3D_SM5"
+[2026.12.16-17.17.07:811][  0]LogCsvProfiler: Display: Metadata set : gpu="NVIDIA A10G"
+[2026.12.16-17.17.07:811][  0]LogCsvProfiler: Display: Metadata set : gpudriver="616.92"
+[2026.12.16-17.17.07:822][  0]LogTextureFormatASTC: Display: ASTCEnc version 5.0.1 library loaded
+[2026.12.16-17.17.07:822][  0]LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatASTC
+[2026.12.16-17.17.07:822][  0]LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatDXT
+[2026.12.16-17.17.07:823][  0]LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatETC2
+[2026.12.16-17.17.07:823][  0]LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatIntelISPCTexComp
+[2026.12.16-17.17.07:823][  0]LogTextureFormatOodle: Display: Oodle Texture TFO init; latest sdk version = 2.9.16
+[2026.12.16-17.17.07:823][  0]LogTextureFormatOodle: Display: Oodle Texture loading DLL: oo2tex_win64_2.9.16.dll
+[2026.12.16-17.17.07:823][  0]LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatOodle
+[2026.12.16-17.17.07:823][  0]LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatUncompressed
+[2026.12.16-17.17.07:886][  0]LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'Android'
+[2026.12.16-17.17.07:921][  0]LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'IOS'
+[2026.12.16-17.17.07:958][  0]LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'Linux'
+[2026.12.16-17.17.07:996][  0]LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'Mac'
+[2026.12.16-17.17.07:998][  0]LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'TVOS'
+[2026.12.16-17.17.08:034][  0]LogTargetPlatformManager: Display: Loaded TargetPlatform 'Windows'
+[2026.12.16-17.17.08:034][  0]LogTargetPlatformManager: Display: Loaded TargetPlatform 'WindowsEditor'
+[2026.12.16-17.17.08:034][  0]LogTargetPlatformManager: Display: Loaded TargetPlatform 'WindowsServer'
+[2026.12.16-17.17.08:034][  0]LogTargetPlatformManager: Display: Loaded TargetPlatform 'WindowsClient'
+[2026.12.16-17.17.08:034][  0]LogTargetPlatformManager: Display: Building Assets For WindowsEditor
+[2026.12.16-17.17.08:511][  0]LogDerivedDataCache: Display: ../../../Engine/DerivedDataCache/Compressed.ddp: Opened pak cache for reading. (1743 MiB)
+[2026.12.16-17.17.08:513][  0]LogZenServiceInstance: Display: Launching zen utility 'C:/Users/Administrator/Epic Games/UE_5.9/Engine/Binaries/Win64/zen.exe service status'.
+[2026.12.16-17.17.08:670][  0]LogZenServiceInstance: Display: Writing plugin version info to 'C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+[2026.12.16-17.17.08:670][  0]LogZenServiceInstance: Display: Read zen version cache file from 'C:/Users/Administrator/AppData/Local/UnrealEngine/5.9/Saved/Zen/zen.version', version: '5.8.16-202606120834-windows-x64-release-bfcab991'
+[2026.12.16-17.17.08:671][  0]LogZenServiceInstance: Display: Read zen version cache file from 'C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.16-202606120834-windows-x64-release-bfcab991'
+[2026.12.16-17.17.08:671][  0]LogZenServiceInstance: Display: Installed service at 'C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Install/zenserver.exe' is up to date
+[2026.12.16-17.17.08:671][  0]LogZenServiceInstance: Display: Launching executable 'C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Install/zenserver.exe', working dir 'C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Install', data dir 'C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Data', args '--port 8558 --data-dir C:\Users\Administrator\AppData\Local\UnrealEngine\Common\Zen\Data --http asio --gc-cache-duration-seconds 1209600 --gc-interval-seconds 21600 --gc-low-diskspace-threshold 2147483648 --cache-bucket-limit-overwrites --quiet --restrict-content-types --allow-external-oidctoken-exe=false --plugins-config "C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Install/zen_plugins_v1.json" --security-config-path "C:/Users/Administrator/AppData/Local/UnrealEngine/Common/Zen/Install/security-config.json" --owner-pid 11928  --child-id Zen_11928_Startup'
+[2026.12.16-17.17.10:835][  0]LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+[2026.12.16-17.17.10:838][  0]LogDerivedDataCache: Display: ZenLocal: Using ZenServer HTTP service at [::1] with namespace ue.ddc. Status: OK!.
+[2026.12.16-17.17.10:840][  0]LogUbaHorde: Display: UBA/Horde Configuration [Uba.Provider.Horde]: Not Enabled
+[2026.12.16-17.17.10:840][  0]LogShaderCompilers: Display: No distributed shader compiler controller found
+[2026.12.16-17.17.10:840][  0]LogShaderCompilers: Display: Using 5 local workers for shader compilation
+[2026.12.16-17.17.10:856][  0]LogShaderCompilers: Display: Compiling shader autogen file: ../../../../../../../p78/nyc-explorer-main/tools/unreal/Plan78/Intermediate/ShaderAutogen/PCD3D_SM5/AutogenShaderHeaders.ush
+[2026.12.16-17.17.10:857][  0]LogShaderCompilers: Display: Autogen file is unchanged, skipping write.
+[2026.12.16-17.17.12:973][  0]LogAssetRegistry: Display: AssetDataGatherer spent 0.001s loading caches from ../../../../../../../p78/nyc-explorer-main/tools/unreal/Plan78/Intermediate/CachedAssetRegistry.
+[2026.12.16-17.17.12:974][  0]LogEditorDomain: Display: EditorDomain is Disabled
+[2026.12.16-17.17.13:545][  0]LogDeviceProfileManager: Display: Deviceprofile LinuxArm64Editor not found.
+[2026.12.16-17.17.13:546][  0]LogDeviceProfileManager: Display: Deviceprofile LinuxArm64 not found.
+[2026.12.16-17.17.13:705][  0]LogCsvProfiler: Display: Metadata set : deviceprofile="WindowsEditor"
+[2026.12.16-17.17.13:711][  0]LogStreaming: Display: FlushAsyncLoading(1): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.16-17.17.13:713][  0]LogTextureEncodingSettings: Display: Texture Encode Speed: FinalIfAvailable (editor).
+[2026.12.16-17.17.13:713][  0]LogTextureEncodingSettings: Display: Oodle Texture Encode Speed settings: Fast: RDO Off Lambda=0, Effort=Normal Final: RDO Off Lambda=0, Effort=Normal
+[2026.12.16-17.17.13:713][  0]LogTextureEncodingSettings: Display: Shared linear texture encoding: Disabled
+[2026.12.16-17.17.14:031][  0]LogMeshReduction: Display: Using QuadricMeshReduction for automatic static mesh reduction
+[2026.12.16-17.17.14:031][  0]LogMeshReduction: Display: Using SkeletalMeshReduction for automatic skeletal mesh reduction
+[2026.12.16-17.17.14:031][  0]LogMeshReduction: Display: Using ProxyLODMeshReduction for automatic mesh merging
+[2026.12.16-17.17.14:031][  0]LogMeshReduction: Display: No distributed automatic mesh merging module available
+[2026.12.16-17.17.14:658][  0]LogVirtualization: Display: VirtualizationSystem name found in ini file: None
+[2026.12.16-17.17.14:658][  0]LogVirtualization: Display: FNullVirtualizationSystem mounted, virtualization will be disabled
+[2026.12.16-17.17.14:792][  0]LogWorldPartition: Display: FWorldPartitionClassDescRegistry::Initialize started...
+[2026.12.16-17.17.14:796][  0]LogWorldPartition: Display: FWorldPartitionClassDescRegistry::Initialize took 3.774 ms
+[2026.12.16-17.17.15:650][  0]LogMetaSound: Display: MetaSound Page Target Initialized to 'Default'
+[2026.12.16-17.17.15:654][  0]LogAudio: Display: Registering Engine Module Parameter Interfaces...
+[2026.12.16-17.17.15:763][  0]LogLore: Display: Successfully initialized Lore SDK (0.12.1-nightly+2160_3929)
+[2026.12.16-17.17.15:771][  0]LogUdpMessaging: Display: Unicast socket bound to '0.0.0.0:60466'.
+[2026.12.16-17.17.15:773][  0]LogUdpMessaging: Display: Added local interface '10.123.20.30' to multicast group '230.0.0.1:6666'
+[2026.12.16-17.17.15:773][  0]LogUdpMessaging: Display: Added local interface '127.0.0.1' to multicast group '230.0.0.1:6666'
+[2026.12.16-17.17.15:777][  0]LogUdpMessaging: Display: Using asynchronous task graph for message deserialization.
+[2026.12.16-17.17.16:543][  0]LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+[2026.12.16-17.17.16:544][  0]LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+[2026.12.16-17.17.16:792][  0]LogVSAccessor: Display: Unable to create Visual Studio setup instance: 80040154
+[2026.12.16-17.17.17:045][  0]LogToolsetRegistry: Display: Registering Toolset SequencerAnimTools.SequencerAnimToolsEditorLibrary
+[2026.12.16-17.17.17:058][  0]LogToolsetRegistry: Display: Registering Toolset PCGEditor.PCGEditorSubsystem
+[2026.12.16-17.17.17:059][  0]LogToolsetRegistry: Display: Registering Toolset Engine.WorldPartitionBlueprintLibrary
+[2026.12.16-17.17.17:060][  0]LogToolsetRegistry: Display: Registering Toolset UMGEditor.UMGDebuggerSubsystem
+[2026.12.16-17.17.17:080][  0]LogToolsetRegistry: Display: Registering Toolset UMGEditor.WidgetBlueprintEditorSubsystem
+[2026.12.16-17.17.17:081][  0]LogToolsetRegistry: Display: Registering Toolset UnrealEd.EditorActorSubsystem
+[2026.12.16-17.17.17:142][  0]LogToolsetRegistry: Display: Registering Toolset WidgetExecutor.WidgetExecutorSubsystem
+[2026.12.16-17.17.17:155][  0]LogToolsetRegistry: Display: Registering Toolset WidgetFinder.WidgetFinderSubsystem
+[2026.12.16-17.17.17:221][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScriptingEditor.SequencerToolsFunctionLibrary
+[2026.12.16-17.17.17:223][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneConditionExtensions
+[2026.12.16-17.17.17:224][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneEventTrackExtensions
+[2026.12.16-17.17.17:227][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneFolderExtensions
+[2026.12.16-17.17.17:231][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneTrackExtensions
+[2026.12.16-17.17.17:232][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieScenePropertyTrackExtensions
+[2026.12.16-17.17.17:233][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneBindingTagExtensions
+[2026.12.16-17.17.17:252][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneSectionExtensions
+[2026.12.16-17.17.17:253][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneSectionEasingExtensions
+[2026.12.16-17.17.17:264][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneSequenceExtensions
+[2026.12.16-17.17.17:267][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneBindingExtensions
+[2026.12.16-17.17.17:268][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneFloatVectorTrackExtensions
+[2026.12.16-17.17.17:269][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneDoubleVectorTrackExtensions
+[2026.12.16-17.17.17:271][  0]LogToolsetRegistry: Display: Registering Toolset SequencerScripting.MovieSceneTimeWarpExtensions
+[2026.12.16-17.17.17:305][  0]LogToolsetRegistry: Display: Registering Toolset EaseCurveTool.EaseCurveToolSubsystem
+[2026.12.16-17.17.17:419][  0]LogToolsetRegistry: Display: Registering Toolset BlueprintToolsets.BlueprintToolset
+[2026.12.16-17.17.17:423][  0]LogToolsetRegistry: Display: Registering Toolset BlueprintToolsets.BlueprintDslToolset
+[2026.12.16-17.17.17:426][  0]LogToolsetRegistry: Display: Registering Toolset AnimBlueprintToolset.AnimBlueprintDslToolset
+[2026.12.16-17.17.17:623][  0]LogToolsetRegistry: Display: Registering Toolset FabToolset.FabToolset
+[2026.12.16-17.17.18:071][  0]LogTextureGraph: Warning: serialize Var v-1: NOT FOUND for None
+[2026.12.16-17.17.18:338][  0]LogToolsetRegistry: Display: Registering Toolset Engine.ConsoleSubsystem
+[2026.12.16-17.17.18:340][  0]LogToolsetRegistry: Display: Registering Toolset Engine.LogSubsystem
+[2026.12.16-17.17.18:396][  0]LogToolsetRegistry: Display: Registering Toolset CustomizableObjectEditor.CustomizableObjectScriptingSubsystem
+[2026.12.16-17.17.18:417][  0]LogToolsetRegistry: Display: Registering Toolset SkeletalMeshEditor.SkeletalMeshEditorSubsystem
+[2026.12.16-17.17.18:421][  0]LogToolsetRegistry: Display: Registering Toolset SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem
+[2026.12.16-17.17.18:443][  0]LogToolsetRegistry: Display: Registering Toolset DataflowEditor.DataflowScriptingSubsystem
+[2026.12.16-17.17.18:447][  0]LogToolsetRegistry: Display: Registering Toolset ToolsetRegistry.AgentSkillToolset
+[2026.12.16-17.17.18:452][  0]LogToolsetRegistry: Display: Registering Toolset AIAssistantEditor.AIAssistantToolset
+[2026.12.16-17.17.18:948][  0]LogTextureFormatOodle: Display: Oodle Texture loading DLL: oo2tex_win64_2.9.11.dll
+[2026.12.16-17.17.18:973][  0]LogTextureFormatOodle: Display: Oodle Texture loading DLL: oo2tex_win64_2.9.12.dll
+[2026.12.16-17.17.18:978][  0]LogTextureFormatOodle: Display: Oodle Texture loading DLL: oo2tex_win64_2.9.15.dll
+[2026.12.16-17.17.19:012][  0]LogGameFeatures: Display: Total built in plugin load time 0.0021s
+[2026.12.16-17.17.19:039][  0]LogAnalytics: Display: [UEEditor.Rocket.Release] AnalyticsET::StartSession ( APIServer = https://datarouter.ol.epicgames.com/datarouter/api/v1/public/data. AppVersion = 5.9.0-61469031+++UE5+Release-5.9 )
+[2026.12.16-17.17.19:049][  0]LogAudio: Display: Initializing Audio Device Manager...
+[2026.12.16-17.17.19:059][  0]LogAudio: Display: Loading Default Audio Settings Objects...
+[2026.12.16-17.17.19:060][  0]LogAudio: Display: No default SoundConcurrencyObject specified (or failed to load).
+[2026.12.16-17.17.19:061][  0]LogAudio: Display: Audio Device Manager Initialized
+[2026.12.16-17.17.19:061][  0]LogAudio: Display: Creating Audio Device:                 Id: 1, Scope: Shared, Requested Render Mode: Default
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: bUseRenderScheduler set to true.
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: Audio Mixer Platform Settings:
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: 	Sample Rate:						  48000
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: 	Callback Buffer Frame Size Requested: 1024
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: 	Callback Buffer Frame Size To Use:	  1024
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: 	Number of buffers to queue:			  1
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: 	Max Channels (voices):				  32
+[2026.12.16-17.17.19:061][  0]LogAudioMixer: Display: 	Number of Async Source Workers:		  4
+[2026.12.16-17.17.19:061][  0]LogAudio: Display: AudioDevice MaxSources: 32
+[2026.12.16-17.17.19:061][  0]LogAudio: Display: Audio Spatialization Plugin: None (built-in).
+[2026.12.16-17.17.19:061][  0]LogAudio: Display: Audio Reverb Plugin: None (built-in).
+[2026.12.16-17.17.19:061][  0]LogAudio: Display: Audio Occlusion Plugin: None (built-in).
+[2026.12.16-17.17.19:068][  0]LogAudioEnumeration: Display: Refreshing FWindowsMMDeviceCache
+[2026.12.16-17.17.19:069][  0]LogAudioEnumeration: Display: FWindowsMMDeviceCache: Default Render Role='Console', Device='Speakers (Vagon Audio Driver)'
+[2026.12.16-17.17.19:069][  0]LogAudioEnumeration: Display: FWindowsMMDeviceCache: Default Capture Role='Console', Device='Microphone Array (Vagon Audio Driver)'
+[2026.12.16-17.17.19:070][  0]LogAudioEnumeration: Display: FWindowsMMDeviceCache: Default Render Role='Multimedia', Device='Speakers (Vagon Audio Driver)'
+[2026.12.16-17.17.19:070][  0]LogAudioEnumeration: Display: FWindowsMMDeviceCache: Default Capture Role='Multimedia', Device='Microphone Array (Vagon Audio Driver)'
+[2026.12.16-17.17.19:070][  0]LogAudioEnumeration: Display: FWindowsMMDeviceCache: Default Render Role='Communications', Device='Speakers (Vagon Audio Driver)'
+[2026.12.16-17.17.19:070][  0]LogAudioEnumeration: Display: FWindowsMMDeviceCache: Default Capture Role='Communications', Device='Microphone Array (Vagon Audio Driver)'
+[2026.12.16-17.17.19:076][  0]LogAudioMixerWasapi: Display: FWasapiServiceWatcher started.
+[2026.12.16-17.17.19:076][  0]LogAudioMixer: Display: Initializing audio mixer using platform API: 'WASAPIMixer'
+[2026.12.16-17.17.19:077][  0]LogAudioMixerWasapi: Display: FWasapiServiceWatcher initial state: Audiosrv=RUNNING, AudioEndpointBuilder=RUNNING
+[2026.12.16-17.17.19:086][  0]LogAudioMixerWasapi: Display: FAudioMixerWasapiRenderStream::InitializeHardware audio mixer requested num channels: 2, Wasapi render stream hardware supports num channels: 2
+[2026.12.16-17.17.19:086][  0]LogAudioMixerWasapi: Display: FAudioMixerWasapiRenderStream::InitializeHardware succeeded with sample rate: 48000, buffer period: 1024
+[2026.12.16-17.17.19:086][  0]LogAudioMixer: Display: FAudioMixerWasapi initialized: SampleRate=48000 NumChannels=2 NumDirectOutChannels=0 bIsAggregateDevice=0 StreamParams.Num()=1
+[2026.12.16-17.17.19:086][  0]LogAudioMixer: Display: Using Audio Hardware Device Speakers (Vagon Audio Driver)
+[2026.12.16-17.17.19:087][  0]LogAudioMixer: Display: Initializing Sound Submixes...
+[2026.12.16-17.17.19:088][  0]LogAudioMixer: Display: Creating Master Submix 'MasterSubmixDefault'
+[2026.12.16-17.17.19:088][  0]LogAudioMixer: Display: Creating Master Submix 'MasterReverbSubmixDefault'
+[2026.12.16-17.17.19:089][  0]LogAudioMixer: Display: Output buffers initialized: Frames=1024, Channels=2, Samples=2048, InstanceID=1
+[2026.12.16-17.17.19:093][  0]LogAudioMixer: Display: Starting AudioMixerPlatformInterface::RunInternal(), InstanceID=1
+[2026.12.16-17.17.19:096][  0]LogAudio: Display: Audio device 1 render mode: Realtime
+[2026.12.16-17.17.19:097][  0]LogAudio: Display: Audio Device (ID: 1) registered with world 'Untitled'.
+[2026.12.16-17.17.19:103][  0]LogCsvProfiler: Display: Metadata set : largeworldcoordinates="1"
+[2026.12.16-17.17.19:153][  0]LogSourceControl: Display: Uncontrolled Changelist persistency file loaded ../../../../../../../p78/nyc-explorer-main/tools/unreal/Plan78/Saved/SourceControl/UncontrolledChangelists.json
+[2026.12.16-17.17.19:271][  0]LogVSAccessor: Display: Unable to create Visual Studio setup instance: 80040154
+[2026.12.16-17.17.19:374][  0]LogTextureFormatOodle: Display: Oodle Texture loading DLL: oo2tex_win64_2.9.13.dll
+[2026.12.16-17.17.19:397][  0]LogModelContextProtocol: Warning: Data transmitted via this plugin to your connected LLM service is Licensed Technology under the UE EULA. You are responsible for ensuring your LLM provider does not use it as training input. See Section 6(e) of the UE EULA for full terms.
+[2026.12.16-17.17.19:523][  0]LogPython: Display: No pip-enabled plugins with python dependencies found, skipping
+[2026.12.16-17.17.20:381][  0]LogSlate: Display: Font face '../../Content/Slate/Fonts/Roboto-Regular.ttf' subface index 0 successfully added to font face map in Game thread.
+[2026.12.16-17.17.20:398][  0]LogToolsetRegistry: Display: Registering Toolset SourceControl.SourceControlHelpers
+[2026.12.16-17.17.20:398][  0]LogCsvProfiler: Display: Metadata set : raytracing="0"
+[2026.12.16-17.17.20:493][  0]LogToolsetRegistry: Display: Registering Toolset SlateDebugger.SlateDebuggerSubsystem
+[2026.12.16-17.17.20:522][  0]LogToolsetRegistry: Display: Registering Toolset LevelSequenceEditor.LevelSequenceEditorBlueprintLibrary
+[2026.12.16-17.17.20:549][  0]LogToolsetRegistry: Display: Registering Toolset LevelSequenceEditor.LevelSequenceEditorSubsystem
+[2026.12.16-17.17.20:561][  0]LogToolsetRegistry: Display: Registering Toolset SequenceValidator.SequenceValidatorSubsystem
+[2026.12.16-17.17.20:569][  0]LogToolsetRegistry: Display: Registering Toolset TemplateSequenceEditor.TemplateSequenceEditorSubsystem
+[2026.12.16-17.17.20:686][  0]LogToolsetRegistry: Display: Registering Toolset ControlRigEditor.ControlRigSequencerEditorLibrary
+[2026.12.16-17.17.20:729][  0]LogToolsetRegistry: Display: Registering Toolset OptimusScripting.DeformerGraphScriptingSubsystem
+[2026.12.16-17.17.20:745][  0]LogSlate: Display: Synchronously lazy loading font file '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' with subface index 0 in Game thread.
+[2026.12.16-17.17.20:745][  0]LogSlate: Display: Took 0.000200 seconds to synchronously load lazily loaded font '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' (155K) on Game thread.
+[2026.12.16-17.17.20:745][  0]LogSlate: Display: Freetype font face in memory successfully created with synchronously loaded raw font file '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' subface 0 in Game thread.
+[2026.12.16-17.17.20:745][  0]LogSlate: Display: Font face '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' subface index 0 successfully added to font face map in Game thread.
+[2026.12.16-17.17.20:781][  0]LogToolsetRegistry: Display: Registering Toolset IKRigEditor.IKRigToolset
+[2026.12.16-17.17.20:794][  0]LogToolsetRegistry: Display: Registering Toolset IKRigEditor.IKRigSolverToolset
+[2026.12.16-17.17.20:823][  0]LogToolsetRegistry: Display: Registering Toolset IKRigEditor.IKRetargeterToolset
+[2026.12.16-17.17.20:870][  0]LogToolsetRegistry: Display: Registering Toolset IKRigEditor.IKRetargetOpToolset
+[2026.12.16-17.17.20:900][  0]LogToolsetRegistry: Display: Registering Toolset IKRigEditor.IKRetargetEvaluationToolset
+[2026.12.16-17.17.20:962][  0]LogToolsetRegistry: Display: Registering Toolset AgentPluginToolset.AgentPluginToolset
+[2026.12.16-17.17.20:977][  0]LogToolsetRegistry: Display: Registering Toolset AIModuleToolset.BehaviorTreeToolset
+[2026.12.16-17.17.20:983][  0]LogToolsetRegistry: Display: Registering Toolset AIModuleToolset.EnvironmentQueryToolset
+[2026.12.16-17.17.20:991][  0]LogToolsetRegistry: Display: Registering Toolset AnimationAssistantToolset.SequencerDirectorToolset
+[2026.12.16-17.17.21:000][  0]LogToolsetRegistry: Display: Registering Toolset ChaosClothAssetToolset.ChaosClothAssetToolset
+[2026.12.16-17.17.21:007][  0]LogToolsetRegistry: Display: Registering Toolset AutomationTestToolset.AutomationTestToolset
+[2026.12.16-17.17.21:013][  0]LogToolsetRegistry: Display: Registering Toolset CheatsToolset.CheatsToolset
+[2026.12.16-17.17.21:027][  0]LogToolsetRegistry: Display: Registering Toolset ConfigSettingsToolset.ConfigSettingsToolset
+[2026.12.16-17.17.21:041][  0]LogToolsetRegistry: Display: Registering Toolset DataflowAgent.DataflowAgentToolset
+[2026.12.16-17.17.21:065][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.ActorToolset
+[2026.12.16-17.17.21:071][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.AssetToolset
+[2026.12.16-17.17.21:080][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.CurveAtlasToolset
+[2026.12.16-17.17.21:086][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.CurveTableToolset
+[2026.12.16-17.17.21:089][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.DataAssetToolset
+[2026.12.16-17.17.21:094][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.DataTableToolset
+[2026.12.16-17.17.21:109][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.EditorAppToolset
+[2026.12.16-17.17.21:131][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.LevelToolset
+[2026.12.16-17.17.21:138][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.MaterialInstanceToolset
+[2026.12.16-17.17.21:149][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.MaterialToolset
+[2026.12.16-17.17.21:156][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.ObjectToolset
+[2026.12.16-17.17.21:165][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.PrimitiveToolset
+[2026.12.16-17.17.21:177][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.SkeletalMeshToolset
+[2026.12.16-17.17.21:182][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.SoundWaveToolset
+[2026.12.16-17.17.21:190][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.StaticMeshToolset
+[2026.12.16-17.17.21:196][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.StringTableToolset
+[2026.12.16-17.17.21:201][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.TextureToolset
+[2026.12.16-17.17.21:206][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.UndoHistoryToolset
+[2026.12.16-17.17.21:211][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.UserDefinedEnumToolset
+[2026.12.16-17.17.21:219][  0]LogToolsetRegistry: Display: Registering Toolset EditorToolset.UserDefinedStructToolset
+[2026.12.16-17.17.21:234][  0]LogToolsetRegistry: Display: Registering Toolset FileSystemToolset.FileSystemToolset
+[2026.12.16-17.17.21:244][  0]LogToolsetRegistry: Display: Registering Toolset GameFeaturesToolset.GameFeaturesToolset
+[2026.12.16-17.17.21:256][  0]LogToolsetRegistry: Display: Registering Toolset GASToolsets.GameplayAbilityToolset
+[2026.12.16-17.17.21:260][  0]LogToolsetRegistry: Display: Registering Toolset GASToolsets.GameplayCueToolset
+[2026.12.16-17.17.21:266][  0]LogToolsetRegistry: Display: Registering Toolset GASToolsets.AttributeSetToolset
+[2026.12.16-17.17.21:271][  0]LogToolsetRegistry: Display: Registering Toolset GASToolsets.AbilitySystemInspectorToolset
+[2026.12.16-17.17.21:283][  0]LogToolsetRegistry: Display: Registering Toolset GameplayTagsToolset.GameplayTagsToolset
+[2026.12.16-17.17.21:293][  0]LogToolsetRegistry: Display: Registering Toolset InputToolset.InputToolset
+[2026.12.16-17.17.21:302][  0]LogToolsetRegistry: Display: Registering Toolset LiveCodingToolset.LiveCodingToolset
+[2026.12.16-17.17.21:315][  0]LogToolsetRegistry: Display: Registering Toolset MediaToolset.MediaToolset
+[2026.12.16-17.17.21:325][  0]LogToolsetRegistry: Display: Registering Toolset DataRegistryToolset.DataRegistryTools
+[2026.12.16-17.17.21:339][  0]LogToolsetRegistry: Display: Registering Toolset MetaSoundToolset.MetaSoundDiscoveryToolset
+[2026.12.16-17.17.21:351][  0]LogToolsetRegistry: Display: Registering Toolset MetaSoundToolset.MetaSoundInspectionToolset
+[2026.12.16-17.17.21:372][  0]LogToolsetRegistry: Display: Registering Toolset MetaSoundToolset.MetaSoundAuthoringToolset
+[2026.12.16-17.17.21:395][  0]LogToolsetRegistry: Display: Registering Toolset MVVMToolset.MVVMToolset
+[2026.12.16-17.17.21:436][  0]LogToolsetRegistry: Display: Registering Toolset NavMeshToolset.NavMeshToolset
+[2026.12.16-17.17.21:447][  0]LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Info
+[2026.12.16-17.17.21:466][  0]LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Component
+[2026.12.16-17.17.21:471][  0]LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Blueprint
+[2026.12.16-17.17.21:549][  0]LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_System
+[2026.12.16-17.17.21:557][  0]LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Assets
+[2026.12.16-17.17.21:581][  0]LogToolsetRegistry: Display: Registering Toolset PCGToolset.PCGToolset
+[2026.12.16-17.17.21:586][  0]LogToolsetRegistry: Display: Registering Toolset PCGToolset.PCGSpatialToolset
+[2026.12.16-17.17.21:601][  0]LogToolsetRegistry: Display: Registering Toolset PluginToolset.PluginToolset
+[2026.12.16-17.17.21:615][  0]LogToolsetRegistry: Display: Registering Toolset PerfToolset.CsvProfilerToolset
+[2026.12.16-17.17.21:623][  0]LogToolsetRegistry: Display: Registering Toolset PerfToolset.MemoryToolset
+[2026.12.16-17.17.21:630][  0]LogToolsetRegistry: Display: Registering Toolset PerfToolset.StatsToolset
+[2026.12.16-17.17.21:638][  0]LogToolsetRegistry: Display: Registering Toolset PerfToolset.GpuProfilerToolset
+[2026.12.16-17.17.21:665][  0]LogToolsetRegistry: Display: Registering Toolset PhysicsToolsets.PhysicsAssetToolset
+[2026.12.16-17.17.21:701][  0]LogToolsetRegistry: Display: Registering Toolset SceneCaptureToolset.SceneCaptureToolset
+[2026.12.16-17.17.21:717][  0]LogToolsetRegistry: Display: Registering Toolset SlateInspectorToolset.SlateInspectorToolset
+[2026.12.16-17.17.21:728][  0]LogToolsetRegistry: Display: Registering Toolset RewindDebuggerToolset.RewindDebuggerToolset
+[2026.12.16-17.17.21:737][  0]LogToolsetRegistry: Display: Registering Toolset RewindDebuggerVLogToolset.RewindDebuggerVLogToolset
+[2026.12.16-17.17.21:748][  0]LogToolsetRegistry: Display: Registering Toolset ShellToolset.ShellToolset
+[2026.12.16-17.17.21:766][  0]LogToolsetRegistry: Display: Registering Toolset TextureGraphToolset.TextureGraphTools
+[2026.12.16-17.17.21:788][  0]LogToolsetRegistry: Display: Registering Toolset WorldConditionsToolset.WorldConditionTools
+[2026.12.16-17.17.21:804][  0]LogToolsetRegistry: Display: Registering Toolset WidgetStaticAnalysisToolset.WidgetStaticAnalysisToolset
+[2026.12.16-17.17.21:816][  0]LogToolsetRegistry: Display: Registering Toolset CommonUIToolset.CommonUIToolset
+[2026.12.16-17.17.21:997][  0]LogCore: Display: InsightsEditor module auto-connecting to local trace server...
+[2026.12.16-17.17.22:223][  0]LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()
+[2026.12.16-17.17.22:263][  0]LogAudio: Display: Audio Device unregistered from world 'Untitled'.
+[2026.12.16-17.17.22:272][  0]LogAudio: Display: Audio Device (ID: 1) registered with world 'Entry'.
+[2026.12.16-17.17.22:430][  0]LogPlacementMode: Display: The Asset Registry is not yet fully loaded so some placeable classes might be missing.
+[2026.12.16-17.17.24:089][  0]LogCsvProfiler: Display: Metadata set : streamingpoolsizemb="1000"
+[2026.12.16-17.17.24:106][  0]LogSlate: Display: Synchronously lazy loading font file '../../../Engine/Content/Slate/Fonts/Roboto-Italic.ttf' with subface index 0 in Game thread.
+[2026.12.16-17.17.24:106][  0]LogSlate: Display: Took 0.000227 seconds to synchronously load lazily loaded font '../../../Engine/Content/Slate/Fonts/Roboto-Italic.ttf' (157K) on Game thread.
+[2026.12.16-17.17.24:106][  0]LogSlate: Display: Freetype font face in memory successfully created with synchronously loaded raw font file '../../../Engine/Content/Slate/Fonts/Roboto-Italic.ttf' subface 0 in Game thread.
+[2026.12.16-17.17.24:106][  0]LogSlate: Display: Font face '../../../Engine/Content/Slate/Fonts/Roboto-Italic.ttf' subface index 0 successfully added to font face map in Game thread.
+[2026.12.16-17.17.24:107][  0]LogSlate: Display: Synchronously lazy loading font file '../../../Engine/Content/Slate/Fonts/DroidSansMono.ttf' with subface index 0 in Game thread.
+[2026.12.16-17.17.24:107][  0]LogSlate: Display: Took 0.000162 seconds to synchronously load lazily loaded font '../../../Engine/Content/Slate/Fonts/DroidSansMono.ttf' (77K) on Game thread.
+[2026.12.16-17.17.24:107][  0]LogSlate: Display: Freetype font face in memory successfully created with synchronously loaded raw font file '../../../Engine/Content/Slate/Fonts/DroidSansMono.ttf' subface 0 in Game thread.
+[2026.12.16-17.17.24:107][  0]LogSlate: Display: Font face '../../../Engine/Content/Slate/Fonts/DroidSansMono.ttf' subface index 0 successfully added to font face map in Game thread.
+[2026.12.16-17.17.24:166][  0]LogStreaming: Display: FlushAsyncLoading(358): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.16-17.17.24:253][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'WidgetExecutor' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/WidgetExecutor.json' (1 toolsets)
+[2026.12.16-17.17.24:261][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'WidgetFinder' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/WidgetFinder.json' (1 toolsets)
+[2026.12.16-17.17.24:269][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'Engine' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/Engine.json' (3 toolsets)
+[2026.12.16-17.17.24:273][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'ToolsetRegistry' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/ToolsetRegistry.json' (1 toolsets)
+[2026.12.16-17.17.24:279][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'InputToolset' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/InputToolset.json' (1 toolsets)
+[2026.12.16-17.17.24:316][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'NavMeshToolset' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/NavMeshToolset.json' (1 toolsets)
+[2026.12.16-17.17.24:324][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'PerfToolset' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/PerfToolset.json' (4 toolsets)
+[2026.12.16-17.17.24:353][  0]LogToolsetRegistry: Display: Wrote dev manifest for 'SceneCaptureToolset' to 'C:/p78/nyc-explorer-main/tools/unreal/Plan78/Saved/ToolsetDevManifests/SceneCaptureToolset.json' (1 toolsets)
+[2026.12.16-17.17.24:356][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/WidgetStaticAnalysisToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:423][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/WidgetStaticAnalysisToolset/Content/Python/init_unreal.py... took 66.962 ms
+[2026.12.16-17.17.24:424][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/TextureGraphToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:425][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/TextureGraphToolset/Content/Python/init_unreal.py... took 1.827 ms
+[2026.12.16-17.17.24:426][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/StateTreeToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:465][  0]LogToolsetRegistry: Display: Registering Toolset state_tree_toolset.state_tree.StateTreeToolset
+[2026.12.16-17.17.24:498][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/StateTreeToolset/Content/Python/init_unreal.py... took 72.137 ms
+[2026.12.16-17.17.24:561][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/SlateInspectorToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:565][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/SlateInspectorToolset/Content/Python/init_unreal.py... took 3.894 ms
+[2026.12.16-17.17.24:565][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/NiagaraToolsets/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:571][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/NiagaraToolsets/Content/Python/init_unreal.py... took 6.404 ms
+[2026.12.16-17.17.24:571][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/MVVMToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:574][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/MVVMToolset/Content/Python/init_unreal.py... took 3.009 ms
+[2026.12.16-17.17.24:575][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/MetaSoundToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:581][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/MetaSoundToolset/Content/Python/init_unreal.py... took 6.797 ms
+[2026.12.16-17.17.24:582][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/MovieRenderPipelineToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:586][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/MovieRenderPipelineToolset/Content/Python/init_unreal.py... took 4.236 ms
+[2026.12.16-17.17.24:586][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/EditorToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:651][  0]LogToolsetRegistry: Display: Registering Toolset editor_toolset.toolsets.blueprint_diff.BlueprintDiffTools
+[2026.12.16-17.17.24:662][  0]LogToolsetRegistry: Display: Registering Toolset editor_toolset.toolsets.python_scripting.PythonScriptingTools
+[2026.12.16-17.17.24:663][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/EditorToolset/Content/Python/init_unreal.py... took 75.796 ms
+[2026.12.16-17.17.24:663][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/ConversationToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:677][  0]LogToolsetRegistry: Display: Registering Toolset conversation_toolset.toolsets.conversation.ConversationTools
+[2026.12.16-17.17.24:678][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/ConversationToolset/Content/Python/init_unreal.py... took 15.062 ms
+[2026.12.16-17.17.24:678][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/AnimationAssistantToolset/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:732][  0]LogToolsetRegistry: Display: Registering Toolset animation_toolset.toolsets.controlrig.ControlRigTools
+[2026.12.16-17.17.24:732][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/Toolsets/AnimationAssistantToolset/Content/Python/init_unreal.py... took 54.331 ms
+[2026.12.16-17.17.24:733][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Animation/IKRig/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:737][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Animation/IKRig/Content/Python/init_unreal.py... took 4.803 ms
+[2026.12.16-17.17.24:738][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Animation/ControlRig/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:761][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Animation/ControlRig/Content/Python/init_unreal.py... took 23.458 ms
+[2026.12.16-17.17.24:762][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/MovieScene/MovieRenderPipeline/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:766][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/MovieScene/MovieRenderPipeline/Content/Python/init_unreal.py... took 3.561 ms
+[2026.12.16-17.17.24:766][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/ToolsetRegistry/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:767][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/ToolsetRegistry/Content/Python/init_unreal.py... took 1.148 ms
+[2026.12.16-17.17.24:767][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:770][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/PythonScriptPlugin/Content/Python/init_unreal.py... took 3.061 ms
+[2026.12.16-17.17.24:770][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/AIAssistant/Content/Python/init_unreal.py... started...
+[2026.12.16-17.17.24:773][  0]LogPython: Display: Running start-up script C:/Users/Administrator/Epic Games/UE_5.9/Engine/Plugins/Experimental/AIAssistant/Content/Python/init_unreal.py... took 3.017 ms
+[2026.12.16-17.17.24:802][  0]LogSlate: Display: Synchronously lazy loading font file '../../../Engine/Content/Slate/Fonts/Roboto-Bold.ttf' with subface index 0 in Game thread.
+[2026.12.16-17.17.24:802][  0]LogSlate: Display: Took 0.000254 seconds to synchronously load lazily loaded font '../../../Engine/Content/Slate/Fonts/Roboto-Bold.ttf' (160K) on Game thread.
+[2026.12.16-17.17.24:803][  0]LogSlate: Display: Freetype font face in memory successfully created with synchronously loaded raw font file '../../../Engine/Content/Slate/Fonts/Roboto-Bold.ttf' subface 0 in Game thread.
+[2026.12.16-17.17.24:803][  0]LogSlate: Display: Font face '../../../Engine/Content/Slate/Fonts/Roboto-Bold.ttf' subface index 0 successfully added to font face map in Game thread.
+[2026.12.16-17.17.25:651][  1]LogAssetRegistry: Display: OnInitialSearchCompleted: requesting cache save: 611 package(s) were parsed from disk since the last save (NumCachedAssetFiles=9702, NumUncachedAssetFiles=611, LastCacheSaveNumUncachedAssetFiles=0) -- the on-disk cache is stale and needs rewriting.
+[2026.12.16-17.17.25:709][  1]LogPlacementMode: Display: The Asset Registry is done with its initial scan, the list of placeable classes has been updated.
+[2026.12.16-17.17.26:124][  2]LogAudio: Display: Audio Device unregistered from world 'Entry'.
+[2026.12.16-17.17.26:199][  2]LogStreaming: Display: FlushAsyncLoading(364): 1 QueuedPackages, 0 AsyncPackages
+[2026.12.16-17.17.27:089][  2]LogAudio: Display: Audio Device (ID: 1) registered with world 'L_Union1854'.
+[2026.12.16-17.17.28:291][  2]LogAssetRegistry: Display: Asset registry cache written as 121.5 MiB to ../../../../../../../p78/nyc-explorer-main/tools/unreal/Plan78/Intermediate/CachedAssetRegistry/CachedAssetRegistry_*.ref (1 shards for 10313 assets with 63892959 tag characters, heaviest shard 63892959)
+[2026.12.16-17.17.28:302][  2]LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+[2026.12.16-17.17.28:303][  2]LogAssetRegistry: Display:   CachedAssetRegistry_0_DA9C415D4531C74E0AD7B488714C06F4.bin: deleted (orphaned, unreferenced by any .ref)
+[2026.12.16-17.17.28:303][  2]LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 2 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 1 orphans deleted, 0 orphans locked (kept)
+[2026.12.16-17.17.41:942][  3]LogToolsetRegistry: Display: Unregistering Toolset CustomizableObjectEditor.CustomizableObjectScriptingSubsystem
+[2026.12.16-17.17.41:952][  3]LogToolsetRegistry: Display: Unregistering Toolset SkeletalMeshEditor.SkeletalMeshEditorSubsystem
+[2026.12.16-17.17.41:961][  3]LogToolsetRegistry: Display: Unregistering Toolset SkeletalMeshModelingTools.SkeletalMeshConversionSubsystem
+[2026.12.16-17.17.41:968][  3]LogToolsetRegistry: Display: Unregistering Toolset DataflowEditor.DataflowScriptingSubsystem
+[2026.12.16-17.17.41:974][  3]LogToolsetRegistry: Display: Unregistering Toolset ToolsetRegistry.AgentSkillToolset
+[2026.12.16-17.17.41:981][  3]LogToolsetRegistry: Display: Unregistering Toolset AIAssistantEditor.AIAssistantToolset
+[2026.12.16-17.17.42:030][  3]LogToolsetRegistry: Display: Unregistering Toolset OptimusScripting.DeformerGraphScriptingSubsystem
+[2026.12.16-17.17.42:038][  3]LogToolsetRegistry: Display: Unregistering Toolset AutomationTestToolset.AutomationTestToolset
+[2026.12.16-17.17.42:045][  3]LogToolsetRegistry: Display: Unregistering Toolset LiveCodingToolset.LiveCodingToolset
+[2026.12.16-17.17.42:052][  3]LogToolsetRegistry: Display: Unregistering Toolset SlateInspectorToolset.SlateInspectorToolset
+[2026.12.16-17.17.42:059][  3]LogToolsetRegistry: Display: Unregistering Toolset RewindDebuggerToolset.RewindDebuggerToolset
+[2026.12.16-17.17.42:066][  3]LogToolsetRegistry: Display: Unregistering Toolset RewindDebuggerVLogToolset.RewindDebuggerVLogToolset
+[2026.12.16-17.17.42:082][  3]LogAnalytics: Display: [UEEditor.Rocket.Release] AnalyticsET::EndSession
+[2026.12.16-17.17.42:084][  3]LogToolsetRegistry: Display: Unregistering Toolset Engine.ConsoleSubsystem
+[2026.12.16-17.17.42:092][  3]LogToolsetRegistry: Display: Unregistering Toolset Engine.LogSubsystem
+[2026.12.16-17.17.42:100][  3]LogAudio: Display: Beginning Audio Device Manager Shutdown (Module: AudioMixerWasapi)...
+[2026.12.16-17.17.42:100][  3]LogAudio: Display: Destroying 1 Remaining Audio Device(s)...
+[2026.12.16-17.17.42:100][  3]LogAudio: Display: Audio Device unregistered from world 'L_Union1854'.
+[2026.12.16-17.17.42:100][  3]LogAudio: Display: Shutting down audio device while 1 references to it are still alive. For more information, compile with INSTRUMENT_AUDIODEVICE_HANDLES.
+[2026.12.16-17.17.42:100][  3]LogAudioMixer: Display: FAudioMixerWasapi::StopAudioStream() InstanceID=1, StreamState=4
+[2026.12.16-17.17.42:112][  3]LogAudioMixerWasapi: Display: FWasapiServiceWatcher stopped.
+[2026.12.16-17.17.42:120][  3]LogAudio: Display: Audio Device Manager Shutdown
+[2026.12.16-17.17.42:201][  3]LogToolsetRegistry: Display: Unregistering Toolset WidgetStaticAnalysisToolset.WidgetStaticAnalysisToolset
+[2026.12.16-17.17.42:207][  3]LogToolsetRegistry: Display: Unregistering Toolset NiagaraToolsets.NiagaraToolset_Info
+[2026.12.16-17.17.42:214][  3]LogToolsetRegistry: Display: Unregistering Toolset NiagaraToolsets.NiagaraToolset_Component
+[2026.12.16-17.17.42:220][  3]LogToolsetRegistry: Display: Unregistering Toolset NiagaraToolsets.NiagaraToolset_Blueprint
+[2026.12.16-17.17.42:226][  3]LogToolsetRegistry: Display: Unregistering Toolset NiagaraToolsets.NiagaraToolset_System
+[2026.12.16-17.17.42:234][  3]LogToolsetRegistry: Display: Unregistering Toolset NiagaraToolsets.NiagaraToolset_Assets
+[2026.12.16-17.17.42:240][  3]LogToolsetRegistry: Display: Unregistering Toolset CommonUIToolset.CommonUIToolset
+[2026.12.16-17.17.42:470][  3]LogPython: Display: Object '/PythonScriptPlugin/Python/_unittest_runner/unittest_runner_bridge_PY.UnittestRunnerBridge' was externally referenced during Python resource cleanup and could not be destroyed. Its Python resources have been released.
+[2026.12.16-17.17.42:470][  3]LogToolsetRegistry: Display: Unregistering Toolset PCGEditor.PCGEditorSubsystem
+[2026.12.16-17.17.42:820][  3]LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+[2026.12.16-17.17.42:820][  3]LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+[2026.12.16-17.17.43:267][  3]LogShaderCompilers: Display: Exiting ShaderCompilingThread
+[2026.12.16-17.17.44:363][  3]LogDevice: Display: [Device_FX] Shutdown drained 3 native tasks (expected on fast exit)
+[2026.12.16-17.17.44:363][  3]LogDevice: Display: [Device_Mem] Shutdown drained 3 native tasks (expected on fast exit)
+[2026.12.16-17.17.44:363][  3]LogDevice: Display: [Device_MemCM] Shutdown drained 3 native tasks (expected on fast exit)
+[2026.12.16-17.17.44:363][  3]LogDevice: Display: [Device_Disk] Shutdown drained 3 native tasks (expected on fast exit)
+[2026.12.16-17.17.44:363][  3]LogDevice: Display: [Device_Null] Shutdown drained 3 native tasks (expected on fast exit)

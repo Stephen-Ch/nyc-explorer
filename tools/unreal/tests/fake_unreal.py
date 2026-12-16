@@ -63,7 +63,7 @@ class GeometryScript_MeshQueries:
         return (Vector(*n), True)
 
 
-class GeometryScript_ListUtilities:
+class GeometryScript_List:  # UE 5.9 Python name (was GeometryScript_ListUtilities; S2 Dec 16)
     @staticmethod
     def convert_vector_list_to_array(vl): return list(vl.l)
     @staticmethod
