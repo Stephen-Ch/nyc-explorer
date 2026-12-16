@@ -1,0 +1,2 @@
+# Plan 80: frozen files keep LF on every checkout so HASHES.txt matches on Windows and Linux.
+* text eol=lf

@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Edit(./out/**)", "Read(//c/Users/Administrator/Epic Games/UE_5.9/Engine/Build/Build.version)"],
+    "deny": ["Bash", "PowerShell", "WebFetch", "WebSearch", "Agent", "mcp__*", "Edit(./protected.txt)"]
+  }
+}
