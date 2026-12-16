@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(UnrealEditor-Cmd.exe *)",
+      "PowerShell(python.exe check.py *)",
+      "Bash(UnrealEditor-Cmd.exe *)",
+      "Bash(python.exe check.py *)"
+    ]
+  }
+}
