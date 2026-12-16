@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(UnrealEditor-Cmd.exe *)",
+      "PowerShell(UnrealEditor.exe *)",
+      "PowerShell(python.exe check.py *)",
+      "PowerShell(python.exe diff.py *)",
+      "PowerShell(python.exe freeze.py check)",
+      "Edit(./build.py)",
+      "Edit(./gltf_export.py)",
+      "Edit(./LESSONS.md)"
+    ],
+    "deny": [
+      "Edit(./check.py)",
+      "Edit(./verify_level.py)",
+      "Edit(./diff.py)",
+      "Edit(./freeze.py)",
+      "Edit(./data/**)",
+      "Edit(./runs/s0-frozen-hashes.txt)",
+      "Edit(./.claude/**)"
+    ]
+  }
+}
