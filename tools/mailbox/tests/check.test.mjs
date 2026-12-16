@@ -162,3 +162,60 @@ test('local mode: exit 0 and PASS for a good folder, exit 1 for a bad one', () =
   const bad = makeJobDir(tmpdir('loc2'), { resultNonce: nonce() });
   assert.throws(() => execFileSync('node', [path.join(MAILBOX, 'cloud-check.mjs'), 'local', bad.dir], { stdio: 'pipe' }));
 });
+
+// ---- review 1 folds (S0 review, Dec 16) ----
+test('FAIL: stream has no RESULT.md write carrying this nonce (replayed stream)', () => {
+  const { dir } = makeJobDir(tmpdir('rp'), { editStream: (s) => editEvents(s, (e) => {
+    if (e.type === 'assistant') for (const b of e.message.content) if (b.name === 'Write' && /RESULT\.md$/.test(b.input.file_path)) b.input.content = 'NONCE: 0123456789abcdef0123456789abcdef\n';
+    return e;
+  }) });
+  assert.equal(v(dir), 'FAIL');
+});
+
+test('BLOCKED: WATCHER.log with no JOB_ID line', () => {
+  const { dir } = makeJobDir(tmpdir('nj'));
+  const f = path.join(dir, 'WATCHER.log');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^JOB_ID .*\n/m, ''));
+  assert.equal(v(dir), 'BLOCKED');
+});
+
+test('check: a job expired a few minutes ago with no result gets no line yet (30 min grace); 2 h ago is BLOCKED', () => {
+  const { r } = repo();
+  const iso = (ms) => new Date(Date.now() - ms).toISOString().replace(/\.\d+Z$/, 'Z');
+  makeJobDir(r, { id: 'job-recent', withResult: false, expires: iso(10 * 60e3) });
+  makeJobDir(r, { id: 'job-old', withResult: false, expires: iso(2 * 3600e3) });
+  runCheck({ repo: r, push: false });
+  const s = summary(r);
+  assert.doesNotMatch(s, / \. job-recent \. /);
+  assert.match(s, / \. job-old \. BLOCKED \. /);
+});
+
+test('check: missing job-text.md stops before creating jobs/job-2', () => {
+  const { r, g } = repo();
+  makeJobDir(r, { id: 'job-1' });
+  g('add', '-A'); g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'r');
+  const lone = tmpdir('lone');
+  fs.copyFileSync(path.join(MAILBOX, 'cloud-check.mjs'), path.join(lone, 'cloud-check.mjs'));
+  assert.throws(() => execFileSync('node', [path.join(lone, 'cloud-check.mjs'), '--repo', r, '--no-push'], { stdio: 'pipe' }));
+  assert.equal(fs.existsSync(path.join(r, 'jobs', 'job-2')), false);
+  assert.doesNotMatch(summary(r), /job-1/);
+});
+
+test('check: two overlapping runs; the second stops cleanly and records nothing twice', () => {
+  const base = tmpdir('race');
+  const bare = path.join(base, 'o.git');
+  const G = (cwd, ...a) => execFileSync('git', a, { cwd, stdio: 'pipe' }).toString();
+  G(base, 'init', '-q', '--bare', '-b', 'main', bare);
+  const a = path.join(base, 'a'); G(base, 'clone', '-q', bare, a);
+  fs.writeFileSync(path.join(a, 'README.md'), 'x\n');
+  makeJobDir(a, { id: 'job-9', resultNonce: nonce() });
+  G(a, 'add', '-A'); G(a, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'i'); G(a, 'push', '-q', 'origin', 'HEAD:main');
+  const b = path.join(base, 'b'); G(base, 'clone', '-q', bare, b);
+  // b judges first but has not pushed yet; a judges and pushes; then b pushes and clashes on SUMMARY.md
+  runCheck({ repo: a, push: true });
+  assert.throws(() => runCheck({ repo: b, push: true, pullFirst: false }), /clash/);
+  assert.equal(G(b, 'status', '--porcelain').trim(), '');
+  assert.match(runCheck({ repo: b, push: true }), /nothing new/);
+  G(a, 'pull', '-q', 'origin', 'main');
+  assert.equal(summary(a).split('\n').filter((l) => l.includes(' . job-9 . ')).length, 1);
+});

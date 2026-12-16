@@ -40,6 +40,9 @@ function postJob(t, id, { expires, shutdownAfter = 'no' } = {}) {
 }
 
 function startWatcher(t, extraEnv = {}, extraArgs = []) {
+  // MinGit's built-in config sets core.autocrlf=true; the watcher must not let git rewrite evidence
+  const mingit = path.join(t.base, 'mingit-system.gitconfig');
+  fs.writeFileSync(mingit, '[core]\n\tautocrlf = true\n');
   const args = ['-NoProfile', '-File', path.join(MAILBOX, 'watcher.ps1'),
     '-Root', t.root, '-RepoUrl', 'file://' + t.bare, '-ClaudeExe', path.join(HERE, 'fake-claude.mjs'),
     '-NodeExe', process.execPath, '-GitExe', 'git', '-PollSeconds', '1', '-ShutdownCommand', t.stub,
@@ -47,7 +50,7 @@ function startWatcher(t, extraEnv = {}, extraArgs = []) {
   // like Vagon: no inherited git config variables (this sandbox sets some for its proxy)
   const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_CONFIG_(COUNT|KEY_|VALUE_)/.test(k)));
   const p = spawn('pwsh', args, {
-    env: { ...base, ...GITENV, P80_TEST_TOKEN: TOKEN, FAKE_ARGV_LOG: path.join(t.base, 'argv.log'), ...extraEnv },
+    env: { ...base, ...GITENV, GIT_CONFIG_GLOBAL: mingit, P80_TEST_TOKEN: TOKEN, FAKE_ARGV_LOG: path.join(t.base, 'argv.log'), ...extraEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let out = '';

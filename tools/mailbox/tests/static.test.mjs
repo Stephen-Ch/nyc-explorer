@@ -51,6 +51,29 @@ test('watcher: fixed 20-minute job limit, real shutdown and taskkill on Windows'
   assert.match(w, /DISABLE_AUTOUPDATER/);
 });
 
+test('watcher: git never rewrites evidence line endings (MinGit ships core.autocrlf=true)', () => {
+  // Not reproducible on Linux: pwsh there rewrites redirected output to LF before git sees it.
+  const w = read('watcher.ps1');
+  assert.match(w, /\$e\['GIT_CONFIG_COUNT'\] = '3'/);
+  assert.match(w, /\$e\['GIT_CONFIG_KEY_2'\] = 'core\.autocrlf'/);
+  assert.match(w, /\$e\['GIT_CONFIG_VALUE_2'\] = 'false'/);
+});
+
+test('watcher: a failed pull-rebase is aborted and never reported as pushed', () => {
+  const w = read('watcher.ps1');
+  assert.match(w, /rebase', '--abort'/);
+});
+
+test('watcher: the shutdown session-log push is scanned for secrets too', () => {
+  const w = read('watcher.ps1');
+  const stop = w.slice(w.indexOf('function Stop-Computer'), w.indexOf('# ---- JOB.md ----'));
+  assert.match(stop, /Test-Secret/);
+});
+
+test('watcher: secret scan also looks for the base64 git header form of the token', () => {
+  assert.match(read('watcher.ps1'), /ToBase64String[\s\S]*function Test-Secret[\s\S]*\$script:TokenB64/);
+});
+
 test('PowerShell scripts parse', () => {
   for (const f of ['bootstrap.ps1', 'watcher.ps1']) {
     const out = execFileSync('pwsh', ['-NoProfile', '-Command',
