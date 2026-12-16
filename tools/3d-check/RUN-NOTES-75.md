@@ -7,7 +7,7 @@ Approved 7:20pm ET (PLAN-75.md = plans/plan-75-landmarks-draft9.md). Built in a 
 1. Red (4689659): L1-L3 and the changed P2, H2, H4 pins. On the plan-74 page P2, H2, H4, L1, L2, L3 failed; the other 21 passed (F6 1.98).
 2. Green: buildChurch in the page (one non-indexed mesh, 11 pieces, 621 vertices, 207 triangles; slots roof, stone wall, gable face).
 
-## Deviation from the plan (needs Stephen's OK)
+## Deviation from the plan (approved by Stephen, Dec 15 9:11pm ET)
 - H2's church top is the church's highest point, 27.04 m, not the spire apex the plan names. The measured spire apex (25.55 m) is lower than the north tower (26.79 m). 27.04 m is the top of the north tower's corner pinnacles, which are only 0.25 m tall (read from a 2.5 px difference in the print). No finial, as the plan says.
 
 ## Build choices the plan left open
