@@ -1,0 +1,58 @@
+kind,key,value,unit,source,note
+anchor,method,Spingler bracketed cornice in Smillie = 14.0,m,spingler-smillie-engraving.jpg,raised basement 1.5 + 3 x 3.5 + attic 2.0; LPC LP-1624 and LP-2259 give no church height (step 0a)
+anchor_px,cornice_pt1,127;485.0,px,smillie,"Spingler cornice above attic frieze, not balustrade"
+anchor_px,cornice_pt2,278;482.0,px,smillie,"Spingler cornice above attic frieze, not balustrade"
+anchor_px,ground_pt1,278;635.0,px,smillie,"sidewalk line, extended along the front"
+anchor_px,ground_pt2,395;607.0,px,smillie,"sidewalk line, extended along the front"
+anchor_px,photo_ground_y,885.0,px,G91F200_029F left half,ratios only; photo gives no scale
+px_smillie,south_tower_eave,280;410.0,px,smillie,towers: front-south corner (both images view from the south-east)
+px_photo,south_tower_eave,727;335.0,px,photo,towers: front-south corner
+px_smillie,spire_apex,284;356.7,px,smillie,towers: front-south corner (both images view from the south-east)
+px_photo,spire_apex,722;205.0,px,photo,towers: front-south corner
+px_smillie,gable_peak,331;435.8,px,smillie,towers: front-south corner (both images view from the south-east)
+px_photo,gable_peak,872;425.0,px,photo,towers: front-south corner
+px_smillie,gable_eave,318;475.0,px,smillie,towers: front-south corner (both images view from the south-east)
+px_photo,gable_eave,872;520.0,px,photo,towers: front-south corner
+px_smillie,north_tower_top,353;355.8,px,smillie,towers: front-south corner (both images view from the south-east)
+px_photo,north_tower_top,945;237.0,px,photo,towers: front-south corner
+px_smillie,north_pinnacle_top,353;353.3,px,smillie,towers: front-south corner (both images view from the south-east)
+px_photo,north_pinnacle_top,945;232.0,px,photo,towers: front-south corner
+px_smillie,rose_centre,331;503.0,px,smillie,towers: front-south corner (both images view from the south-east)
+px_photo,rose_centre,860;605.0,px,photo,towers: front-south corner
+px_smillie,door_arch_top,331;586.0,px,smillie,towers: front-south corner (both images view from the south-east)
+ratio,south_tower_eave,1.12,x gable peak,smillie,photo 1.2; diff -6.71 pct
+ratio,spire_apex,1.38,x gable peak,smillie,photo 1.48; diff -6.41 pct
+ratio,gable_peak,1.0,x gable peak,smillie,photo 1.0; diff 0.0 pct
+ratio,gable_eave,0.79,x gable peak,smillie,photo 0.79; diff -0.37 pct
+ratio,north_tower_top,1.45,x gable peak,smillie,photo 1.41; diff 2.95 pct
+ratio,north_pinnacle_top,1.46,x gable peak,smillie,photo 1.42; diff 3.14 pct
+ratio,rose_centre,0.64,x gable peak,smillie,photo 0.61; diff 5.1 pct
+ratio,door_arch_top,0.19,x gable peak,smillie,one source (photo door behind ivy)
+height,south_tower_eave,20.6,m,smillie,estimated
+height,spire_apex,25.55,m,smillie,estimated
+height,gable_peak,18.47,m,smillie,estimated
+height,gable_eave,14.6,m,smillie,estimated
+height,nave_ridge,18.47,m,inferred,estimated; nave roof = gable end of the nave (its slope shows beside the gable in both images; eave not visible)
+height,nave_eave,14.6,m,inferred,estimated; nave roof = gable end of the nave (its slope shows beside the gable in both images; eave not visible)
+height,north_tower_top,26.79,m,smillie,estimated
+height,north_pinnacle_top,27.04,m,smillie,estimated
+cut,back_cut,"parallel to ring edge 28-29, 7.0 m behind ring vertex 25 (behind = toward ring edge 0-1)",m,plan 75,"point -82.54;-36.35, normal -0.8734;-0.487"
+cut,cross_south,square to edge 28-29 through ring vertex 21,,plan 75,-81.15;-24.65
+cut,cross_north,square to edge 28-29 through ring vertex 23,,plan 75,-78.87;-31.39
+cut,vertex_on_line_rule,an on-line ring vertex is kept only where a neighbour is strictly inside,,plan 75,"drops vertex 21 from the gable (touch, not crossing)"
+piece_area,nave,885.98,m2,json + cuts,24 vertices
+piece_area,south,47.91,m2,json + cuts,14 vertices
+piece_area,gable,39.73,m2,json + cuts,4 vertices
+piece_area,north,55.56,m2,json + cuts,11 vertices
+piece_area,outline,1029.18,m2,json,
+frame,s_t,"s along edge 28-29 (south to north), t behind the front, origin ring vertex 25",m,,u 0.487;-0.8734
+roof,gable_roof,"s -9.54..-2.54, t 1.26..7.00; ridge along t at s -6.04; eave/peak = gable_eave/gable_peak",m,both images,
+roof,nave_roof,"s -17.41..6.97, t 7.00..46.12; ridge along t at s -5.22; front end against gable block, back end at outline rear",m,both images (slope) + inferred eave,
+pinnacle,north_tower_corners,"ring 24; ring 29; back-cut crossings -79.84,-41.18; -83.77,-34.13",xz m,plan 75,pinnacle top north_pinnacle_top; tower parapet north_tower_top
+spire,cross_section,square,,both images,"concave (curved) sides, slight"
+spire,base,"7.0 m square centred s -13.51, t 3.48",m,both images,tower depth 7.0
+spire,curve,0:1.00; 0.30:0.70; 0.62:0.37; 0.92:0.11; 1:0,height frac:half-width frac,mean of photo and smillie,photo 0.31:0.65 0.62:0.39 0.92:0.11; smillie 0.28:0.75 0.66:0.30
+gable_face,edge,from where the cross cut through 21 meets on edge 22-23 to ring vertex 23,,-82.17;-25.22 to -78.87;-31.39,length 7.0 m
+gable_face,rose_window,"u 0.50, centre 11.82 m, diameter 2.0 m",,smillie (photo 11.2 m),dark
+gable_face,door,"u 0.50, round-arched, 2.0 m wide, arch top 3.60 m, centre 1.80 m",,smillie only,dark; one source
+colour,stone,light stone,,smillie,one source (photo front behind ivy)
