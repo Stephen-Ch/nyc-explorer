@@ -71,6 +71,8 @@ def read_mesh(sm):
     points = list(lu.convert_vector_list_to_array(pos))
     triangles, normals = [], []
     for k, t in enumerate(lu.convert_triangle_list_to_array(tri)):
+        if min(t.x, t.y, t.z) < 0:              # a gap in Unreal's triangle numbering: not a real triangle
+            continue
         triangles.append((t.x, t.y, t.z))
         normals.append(pick(q.get_triangle_face_normal(dm, k), unreal.Vector))
     return points, triangles, normals
