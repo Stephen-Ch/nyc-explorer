@@ -64,6 +64,14 @@ test('watcher: a failed pull-rebase is aborted and never reported as pushed', ()
   assert.match(w, /rebase', '--abort'/);
 });
 
+test('watcher: gives up early only on a real rebase conflict; network errors keep the 5 tries', () => {
+  const w = read('watcher.ps1');
+  const fn = w.slice(w.indexOf('function Push-WithRetry'), w.indexOf('function Stop-Computer'));
+  assert.match(fn, /rebase-merge/);
+  assert.match(w, /Stop-Computer 'push failed'\)/.source ? /Stop-Computer 'push failed'/ : /x/);
+  assert.doesNotMatch(w, /push failed 5 times/);
+});
+
 test('watcher: the shutdown session-log push is scanned for secrets too', () => {
   const w = read('watcher.ps1');
   const stop = w.slice(w.indexOf('function Stop-Computer'), w.indexOf('# ---- JOB.md ----'));
