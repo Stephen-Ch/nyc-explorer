@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "n": "466C5yZSXjnSU-13HfRQplZGpEevfkIMLs4snza27bhS9smQsb3GIeiroRYKM3kK00AO-8j2KC8WL2vTg8fwN73sM02y3zr8UQZnx7u9l6di2orleecIlYbLdYmJICfyE6uTUzPhUiIuf_KJmpJUvkG88ggmev_FxRpkiAG-ezGm9dG5ZM6ckp1jUpLd5MOy4oFH9ffap-WFRlf5FwABxyV5i_JstDGVw5zsgHI4VkzQbvF7rfFeWxEmVFbq_HbzBBS1TC2G0qXcA_j6j3QBNc2JVG-adY_MBaXDxxl_P1etYB4PVOvk2r03G3-2kSOnfHgoHLI9Nagaokz8QVk3qQ",
+      "e": "AQAB",
+      "kid": "nyc-rehearsal-2",
+      "alg": "RS256",
+      "use": "sig"
+    }
+  ]
+}
