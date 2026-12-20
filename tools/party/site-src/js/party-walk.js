@@ -56,9 +56,64 @@
     snapMarkers.splice(0).forEach((m) => map.removeLayer(m));
     if (typeof window.__nycCloseStoryCard === 'function') window.__nycCloseStoryCard();
     if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins([]);
-    if (ui) { clear(ui.list); ui.message.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; clear(ui.interestList); ui.interestBox.hidden = true; }
-    picked.clear();
+    if (ui) { clear(ui.list); ui.message.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; }
     lastResult = null;
+  }
+  // ---- A3.1: interests are search criteria for the current From/To and year, chosen before Go
+  let previewSeq = 0;
+  let shownTags = new Set();
+  const NOTE_SET = 'Set From and To to see the interests on that route.';
+  function setInterestNote(text) {
+    if (!ui) return;
+    clear(ui.interestList);
+    shownTags = new Set();
+    ui.interestNote.textContent = text;
+  }
+  // any change to From, To or year: picks and old buttons go at once (plan A3.1 step 5)
+  function endsChanged() {
+    previewSeq += 1;
+    picked.clear();
+    setInterestNote(NOTE_SET);
+  }
+  async function previewEnd(which) {
+    const e = ends[which];
+    if (e.kind === 'place') return groups().some((g) => g.id === e.id) ? { end: { kind: 'place', id: e.id } } : { note: NOTE_SET };
+    if (e.kind === 'point') return { end: { kind: 'point', lat: e.lat, lng: e.lng } };
+    if (!e.text.trim()) return { note: NOTE_SET };
+    const r = await resolveText(e.text);
+    if (r.status === 'one') { const it = r.items[0]; return { end: it.kind === 'place' ? { kind: 'place', id: it.id } : { kind: 'point', lat: it.lat, lng: it.lng } }; }
+    if (r.status === 'choices') return { note: `Pick one of the choices for ${which === 'from' ? 'From' : 'To'}.` };
+    if (r.status === 'loading-failed') return { note: 'Addresses could not load. Try a corner or Pick on map.' };
+    if (r.reason === 'area') return { note: AREA_MSG };
+    return { note: `${which === 'from' ? 'From' : 'To'}: not found yet.` };
+  }
+  async function preview(scrollAfter) {
+    if (!ui) return;
+    previewSeq += 1;
+    const my = previewSeq;
+    const stale = () => my !== previewSeq || !ui;
+    if (!allGroups().length) { setInterestNote('Loading...'); return; }
+    const ends2 = {};
+    for (const which of ['from', 'to']) {
+      const p2 = await previewEnd(which);
+      if (stale()) return;
+      if (p2.note) { setInterestNote(p2.note); return; }
+      ends2[which] = p2.end;
+    }
+    let G; let O;
+    try { [G, O] = await Promise.all([ensureGraph(), ensureOutline()]); } catch (err) { if (!stale()) setInterestNote('Routes are not available right now.'); return; }
+    if (stale()) return;
+    for (const which of ['from', 'to']) {
+      const e = ends2[which];
+      if (e.kind !== 'point') continue;
+      const c = R.checkPoint(W, G, O, e.lat, e.lng);
+      if (!c.ok) { setInterestNote(c.reason === 'area' ? `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}` : `${which === 'from' ? 'From' : 'To'}: that spot is outside our street map.`); return; }
+    }
+    const r = R.plan(W, G, groups(), ends2.from, ends2.to, []);
+    if (stale()) return;
+    if (!r.ok) { setInterestNote(r.reason === 'same-place' || r.reason === 'same-point' ? 'From and To are the same spot. Pick two different places.' : 'No route found between these places.'); return; }
+    fillInterests(r.interestCounts, r.storyPlaceIds.length);
+    if (scrollAfter) ui.interestBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function changed() { runId += 1; pickingFor = null; clearRoute(); }
 
@@ -70,8 +125,9 @@
     }
   }
 
-  function setEnd(which, patch) {
+  function setEnd(which, patch, scrollAfter) {
     Object.assign(ends[which], newEnd(), patch);
+    endsChanged();
     if (ui) {
       ui[which].input.value = ends[which].text;
       ui[which].status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
@@ -84,6 +140,7 @@
     }
     drawEndMarker(which);
     changed();
+    preview(scrollAfter);
   }
 
   // ---- reading typed text: place, then corner, then address (plan A1 item 2)
@@ -151,6 +208,7 @@
     drawEndMarker(which);
     ui[which].status.textContent = '';
     changed();
+    endsChanged();
     clearTimeout(suggestTimer[which]);
     suggestSeq[which] += 1;
     const my = suggestSeq[which];
@@ -165,6 +223,7 @@
       ui[which].status.textContent = r.status === 'loading-failed' ? 'Addresses could not load. Try a corner or Pick on map.' : r.reason === 'area' ? AREA_MSG : '';
       if (r.status === 'one' || r.status === 'choices') showChoices(which, r.items, r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : 'Suggestions:');
       else clear(ui[which].choices);
+      preview(false);
     }, 200);
   }
 
@@ -178,7 +237,7 @@
     navigator.geolocation.getCurrentPosition((pos) => {
       if (stale()) return;
       if (pos.coords.accuracy > 200) { ui[which].status.textContent = 'Location too rough. Type a corner or Pick on map.'; return; }
-      setEnd(which, { text: 'My location', kind: 'point', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My location' });
+      setEnd(which, { text: 'My location', kind: 'point', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My location' }, true);
     }, (err) => {
       if (stale()) return;
       ui[which].status.textContent = err && err.code === 1
@@ -198,11 +257,12 @@
     if (!pickingFor) return;
     const which = pickingFor;
     pickingFor = null;
-    setEnd(which, { text: 'Picked on map', kind: 'point', lat: ev.latlng.lat, lng: ev.latlng.lng, label: 'Picked on map' });
+    setEnd(which, { text: 'Picked on map', kind: 'point', lat: ev.latlng.lat, lng: ev.latlng.lng, label: 'Picked on map' }, true);
   });
 
   // ---- Go
   async function go(confirmed) {
+    previewSeq += 1; // no late preview may rebuild the box after Go (A3.1 step 6)
     changed();
     const my = runId;
     ui.message.textContent = 'Making your route...';
@@ -256,7 +316,8 @@
       return;
     }
     needConfirm.forEach(([w]) => { ends[w].confirmed = true; });
-    const result = R.plan(W, G, groups(), endFor('from'), endFor('to'), []);
+    const goPicks = [...picked].filter((t) => shownTags.has(t));
+    const result = R.plan(W, G, groups(), endFor('from'), endFor('to'), goPicks);
     if (my !== runId) return;
     if (!result.ok) {
       ui.message.textContent = result.reason === 'same-place' || result.reason === 'same-point'
@@ -271,7 +332,6 @@
     map.fitBounds(box, { padding: [32, 32], maxZoom: 17 });
     lastResult = { G, from: endFor('from'), to: endFor('to'), runId: my };
     showResult(result);
-    fillInterests(result.interestCounts);
     ui.clearBtn.hidden = false;
     document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -339,11 +399,13 @@
     const from = endBlock('from', 'From');
     const to = endBlock('to', 'To');
     panel.appendChild(from.wrap); panel.appendChild(to.wrap);
-    const interestBox = el('div', { role: 'group', 'aria-labelledby': 'walk-interests-title', 'data-testid': 'walk-interests' });
-    interestBox.appendChild(el('p', { id: 'walk-interests-title' }, 'On this route: pick an interest to see only those'));
+    const interestBox = el('div', { role: 'group', 'aria-labelledby': 'walk-interests-title', 'data-testid': 'walk-interests', class: 'interest-box' });
+    interestBox.appendChild(el('p', { id: 'walk-interests-title' }, 'Interests on this route (pick any, then Go)'));
+    const interestNote = el('p', { 'data-testid': 'walk-interest-note', class: 'interest-note', 'aria-live': 'polite' }, NOTE_SET);
+    interestBox.appendChild(interestNote);
     const interestList = el('div', { class: 'interest-list' });
     interestBox.appendChild(interestList);
-    interestBox.hidden = true;
+    panel.appendChild(interestBox);
     panel.appendChild(el('p', { class: 'privacy' }, 'Your location and what you type stay on your phone. Map pictures come from OpenStreetMap, so it sees which part of the map you view.'));
     const goBtn = el('button', { type: 'button', 'data-testid': 'walk-go' }, 'Go');
     goBtn.addEventListener('click', () => go(false));
@@ -355,37 +417,41 @@
     clearBtn.addEventListener('click', () => changed());
     const message = el('div', { 'data-testid': 'walk-message', 'aria-live': 'polite' });
     const list = el('ol', { 'data-testid': 'walk-list' });
-    [goBtn, confirm, clearBtn, message, interestBox, list].forEach((n) => panel.appendChild(n));
+    [goBtn, confirm, clearBtn, message, list].forEach((n) => panel.appendChild(n));
     mapWrap.parentNode.insertBefore(panel, mapWrap);
-    ui = { from, to, message, list, confirm, clearBtn, interestList, interestBox, goBtn };
+    ui = { from, to, message, list, confirm, clearBtn, interestList, interestBox, interestNote, goBtn };
     ['from', 'to'].forEach(drawEndMarker);
   }
 
   const labelFor = (slug) => (W.INTEREST_LABELS && W.INTEREST_LABELS[slug]) || slug;
-  // A3: interests come from the drawn route; shown only when the route has 2 or more.
-  function fillInterests(counts) {
+  // A3.1: buttons for the interests on the route between the current ends; 1 or more are shown
+  function fillInterests(counts, storyPlaces) {
     clear(ui.interestList);
     const tags = Object.keys(counts || {});
-    if (tags.length < 2) { ui.interestBox.hidden = true; return; }
+    shownTags = new Set(tags);
+    [...picked].forEach((t) => { if (!shownTags.has(t)) picked.delete(t); });
+    if (!tags.length) {
+      ui.interestNote.textContent = storyPlaces ? 'No interest tags on this route yet. Press Go to see its stories.' : 'No stories on this route yet. Try another start or end.';
+      return;
+    }
+    ui.interestNote.textContent = '';
     tags.sort((a, b) => labelFor(a).localeCompare(labelFor(b))).forEach((tag) => {
       const n = counts[tag];
-      const b = el('button', { type: 'button', 'data-testid': 'walk-interest', 'data-tag': tag, 'aria-pressed': 'false' },
+      const b = el('button', { type: 'button', 'data-testid': 'walk-interest', 'data-tag': tag, 'aria-pressed': picked.has(tag) ? 'true' : 'false' },
         `${labelFor(tag)} (${n} ${n === 1 ? 'place' : 'places'})`);
       b.addEventListener('click', () => {
         if (picked.has(tag)) picked.delete(tag); else picked.add(tag);
         b.setAttribute('aria-pressed', picked.has(tag) ? 'true' : 'false');
-        refilter();
+        refilter(); // after Go: same route, re-filtered in place; before Go: just a pick
       });
       ui.interestList.appendChild(b);
     });
-    ui.interestBox.hidden = false;
   }
 
   window.__nycOnEra(() => {
     changed();
     pickingFor = null;
-    // interests are per year: drop picks the new year does not have (re-checked when its places load)
-    picked.clear();
+    endsChanged();
     ['from', 'to'].forEach((w) => { if (ends[w].kind === 'place') { ends[w].kind = null; ends[w].id = null; ends[w].label = ''; } });
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
     panel = null; ui = null;
@@ -394,6 +460,7 @@
   const areaLine = L.polygon(R.DEMO_AREA, { color: '#b5651d', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
   map.fitBounds(areaLine.getBounds(), { padding: [8, 8] });
   buildPanel();
+  document.addEventListener('nyc:stories-loaded', () => preview(false)); // A3.1: year change preview once its places load
   ensureGraph().catch(() => {});
   ensureCorners().catch(() => {});
   ensureOutline().catch(() => {});
