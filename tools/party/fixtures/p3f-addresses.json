@@ -1,0 +1,125 @@
+{
+ "note": "Plan NYE-1 A1 P3f: typed addresses with hand points (building frontage; Claude's map knowledge, checked on a rendered OSM map when the matcher disagrees). Herald Square and Park/42nd exception points also checked on the map Dec 20.",
+ "cases": [
+  {
+   "text": "350 5th Ave",
+   "expect": "one",
+   "lat": 40.7484,
+   "lng": -73.9849
+  },
+  {
+   "text": "350 Fifth Ave",
+   "expect": "none"
+  },
+  {
+   "text": "1 Broadway",
+   "expect": "one",
+   "lat": 40.7049,
+   "lng": -74.0142
+  },
+  {
+   "text": "89 E 42nd St",
+   "expect": "one",
+   "lat": 40.7524,
+   "lng": -73.9774
+  },
+  {
+   "text": "89 East 42nd Street",
+   "expect": "one",
+   "lat": 40.7524,
+   "lng": -73.9774
+  },
+  {
+   "text": "11 Wall Street",
+   "expect": "one",
+   "lat": 40.7071,
+   "lng": -74.0109
+  },
+  {
+   "text": "476 5th Ave",
+   "expect": "one",
+   "lat": 40.7531,
+   "lng": -73.9814
+  },
+  {
+   "text": "1 Centre St",
+   "expect": "one",
+   "lat": 40.713,
+   "lng": -74.004
+  },
+  {
+   "text": "175 5th Ave",
+   "expect": "one",
+   "lat": 40.7411,
+   "lng": -73.9897
+  },
+  {
+   "text": "11 W 53rd St",
+   "expect": "one",
+   "lat": 40.76109,
+   "lng": -73.97715,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "1000 5th Ave",
+   "expect": "one",
+   "lat": 40.77838,
+   "lng": -73.96316,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "30 Rockefeller Plaza",
+   "expect": "one",
+   "lat": 40.75883,
+   "lng": -73.97881,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "233 Broadway",
+   "expect": "one",
+   "lat": 40.7124,
+   "lng": -74.0083
+  },
+  {
+   "text": "28 E 20th St",
+   "expect": "one",
+   "lat": 40.73869,
+   "lng": -73.98896,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "100 Broadway",
+   "expect": "one",
+   "lat": 40.7079,
+   "lng": -74.0114
+  },
+  {
+   "text": "100 E Broadway",
+   "expect": "one",
+   "lat": 40.7139,
+   "lng": -73.9933
+  },
+  {
+   "text": "1 Broadway Terrace",
+   "expect": "one",
+   "lat": 40.857,
+   "lng": -73.9315
+  },
+  {
+   "text": "351 5th Ave",
+   "expect": "choices"
+  },
+  {
+   "text": "99999 Broadway",
+   "expect": "choices"
+  },
+  {
+   "text": "12 Nowhere St",
+   "expect": "none"
+  },
+  {
+   "text": "350",
+   "expect": "none"
+  }
+ ]
+}

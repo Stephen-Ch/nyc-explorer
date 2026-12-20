@@ -1,0 +1,206 @@
+{
+ "note": "Plan NYE-1 A1 P3c: typed corners with hand points (Claude's map knowledge, each checked on a rendered OSM map when the matcher disagrees). expect: one | choices | none. Herald Square and Park/42nd exception points also checked on the map Dec 20.",
+ "cases": [
+  {
+   "text": "Broadway & 14th",
+   "expect": "one",
+   "lat": 40.7348,
+   "lng": -73.9907
+  },
+  {
+   "text": "Broadway and 34th",
+   "expect": "one",
+   "lat": 40.7497,
+   "lng": -73.9877
+  },
+  {
+   "text": "Park Ave & 42nd",
+   "expect": "one",
+   "lat": 40.752,
+   "lng": -73.9775
+  },
+  {
+   "text": "Canal and Broadway",
+   "expect": "one",
+   "lat": 40.7194,
+   "lng": -74.0019
+  },
+  {
+   "text": "Houston & Bowery",
+   "expect": "one",
+   "lat": 40.7241,
+   "lng": -73.9926
+  },
+  {
+   "text": "St Marks & 2nd Ave",
+   "expect": "one",
+   "lat": 40.7286,
+   "lng": -73.9877
+  },
+  {
+   "text": "W 4th and 6th Ave",
+   "expect": "one",
+   "lat": 40.7317,
+   "lng": -74.001
+  },
+  {
+   "text": "5th Ave & 14th St",
+   "expect": "one",
+   "lat": 40.736,
+   "lng": -73.9937
+  },
+  {
+   "text": "14th and 5th",
+   "expect": "one",
+   "lat": 40.736,
+   "lng": -73.9937
+  },
+  {
+   "text": "Broadway at 96th",
+   "expect": "one",
+   "lat": 40.7947,
+   "lng": -73.9718
+  },
+  {
+   "text": "5th Avenue & 42nd Street",
+   "expect": "one",
+   "lat": 40.75348,
+   "lng": -73.98088,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "Wall St & Broadway",
+   "expect": "one",
+   "lat": 40.70777,
+   "lng": -74.01172,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "Lexington & 59th",
+   "expect": "one",
+   "lat": 40.76223,
+   "lng": -73.96819,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "Bleecker & Bowery",
+   "expect": "one",
+   "lat": 40.72524,
+   "lng": -73.99222,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "Delancey and Essex",
+   "expect": "one",
+   "lat": 40.7185,
+   "lng": -73.988
+  },
+  {
+   "text": "8th Ave & 14th",
+   "expect": "one",
+   "lat": 40.74,
+   "lng": -74.0024
+  },
+  {
+   "text": "Broadway & 72nd",
+   "expect": "one",
+   "lat": 40.77879,
+   "lng": -73.98205,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "St. Marks Place and Avenue A",
+   "expect": "one",
+   "lat": 40.72667,
+   "lng": -73.98309,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "Chambers & Centre",
+   "expect": "one",
+   "lat": 40.7134,
+   "lng": -74.0038
+  },
+  {
+   "text": "Fulton and Broadway",
+   "expect": "one",
+   "lat": 40.71091,
+   "lng": -74.0091,
+   "mapChecked": "2026-12-20 (hand point from memory was 46-71 m off; marker checked on rendered OSM map: right corner/frontage)"
+  },
+  {
+   "text": "5th Ave & 23rd St",
+   "expect": "one",
+   "lat": 40.7414,
+   "lng": -73.9894
+  },
+  {
+   "text": "1st Ave & 14th",
+   "expect": "one",
+   "lat": 40.7314,
+   "lng": -73.9826
+  },
+  {
+   "text": "Avenue of the Americas & 23rd",
+   "expect": "one",
+   "lat": 40.7429,
+   "lng": -73.9928
+  },
+  {
+   "text": "E Broadway & Canal",
+   "expect": "one",
+   "lat": 40.7141,
+   "lng": -73.9893
+  },
+  {
+   "text": "W Broadway and Canal",
+   "expect": "one",
+   "lat": 40.7214,
+   "lng": -74.0046
+  },
+  {
+   "text": "Christopher St & 7th Ave S",
+   "expect": "one",
+   "lat": 40.7334,
+   "lng": -74.0027
+  },
+  {
+   "text": "Park Ave S & 23rd",
+   "expect": "one",
+   "lat": 40.7401,
+   "lng": -73.9867
+  },
+  {
+   "text": "Brodway & 14th",
+   "expect": "none"
+  },
+  {
+   "text": "Broadway & Main St",
+   "expect": "none"
+  },
+  {
+   "text": "Fifth Avenue & 42nd",
+   "expect": "none"
+  },
+  {
+   "text": "Lenox and 125th",
+   "expect": "none"
+  },
+  {
+   "text": "zzz and yyy",
+   "expect": "none"
+  },
+  {
+   "text": "Broadway & 10th",
+   "expect": "choices"
+  },
+  {
+   "text": "Greenwich & 10th",
+   "expect": "choices"
+  },
+  {
+   "text": "Washington & 4th",
+   "expect": "choices"
+  }
+ ]
+}
