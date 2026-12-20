@@ -138,7 +138,6 @@ function Pic([string]$Path, [string]$Kind) {
             switch ($Kind) {
                 'black' { $c = [System.Drawing.Color]::FromArgb(255, 0, 0, 0) }
                 'flat' { $c = [System.Drawing.Color]::FromArgb(255, 128, 128, 128) }
-                'alpha0' { $v = $rnd.Next(40, 230); $c = [System.Drawing.Color]::FromArgb(0, $v, [int]($v * 0.9), [int]($x * 200 / $w) + 20) }
                 default { $v = $rnd.Next(40, 230); $c = [System.Drawing.Color]::FromArgb(255, $v, [int]($v * 0.9), [int]($x * 200 / $w) + 20) }
             }
             $br = New-Object System.Drawing.SolidBrush($c)
@@ -148,15 +147,22 @@ function Pic([string]$Path, [string]$Kind) {
     }
     $g.Dispose()
     $b.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png); $b.Dispose()
+    if ($Kind -eq 'alpha0') {
+        # GDI+ drops the colour of alpha-0 pixels, so the alpha-0 picture is written with our own PNG writer.
+        $pw = 0; $ph = 0
+        $px = [RenderProof.PixelCheck]::Load($Path, [ref]$pw, [ref]$ph)
+        [RenderProof.Png]::SetAlpha($px, 0)
+        [RenderProof.Png]::WriteBgra($Path, $px, $pw, $ph, $true)
+    }
 }
-function Case([string]$Name, [string]$Kind, [string]$Nonce = $nonce, [switch]$NoDone, [switch]$Tamper, [string]$Engine = 'a10g') {
+function Case([string]$Name, [string]$Kind, [string]$DoneNonce = $nonce, [switch]$NoDone, [switch]$Tamper, [string]$Engine = 'a10g') {
     $d = Join-Path $T ('case-' + $Name); New-Item -ItemType Directory -Path $d | Out-Null
     $p = Join-Path $d 'out_0.png'; Pic $p $Kind
     $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $p).Hash.ToLowerInvariant()
     if ($Tamper) { Pic $p 'good2'; Add-Content -LiteralPath $p -Value 'x' }
     $now = (Get-Date).ToString('o')
     $l = @("$now KEEPALIVE OK", "$now BLOCKS 610", "$now SETTINGS OK", "$now FILE out_0.png $sha bias=0")
-    if (-not $NoDone) { $l += "$now RENDER DONE $Nonce" }
+    if (-not $NoDone) { $l += "$now RENDER DONE $DoneNonce" }
     Set-Content -LiteralPath (Join-Path $d 'py.log') -Value $l -Encoding ASCII
     $e = 'LogD3D12RHI: Found D3D12 adapter 0: NVIDIA A10G (VendorId: 10de)', 'LogD3D12RHI: Chosen D3D12 Adapter Id = 0'
     if ($Engine -eq 'basic') { $e = 'LogD3D12RHI: Found D3D12 adapter 0: Microsoft Basic Render Driver', 'LogD3D12RHI: Chosen D3D12 Adapter Id = 0' }
@@ -166,10 +172,18 @@ function Case([string]$Name, [string]$Kind, [string]$Nonce = $nonce, [switch]$No
 }
 Check ((Case 'good' 'good').Pass) 'R3 good picture PASS'
 Check ((Case 'alpha0' 'alpha0').Pass) 'R3 alpha 0 with good colour PASS (alpha ignored)'
+$ap = Join-Path $T 'case-alpha0\out_0.png'; $pw = 0; $ph = 0
+$apx = [RenderProof.PixelCheck]::Load($ap, [ref]$pw, [ref]$ph)
+Check (($apx[3] -eq 0) -and ($apx[$apx.Length - 1] -eq 0)) 'R3 alpha-0 test picture really has alpha 0'
+$vp = Join-Path $T 'case-alpha0\view.png'
+[RenderProof.PixelCheck]::SaveOpaque($ap, $vp)
+$gb = New-Object System.Drawing.Bitmap($vp)
+Check ((([RenderProof.PixelCheck]::Check($vp)).Pass) -and ($gb.Width -eq 1280)) 'R3 opaque view of alpha-0 picture keeps colour and opens in GDI+'
+$gb.Dispose()
 Check (-not (Case 'black' 'black').Pass) 'R3 all black FAIL'
 Check (-not (Case 'flat' 'flat').Pass) 'R3 flat grey FAIL'
 Check (-not (Case 'tiny' 'tiny').Pass) 'R3 1x1 FAIL'
-Check (-not (Case 'nonce' 'good' -Nonce '1111').Pass) 'R3 wrong nonce FAIL'
+Check (-not (Case 'nonce' 'good' -DoneNonce '1111').Pass) 'R3 wrong nonce FAIL'
 Check (-not (Case 'hash' 'good' -Tamper).Pass) 'R3 picture whose hash does not match py.log FAIL'
 Check (-not (Case 'nodone' 'good' -NoDone).Pass) 'R3 no RENDER DONE FAIL'
 Check (-not (Case 'basic' 'good' -Engine 'basic').Pass) 'R3 selected adapter not the A10G FAIL'

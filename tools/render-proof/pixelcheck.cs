@@ -1,6 +1,9 @@
 // Plan 80 A1 render proof: the R3 picture rules, shared by render.ps1 and summary.ps1 (loaded with Add-Type).
 // Alpha is ignored: scene-capture PNGs can come out with alpha 0 while the colour is fine.
+// PNGs are read and written with the small Png class below, because GDI+ drops the colour of alpha-0 pixels.
 using System;
+using System.IO;
+using System.IO.Compression;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
@@ -25,6 +28,165 @@ namespace RenderProof
         }
     }
 
+
+    // Minimal PNG reader/writer: 8-bit RGB or RGBA, not interlaced. Anything else returns null (GDI+ fallback).
+    public static class Png
+    {
+        static readonly byte[] Sig = { 137, 80, 78, 71, 13, 10, 26, 10 };
+        static uint[] crcTable;
+
+        static uint Crc(byte[] type, byte[] data)
+        {
+            if (crcTable == null)
+            {
+                uint[] t = new uint[256];
+                for (uint n = 0; n < 256; n++)
+                {
+                    uint c = n;
+                    for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+                    t[n] = c;
+                }
+                crcTable = t;
+            }
+            uint crc = 0xFFFFFFFFu;
+            foreach (byte b in type) crc = crcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
+            foreach (byte b in data) crc = crcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
+            return crc ^ 0xFFFFFFFFu;
+        }
+
+        static int BE(byte[] b, int o) { return (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]; }
+
+        static int Paeth(int a, int b, int c)
+        {
+            int p = a + b - c, pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+            if (pa <= pb && pa <= pc) return a;
+            return pb <= pc ? b : c;
+        }
+
+        // Returns BGRA bytes (stride = width*4), or null if the file is not a PNG this reader handles.
+        public static byte[] ReadBgra(string path, out int width, out int height)
+        {
+            width = 0; height = 0;
+            byte[] f = File.ReadAllBytes(path);
+            if (f.Length < 8) return null;
+            for (int i = 0; i < 8; i++) if (f[i] != Sig[i]) return null;
+            int pos = 8, bpp = 0;
+            MemoryStream idat = new MemoryStream();
+            while (pos + 8 <= f.Length)
+            {
+                int len = BE(f, pos);
+                string type = System.Text.Encoding.ASCII.GetString(f, pos + 4, 4);
+                int data = pos + 8;
+                if (len < 0 || data + len > f.Length) return null;
+                if (type == "IHDR")
+                {
+                    width = BE(f, data); height = BE(f, data + 4);
+                    int depth = f[data + 8], ctype = f[data + 9], inter = f[data + 12];
+                    if (depth != 8 || inter != 0 || (ctype != 2 && ctype != 6)) return null;
+                    bpp = ctype == 6 ? 4 : 3;
+                }
+                else if (type == "IDAT") idat.Write(f, data, len);
+                else if (type == "IEND") break;
+                pos = data + len + 4;
+            }
+            if (bpp == 0 || width <= 0 || height <= 0) return null;
+            byte[] z = idat.ToArray();
+            if (z.Length < 2) return null;
+            int rowLen = width * bpp;
+            byte[] raw = new byte[(long)(rowLen + 1) * height];
+            using (DeflateStream ds = new DeflateStream(new MemoryStream(z, 2, z.Length - 2), CompressionMode.Decompress))
+            {
+                int got = 0;
+                while (got < raw.Length)
+                {
+                    int r = ds.Read(raw, got, raw.Length - got);
+                    if (r <= 0) return null;
+                    got += r;
+                }
+            }
+            byte[] cur = new byte[rowLen], prev = new byte[rowLen];
+            byte[] o = new byte[(long)width * 4 * height];
+            for (int y = 0; y < height; y++)
+            {
+                int ri = y * (rowLen + 1);
+                int ft = raw[ri];
+                for (int x = 0; x < rowLen; x++)
+                {
+                    int v = raw[ri + 1 + x];
+                    int a = x >= bpp ? cur[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+                    switch (ft)
+                    {
+                        case 0: break;
+                        case 1: v += a; break;
+                        case 2: v += b; break;
+                        case 3: v += (a + b) >> 1; break;
+                        case 4: v += Paeth(a, b, c); break;
+                        default: return null;
+                    }
+                    cur[x] = (byte)v;
+                }
+                for (int x = 0; x < width; x++)
+                {
+                    int s = x * bpp, d = (y * width + x) * 4;
+                    o[d] = cur[s + 2]; o[d + 1] = cur[s + 1]; o[d + 2] = cur[s];
+                    o[d + 3] = bpp == 4 ? cur[s + 3] : (byte)255;
+                }
+                byte[] t = prev; prev = cur; cur = t;
+            }
+            return o;
+        }
+
+        static void Chunk(Stream s, string type, byte[] data)
+        {
+            byte[] t = System.Text.Encoding.ASCII.GetBytes(type);
+            byte[] l = { (byte)(data.Length >> 24), (byte)(data.Length >> 16), (byte)(data.Length >> 8), (byte)data.Length };
+            uint c = Crc(t, data);
+            byte[] cb = { (byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c };
+            s.Write(l, 0, 4); s.Write(t, 0, 4); s.Write(data, 0, data.Length); s.Write(cb, 0, 4);
+        }
+
+        // Test helper: sets every alpha byte (used to make an alpha-0 picture with good colour).
+        public static void SetAlpha(byte[] bgra, byte a)
+        {
+            for (int i = 3; i < bgra.Length; i += 4) bgra[i] = a;
+        }
+
+        // Writes BGRA bytes (stride = width*4) as an 8-bit PNG; withAlpha false drops alpha (RGB).
+        public static void WriteBgra(string path, byte[] bgra, int width, int height, bool withAlpha)
+        {
+            int bpp = withAlpha ? 4 : 3, rowLen = width * bpp;
+            byte[] raw = new byte[(long)(rowLen + 1) * height];
+            for (int y = 0; y < height; y++)
+            {
+                int ri = y * (rowLen + 1);
+                raw[ri] = 0;
+                for (int x = 0; x < width; x++)
+                {
+                    int s = (y * width + x) * 4, d = ri + 1 + x * bpp;
+                    raw[d] = bgra[s + 2]; raw[d + 1] = bgra[s + 1]; raw[d + 2] = bgra[s];
+                    if (withAlpha) raw[d + 3] = bgra[s + 3];
+                }
+            }
+            uint s1 = 1, s2 = 0;
+            foreach (byte b in raw) { s1 = (s1 + b) % 65521; s2 = (s2 + s1) % 65521; }
+            uint adler = (s2 << 16) | s1;
+            MemoryStream z = new MemoryStream();
+            z.WriteByte(0x78); z.WriteByte(0x9C);
+            using (DeflateStream ds = new DeflateStream(z, CompressionMode.Compress, true)) ds.Write(raw, 0, raw.Length);
+            z.WriteByte((byte)(adler >> 24)); z.WriteByte((byte)(adler >> 16)); z.WriteByte((byte)(adler >> 8)); z.WriteByte((byte)adler);
+            byte[] ihdr = { (byte)(width >> 24), (byte)(width >> 16), (byte)(width >> 8), (byte)width,
+                (byte)(height >> 24), (byte)(height >> 16), (byte)(height >> 8), (byte)height,
+                8, (byte)(withAlpha ? 6 : 2), 0, 0, 0 };
+            using (FileStream fs = File.Create(path))
+            {
+                fs.Write(Sig, 0, 8);
+                Chunk(fs, "IHDR", ihdr);
+                Chunk(fs, "IDAT", z.ToArray());
+                Chunk(fs, "IEND", new byte[0]);
+            }
+        }
+    }
+
     public static class PixelCheck
     {
         public const int NeedWidth = 1280;
@@ -33,29 +195,40 @@ namespace RenderProof
         public const double MinStd = 10.0;
         public const double MinTileSpread = 3.0;
 
-        static byte[] ReadBgra(Bitmap src, out int stride)
+        static byte[] GdiBgra(string path, out int width, out int height)
         {
-            Rectangle r = new Rectangle(0, 0, src.Width, src.Height);
-            BitmapData d = src.LockBits(r, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-            try
+            using (Bitmap src = new Bitmap(path))
             {
-                stride = d.Stride;
-                byte[] buf = new byte[d.Stride * d.Height];
-                Marshal.Copy(d.Scan0, buf, 0, buf.Length);
-                return buf;
+                width = src.Width; height = src.Height;
+                Rectangle r = new Rectangle(0, 0, src.Width, src.Height);
+                BitmapData d = src.LockBits(r, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+                try
+                {
+                    byte[] o = new byte[width * 4 * height];
+                    for (int y = 0; y < height; y++)
+                        Marshal.Copy(new IntPtr(d.Scan0.ToInt64() + (long)y * d.Stride), o, y * width * 4, width * 4);
+                    return o;
+                }
+                finally { src.UnlockBits(d); }
             }
-            finally { src.UnlockBits(d); }
+        }
+
+        // BGRA bytes, stride = width*4. The own PNG reader keeps the colour of alpha-0 pixels.
+        public static byte[] Load(string path, out int width, out int height)
+        {
+            byte[] px = Png.ReadBgra(path, out width, out height);
+            return px ?? GdiBgra(path, out width, out height);
         }
 
         public static Stats Check(string path)
         {
             Stats s = new Stats();
-            using (Bitmap src = new Bitmap(path))
             {
-                s.Width = src.Width;
-                s.Height = src.Height;
-                int stride;
-                byte[] px = ReadBgra(src, out stride);
+                int stride, w, h;
+                byte[] px = Load(path, out w, out h);
+                s.Width = w;
+                s.Height = h;
+                stride = w * 4;
                 long n = (long)s.Width * s.Height;
                 long black = 0;
                 double sum = 0, sumsq = 0;
@@ -104,27 +277,9 @@ namespace RenderProof
         // Writes an opaque copy (alpha dropped) for people and Claude to look at.
         public static void SaveOpaque(string srcPath, string dstPath)
         {
-            using (Bitmap src = new Bitmap(srcPath))
-            using (Bitmap dst = new Bitmap(src.Width, src.Height, PixelFormat.Format24bppRgb))
-            {
-                int sStride;
-                byte[] px = ReadBgra(src, out sStride);
-                Rectangle r = new Rectangle(0, 0, src.Width, src.Height);
-                BitmapData d = dst.LockBits(r, ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
-                try
-                {
-                    byte[] o = new byte[d.Stride * d.Height];
-                    for (int y = 0; y < src.Height; y++)
-                        for (int x = 0; x < src.Width; x++)
-                        {
-                            int i = y * sStride + x * 4, j = y * d.Stride + x * 3;
-                            o[j] = px[i]; o[j + 1] = px[i + 1]; o[j + 2] = px[i + 2];
-                        }
-                    Marshal.Copy(o, 0, d.Scan0, o.Length);
-                }
-                finally { dst.UnlockBits(d); }
-                dst.Save(dstPath, ImageFormat.Png);
-            }
+            int w, h;
+            byte[] px = Load(srcPath, out w, out h);
+            Png.WriteBgra(dstPath, px, w, h, false);
         }
     }
 }

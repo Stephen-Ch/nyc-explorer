@@ -145,7 +145,7 @@ try {
         if (Invoke-Attempt -Dir (Join-Path $RunDir ('a' + $n)) -Mode $m -Nonce $nonce -N $n) { $passed = $m; break }
     }
     if ($passed -and $Kind -eq 'run1') {
-        Set-Content -LiteralPath (Join-Path $RunDir 'mode.txt') -Value @('nonce=' + $nonce, 'mode=' + $passed) -Encoding ASCII
+        Set-Content -LiteralPath (Join-Path $RunDir 'mode.txt') -Value @(('nonce=' + $nonce), ('mode=' + $passed)) -Encoding ASCII
         L ('MODE SAVED ' + $passed)
     }
     if ($passed) { L 'RUN END PASS' } else { L 'RUN END FAIL' }
