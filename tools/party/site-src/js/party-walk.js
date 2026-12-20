@@ -75,7 +75,11 @@
     if (ui) {
       ui[which].input.value = ends[which].text;
       ui[which].status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
-      if (ends[which].kind === 'point' && !R.inArea(ends[which].lat, ends[which].lng)) ui[which].status.textContent = AREA_MSG;
+      if (ends[which].kind === 'point') {
+        const e = ends[which];
+        if (outline && !R.inOutline(outline, e.lat, e.lng)) ui[which].status.textContent = 'That spot is outside our street map.';
+        else if (!R.inArea(e.lat, e.lng)) ui[which].status.textContent = AREA_MSG;
+      }
       clear(ui[which].choices);
     }
     drawEndMarker(which);
@@ -103,7 +107,7 @@
     const r = await resolveRaw(text);
     if (r.status !== 'one' && r.status !== 'choices') return r;
     const items = await usable(r.items);
-    if (!items.length) return { status: 'none', items: [], reason: r.reason === 'number-not-listed' ? 'number-not-listed' : items.areaDropped ? 'area' : 'outside' };
+    if (!items.length) return { status: 'none', items: [], reason: items.areaDropped ? 'area' : r.reason === 'number-not-listed' ? 'number-not-listed' : 'outside' };
     return { ...r, status: items.length === 1 && r.status === 'one' ? 'one' : (items.length === 1 ? 'choices' : r.status), items };
   }
   async function resolveRaw(text) {
@@ -236,14 +240,16 @@
     }
     // Check point ends (plan A1 item 4)
     const needConfirm = [];
+    const snaps = [];
     for (const which of ['from', 'to']) {
       const e = ends[which];
       if (e.kind !== 'point') continue;
       const c = R.checkPoint(W, G, O, e.lat, e.lng);
       if (!c.ok) { ui.message.textContent = c.reason === 'area' ? `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}` : `${which === 'from' ? 'From' : 'To'}: that spot is outside our street map.`; return; }
-      snapMarkers.push(L.circleMarker([c.snap.lat, c.snap.lng], { radius: 4, color: '#555', weight: 2 }).addTo(map));
+      snaps.push(c.snap);
       if (c.confirm && !e.confirmed) needConfirm.push([which, Math.round(c.snap.metres)]);
     }
+    snaps.forEach((p) => snapMarkers.push(L.circleMarker([p.lat, p.lng], { radius: 4, color: '#555', weight: 2 }).addTo(map)));
     if (needConfirm.length && !confirmed) {
       ui.message.textContent = needConfirm.map(([w, m]) => `${w === 'from' ? 'From' : 'To'} is ${m} m from the nearest street.`).join(' ') + ' Start from the street point shown?';
       ui.confirm.hidden = false;
@@ -390,4 +396,5 @@
   buildPanel();
   ensureGraph().catch(() => {});
   ensureCorners().catch(() => {});
+  ensureOutline().catch(() => {});
 })();

@@ -11,3 +11,8 @@ Independent Chromium (iPhone 13) tests of the built party site. They test only t
 Dec 20 result: all sections pass except 12 `routes` cases that move My location 2 km within 60 s; the app
 reuses a fix up to 60 s old (maximumAge in plan A1), so those are a test artefact, not an app bug.
 Case "9999 Broadway" was replaced by "351 5th Ave" in `choices` after fix F1 (Marble Hill numbers are off the map).
+
+## A3 (demo area + route interests), Dec 20 2026
+`node tools/party/p4a/a3/a3test.cjs [area edges inside interests stale cards outline]` (writes results.json to the current folder).
+Known fails by design: edges "Canal St & West St" / "W 42nd St & 12th Ave" (those streets are not in the corner list);
+cards: 1902 Decker Building pin sits under Bank of the Metropolis (opens from the list); outline: fit margin threshold.
