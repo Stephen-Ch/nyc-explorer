@@ -40,3 +40,8 @@ body > [data-testid="stories-error"], body > [data-testid="story-status"] { orde
 body > [data-testid="walk-panel"] { order: 7; }
 body > .note { order: 20; }
 body > [data-testid="story-card"] { order: 0; }
+.story-address { margin: 0 0 0.4rem; font-weight: 600; color: #444; }
+.story-more { min-height: 44px; background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0; font-weight: 600; }
+.story-panel { margin: 0.2rem 0 0.6rem; padding-left: 0.6rem; border-left: 3px solid #e2d6c2; }
+.story-source { font-size: 0.85rem; color: #555; margin: 0.3rem 0; }
+.story-clip { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; margin: 0.3rem 0; }

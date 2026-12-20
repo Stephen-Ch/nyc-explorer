@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { A2_EDITS } from './a2-card-patch.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, '..', '..');
@@ -44,6 +45,7 @@ const FILES = [
     ['    keptIds = null;\n', '    keptIds = new Set();\n'],
     ['keptIds = Array.isArray(ids) ? new Set(ids) : null;', 'keptIds = new Set(Array.isArray(ids) ? ids : []);'],
     ["walkScript.src = '/js/walk.js';", "walkScript.src = '/js/party-walk.js'; // party: amendment A1 route maker"],
+    ...A2_EDITS,
   ], 'stories.js')],
   ['vendor/leaflet/leaflet.js', () => patch(fs.readFileSync(path.join(leaflet, 'dist', 'leaflet.js'), 'utf8'),
     [['//# sourceMappingURL=leaflet.js.map', '']], 'leaflet.js')],
@@ -51,14 +53,22 @@ const FILES = [
   ['vendor/leaflet/LICENSE.txt', () => fs.readFileSync(path.join(leaflet, 'LICENSE'))],
   ...['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png', 'layers.png', 'layers-2x.png'].map((f) =>
     [`vendor/leaflet/images/${f}`, () => fs.readFileSync(path.join(leaflet, 'dist', 'images', f))]),
-  ['content/stories.v1.json', () => fs.readFileSync(path.join(work, 'out', 'stories.1877.v1.json'))],
-  ['content/stories.1852.v1.json', () => fs.readFileSync(path.join(work, 'out', 'stories.1852.v1.json'))],
-  ['content/stories.1902.v1.json', () => fs.readFileSync(path.join(work, 'out', 'stories.1902.v1.json'))],
+  ['content/stories.v1.json', () => fs.readFileSync(path.join(work, 'out-a2', 'stories.1877.v1.json'))],
+  ['content/stories.1852.v1.json', () => fs.readFileSync(path.join(work, 'out-a2', 'stories.1852.v1.json'))],
+  ['content/stories.1902.v1.json', () => fs.readFileSync(path.join(work, 'out-a2', 'stories.1902.v1.json'))],
   ['content/walk-graph.v1.json', () => fs.readFileSync(path.join(work, 'out', 'walk-graph.v1.json'))],
   ['content/corners.v1.json', () => fs.readFileSync(path.join(work, 'out', 'corners.v1.json'))],
   ['content/addresses.v1.json', () => fs.readFileSync(path.join(work, 'out', 'addresses.v1.json'))],
   ['content/manhattan-outline.json', () => fs.readFileSync(path.join(repo, 'tools', 'walk-graph', 'manhattan-outline.geojson'))],
 ];
+// Amendment A2: clippings named in <work>/out-a2/clips/ (only files referenced by a story are copied).
+const clipRefs = new Set();
+for (const e of ['1852', '1877', '1902']) {
+  for (const g of JSON.parse(fs.readFileSync(path.join(work, 'out-a2', `stories.${e}.v1.json`), 'utf8')).groups) {
+    for (const s of g.stories) if (s.clip) clipRefs.add(s.clip);
+  }
+}
+for (const rel of [...clipRefs].sort()) FILES.push([rel, () => fs.readFileSync(path.join(work, 'out-a2', rel))]);
 
 const list = [];
 for (const [rel, make] of FILES) {
