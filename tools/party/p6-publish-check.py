@@ -28,7 +28,7 @@ if found - CLIPS != EXPECTED:
 BAD = [
     (r'\{\{|__[A-Z_]+__', 'placeholder'),
     (r'Bolton', 'Bolton'), (r'Lenape', 'Lenape'), (r'\bAREA(S|_HOOKS)\b', 'AREAS ids'),
-    (r'\bnotes\b(?!\",\s*\"link\")', 'notes'),  # source titles like 'cabaret notes' allowed
+    (r'\bnotes\b(?!\",\s*\"link(?:_label)?\")', 'notes'),  # source titles like 'cabaret notes' allowed (A2: also as source_label)
     (r'hand-read', 'hand-read'), (r'hook_ok', 'hook_ok'),
     (r'[\w.+-]+@[\w-]+\.[\w.]+', 'email'),
     (r'docs\.google\.com|drive\.google\.com', 'Google Drive/Docs'),
