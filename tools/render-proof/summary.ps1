@@ -1,5 +1,5 @@
 # Plan 80 A1 render proof: line 3. Checks today's newest run 1 and run 2 with the same rules as render.ps1
-# (check.ps1), prints one summary, saves opaque view.png copies, and shows both pictures side by side.
+# (check.ps1), looking only at folders made in the last 3 hours; prints one summary, saves opaque view.png copies, and shows both pictures side by side.
 # Windows PowerShell 5.1. ASCII only.
 param(
     [string]$Root = 'C:\p80a',
@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'check.ps1')
 Import-PixelCheck
 
-$today = Get-Date -Format 'yyyyMMdd'
+$since = (Get-Date).AddHours(-3)
 $lines = New-Object System.Collections.Generic.List[string]
 function Out-Line([string]$s) { $lines.Add($s); Write-Host $s }
 $views = @{}
@@ -18,7 +18,7 @@ $verdict = @{}
 
 Out-Line ('RENDER PROOF SUMMARY  (this computer''s clock: ' + (Get-Date).ToString('o') + ')')
 foreach ($kind in @('run1', 'run2')) {
-    $dir = Get-ChildItem -LiteralPath $Root -Directory -Filter ('run-' + $today + '-*-' + $kind) -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+    $dir = Get-ChildItem -LiteralPath $Root -Directory -Filter ('run-*-' + $kind) -ErrorAction SilentlyContinue | Where-Object { $_.CreationTime -ge $since } | Sort-Object Name -Descending | Select-Object -First 1
     if (-not $dir) { Out-Line ($kind.ToUpper() + ': NOT FOUND'); $verdict[$kind] = 'NOT FOUND'; continue }
     $nonce = (Get-Content -LiteralPath (Join-Path $dir.FullName 'nonce.txt') -ErrorAction SilentlyContinue | Select-Object -First 1)
     $rl = Read-TimedLog (Join-Path $dir.FullName 'render.log')
@@ -27,7 +27,7 @@ foreach ($kind in @('run1', 'run2')) {
     Out-Line ($kind.ToUpper() + ' folder ' + $dir.Name)
     if ($hb) { Out-Line ('  last heartbeat ' + $hb.Time.ToString('o') + ' ' + $hb.Msg) } else { Out-Line '  no heartbeat lines' }
     if ($end) { Out-Line ('  render.log says ' + $end.Msg) } else { Out-Line '  render.log has no RUN END (the run did not finish)' }
-    foreach ($m in ($rl | Where-Object { $_.Msg -match '^(NVIDIA-SMI|DISPLAY|SESSIONS|MODE) ' })) { Out-Line ('  ' + $m.Msg) }
+    foreach ($m in ($rl | Where-Object { $_.Msg -match '^(NVIDIA-SMI|DISPLAY|SESSIONS|MODE|NETTIME|NETSENT) ' })) { Out-Line ('  ' + $m.Msg) }
     $attempts = @(Get-ChildItem -LiteralPath $dir.FullName -Directory -Filter 'a*' | Sort-Object Name)
     if ($attempts.Count -eq 0 -or -not $nonce) { Out-Line '  no attempts'; $verdict[$kind] = 'FAIL'; continue }
     $chosen = $null

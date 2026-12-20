@@ -103,5 +103,27 @@ function Test-Timing([string]$RunDir, $DoneTime) {
     $doneAfter = ($DoneTime - $w.Time).TotalSeconds / $sec
     $note = ('START {0:F1} min after WAITING, DONE {1:F1} min after WAITING (minute = {2} s)' -f $startAfter, $doneAfter, $sec)
     $ok = ($startAfter -ge 8) -and ($doneAfter -le 20)
+    # Heartbeats during the wait must come about once a minute (a stalled or paused machine shows a gap).
+    $hb = @($r | Where-Object { $_.Msg -like 'HEARTBEAT waiting minute *' })
+    $prev = $w.Time
+    $gap = 0
+    foreach ($h in $hb) { $gap = [Math]::Max($gap, ($h.Time - $prev).TotalSeconds / $sec); $prev = $h.Time }
+    if ($hb.Count -lt 8) { $ok = $false; $note += '; only ' + $hb.Count + ' waiting heartbeats' }
+    elseif ($gap -gt 1.5) { $ok = $false; $note += ('; heartbeat gap {0:F1} min' -f $gap) }
+    # Internet time: START at least 8 minutes after WAITING, and the run over within 21 minutes of WAITING.
+    $nt = @{}
+    foreach ($x in $r) {
+        if ($x.Msg -match '^NETTIME (\w+) (\S+)$' -and $Matches[2] -ne 'not') {
+            $nt[$Matches[1]] = [DateTimeOffset]::Parse($Matches[2], [Globalization.CultureInfo]::InvariantCulture)
+        }
+    }
+    if ($nt['waiting'] -and $nt['start'] -and $nt['end']) {
+        $ns = ($nt['start'] - $nt['waiting']).TotalSeconds / $sec
+        $ne = ($nt['end'] - $nt['waiting']).TotalSeconds / $sec
+        $note += ('; internet time: START {0:F1}, end {1:F1} min after WAITING' -f $ns, $ne)
+        if ($ns -lt 7.5 -or $ne -gt 21) { $ok = $false; $note += ' (does not match the machine clock)' }
+    } else {
+        $note += '; internet time not available (timing taken from the machine clock only)'
+    }
     [pscustomobject]@{ Pass = $ok; Note = $note; Seconds = $sec }
 }

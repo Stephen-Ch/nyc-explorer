@@ -18,7 +18,7 @@ import unreal
 
 LEVEL = '/Game/Plan78/L_Union1854'
 WIDTH, HEIGHT = 1280, 720
-BIASES = ((-2.0, 'm2'), (0.0, '0'), (2.0, 'p2'))
+BIASES = ((-2.0, 'm2'), (0.0, '0'), (2.0, 'p2'), (4.0, 'p4'))
 WARM_SECONDS = 30.0
 WARM_TICKS = 60
 TICKS_AFTER_CAPTURE = 3
@@ -128,9 +128,9 @@ def setup():
     size = max(hi[0] - lo[0], hi[1] - lo[1], 1000.0)
     log('BOUNDS lo=%s hi=%s' % ([round(v) for v in lo], [round(v) for v in hi]))
 
-    sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(cx, cy, hi[2] + 1000), unreal.Rotator(-20.0, -50.0, 0.0))
+    sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(cx, cy, hi[2] + 1000), unreal.Rotator(roll=0.0, pitch=-50.0, yaw=-20.0))
     sun_c = comp_of(sun, unreal.DirectionalLightComponent)
-    sun_c.set_editor_property('intensity', 2.0)
+    sun_c.set_editor_property('intensity', 10.0)
     try:
         sun_c.set_editor_property('atmosphere_sun_light', True)
     except Exception as e:  # noqa: BLE001

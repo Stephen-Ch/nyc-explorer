@@ -32,14 +32,20 @@ try {
 }
 Write-Host ('DOWNLOAD OK: commit ' + $Commit + ' into ' + $get) -ForegroundColor Green
 
-if ($Action -eq 'run1' -and -not $NoShutdown) {
-    & shutdown.exe /s /t 4500 /c 'Render proof backstop: Windows shuts down 75 minutes after line 1.'
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host ('SHUTDOWN TIMER FAILED (code ' + $LASTEXITCODE + '). Nothing was run.') -ForegroundColor Red
-        Write-Host 'Click "Stop Computer" on app.vagon.io, check it says the computer is off, and tell Claude.'
-        exit 3
+# Backstop: Windows shuts itself down even if nobody clicks Stop Computer.
+# 1190 means a shutdown is already scheduled (line pasted again, or line 3 before the run 1 timer fires): fine.
+if (-not $NoShutdown) {
+    if ($Action -eq 'summary') { $t = 900; $what = '15 minutes' } else { $t = 4200; $what = '70 minutes' }
+    if ($Action -ne 'run2') {
+        & shutdown.exe /s /t $t /c ('Render proof backstop: Windows shuts down ' + $what + ' after this line.')
+        if ($LASTEXITCODE -eq 1190) { Write-Host 'SHUTDOWN TIMER OK (one was already set).' -ForegroundColor Green }
+        elseif ($LASTEXITCODE -ne 0) {
+            Write-Host ('SHUTDOWN TIMER FAILED (code ' + $LASTEXITCODE + '). Nothing was run.') -ForegroundColor Red
+            Write-Host 'Click "Stop Computer" on app.vagon.io, check it says the computer is off, and tell Claude.'
+            exit 3
+        }
+        else { Write-Host ('SHUTDOWN TIMER OK (Windows shuts down ' + $what + ' from now).') -ForegroundColor Green }
     }
-    Write-Host 'SHUTDOWN TIMER OK (Windows shuts down 75 minutes from now).' -ForegroundColor Green
 }
 
 $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'

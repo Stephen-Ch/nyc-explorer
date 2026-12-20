@@ -63,7 +63,33 @@ if (-not $Worker) {
 
 # ---------------- worker ----------------
 $log = Join-Path $RunDir 'render.log'
-function L([string]$m) { Add-Content -LiteralPath $log -Value ((Get-Date).ToString('o') + ' ' + $m) -Encoding ASCII }
+function L([string]$m) {
+    $line = (Get-Date).ToString('o') + ' ' + $m
+    for ($k = 1; $k -le 10; $k++) {
+        try { Add-Content -LiteralPath $log -Value $line -Encoding ASCII -ErrorAction Stop; return }
+        catch { Start-Sleep -Milliseconds 200 }
+    }
+}
+# Internet time (Date header), so a paused machine whose clock did not move cannot fake run 2 timing.
+function L-NetTime([string]$Tag) {
+    try {
+        $h = Invoke-WebRequest -UseBasicParsing -Method Head -Uri 'https://github.com/' -TimeoutSec 20 -ErrorAction Stop
+        $t = [DateTimeOffset]::Parse($h.Headers['Date'], [Globalization.CultureInfo]::InvariantCulture)
+        L ('NETTIME ' + $Tag + ' ' + $t.ToUniversalTime().ToString('o'))
+    } catch { L ('NETTIME ' + $Tag + ' not available') }
+}
+# Bytes this machine has sent: the Vagon video stream should drop a lot once the tab is closed (shown, not judged).
+function L-NetSent([string]$Tag) {
+    try {
+        $sum = 0; foreach ($a in (Get-NetAdapterStatistics -ErrorAction Stop)) { $sum += [int64]$a.SentBytes }
+        L ('NETSENT ' + $Tag + ' ' + $sum)
+    } catch { L ('NETSENT ' + $Tag + ' not available') }
+}
+function Stop-Tree($proc) {
+    try { & taskkill.exe /T /F /PID $proc.Id 2>&1 | Out-Null } catch { }
+    $null = $proc.WaitForExit(30000)
+    if (-not $proc.HasExited) { try { $proc.Kill() } catch { }; $null = $proc.WaitForExit(10000) }
+}
 function New-Nonce {
     $b = New-Object byte[] 16
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
@@ -86,15 +112,32 @@ function Invoke-Attempt([string]$Dir, [string]$Mode, [string]$Nonce, [int]$N) {
     $psi.WorkingDirectory = $Dir
     $proc = [System.Diagnostics.Process]::Start($psi)
     $killed = $false
-    for ($i = 1; $i -le $KillMinutes; $i++) {
-        if ($proc.WaitForExit($MinuteSeconds * 1000)) { break }
-        L ('HEARTBEAT unreal minute ' + $i)
-    }
-    if (-not $proc.HasExited) {
-        L ('KILL time limit ' + $KillMinutes + ' minutes')
-        & taskkill.exe /T /F /PID $proc.Id 2>&1 | Out-Null
-        $null = $proc.WaitForExit(30000)
-        $killed = $true
+    $pyLog = Join-Path $Dir 'py.log'
+    $doneSeen = $null
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $beat = 0
+    while (-not $proc.WaitForExit(2000)) {
+        $el = $sw.Elapsed.TotalSeconds
+        if ([int][Math]::Floor($el / $MinuteSeconds) -gt $beat) {
+            $beat++
+            L ('HEARTBEAT unreal minute ' + $beat)
+            L-NetSent ('unreal minute ' + $beat)
+        }
+        if (-not $doneSeen -and (Test-Path -LiteralPath $pyLog)) {
+            try { if (Select-String -LiteralPath $pyLog -SimpleMatch -Pattern ('RENDER DONE ' + $Nonce) -Quiet) { $doneSeen = $el } } catch { }
+        }
+        if ($doneSeen -and ($el - $doneSeen) -ge 20) {
+            L 'CLOSE editor still open 20 s after RENDER DONE'
+            Stop-Tree $proc
+            $killed = $true
+            break
+        }
+        if ($el -ge $KillMinutes * $MinuteSeconds) {
+            L ('KILL time limit ' + $KillMinutes + ' minutes')
+            Stop-Tree $proc
+            $killed = $true
+            break
+        }
     }
     $code = 'unknown'
     if ($proc.HasExited) { $code = $proc.ExitCode }
@@ -113,21 +156,26 @@ try {
     L ('MINUTE ' + $MinuteSeconds + ' s')
     $modes = @('offscreen', 'onscreen')
     if ($Kind -eq 'run2') {
-        $today = Get-Date -Format 'yyyyMMdd'
-        $r1 = Get-ChildItem -LiteralPath $Root -Directory -Filter ('run-' + $today + '-*-run1') | Sort-Object Name -Descending | Select-Object -First 1
-        if (-not $r1) { L 'NO RUN 1 FOLDER FROM TODAY'; L 'RUN END FAIL'; exit 1 }
+        $since = (Get-Date).AddHours(-3)
+        $r1 = Get-ChildItem -LiteralPath $Root -Directory -Filter 'run-*-run1' | Where-Object { $_.CreationTime -ge $since } | Sort-Object Name -Descending | Select-Object -First 1
+        if (-not $r1) { L 'NO RUN 1 FOLDER FROM THE LAST 3 HOURS'; L 'RUN END FAIL'; exit 1 }
         $mf = Join-Path $r1.FullName 'mode.txt'
         if (-not (Test-Path -LiteralPath $mf)) { L ('NEWEST RUN 1 HAS NO mode.txt (it did not pass): ' + $r1.Name); L 'RUN END FAIL'; exit 1 }
         $mode = ((Get-Content -LiteralPath $mf) | Where-Object { $_ -like 'mode=*' } | Select-Object -First 1) -replace '^mode=', ''
         if ($mode -notin @('offscreen', 'onscreen')) { L ('BAD mode.txt in ' + $r1.Name); L 'RUN END FAIL'; exit 1 }
         L ('MODE ' + $mode + ' from ' + $r1.Name)
         $modes = @($mode)
+        L-NetSent 'before waiting'
         L ('WAITING ' + $WaitMinutes + ' minutes. Close the Vagon tab now.')
-        for ($i = 1; $i -le $WaitMinutes; $i++) { Start-Sleep -Seconds $MinuteSeconds; L ('HEARTBEAT waiting minute ' + $i) }
+        L-NetTime 'waiting'
+        for ($i = 1; $i -le $WaitMinutes; $i++) { Start-Sleep -Seconds $MinuteSeconds; L ('HEARTBEAT waiting minute ' + $i); L-NetSent ('waiting minute ' + $i) }
     }
     L 'START'
+    if ($Kind -eq 'run2') { L-NetTime 'start' }
     try {
-        $smi = & nvidia-smi.exe --query-gpu=name,driver_version,display_mode,display_active,utilization.gpu --format=csv,noheader 2>&1
+        $smiExe = 'nvidia-smi.exe'
+        if (-not (Get-Command $smiExe -ErrorAction SilentlyContinue)) { $smiExe = 'C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe' }
+        $smi = & $smiExe --query-gpu=name,driver_version,display_mode,display_active,utilization.gpu --format=csv,noheader 2>&1
         L ('NVIDIA-SMI ' + (($smi | Out-String).Trim() -replace '\s+', ' '))
     } catch { L 'NVIDIA-SMI not available' }
     try {
@@ -148,6 +196,7 @@ try {
         Set-Content -LiteralPath (Join-Path $RunDir 'mode.txt') -Value @(('nonce=' + $nonce), ('mode=' + $passed)) -Encoding ASCII
         L ('MODE SAVED ' + $passed)
     }
+    if ($Kind -eq 'run2') { L-NetTime 'end' }
     if ($passed) { L 'RUN END PASS' } else { L 'RUN END FAIL' }
 } catch {
     L ('ERROR ' + $_.Exception.Message)

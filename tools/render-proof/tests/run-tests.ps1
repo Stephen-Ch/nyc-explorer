@@ -30,7 +30,8 @@ if ($py) {
 }
 
 # ---- fake editor and project ----
-$fake = Join-Path $T 'FakeEditor.exe'
+New-Item -ItemType Directory -Path (Join-Path $T 'Epic Games') | Out-Null
+$fake = Join-Path $T 'Epic Games\FakeEditor.exe'
 Add-Type -TypeDefinition (Get-Content -Raw -LiteralPath (Join-Path $here 'FakeEditor.cs')) -ReferencedAssemblies System.Drawing -OutputAssembly $fake -OutputType ConsoleApplication
 New-Item -ItemType Directory -Path (Join-Path $T 'proj') | Out-Null
 $uproject = Join-Path $T 'proj\Plan78.uproject'
@@ -44,7 +45,7 @@ function Boot([string]$Root, [string]$Action, [string]$Extra, [string]$Sha = $Co
     return $out
 }
 function Extra([string]$Root, [int]$Kill = 2, [int]$Sec = 2) {
-    ' -Root ' + $Root + ' -Editor ' + $fake + ' -UProject ' + $uproject + ' -NoShutdown -NoWindow -MinuteSeconds ' + $Sec + ' -KillMinutes ' + $Kill
+    ' -Root ' + $Root + ' -Editor ''' + $fake + ''' -UProject ' + $uproject + ' -NoShutdown -NoWindow -MinuteSeconds ' + $Sec + ' -KillMinutes ' + $Kill
 }
 function RunDir([string]$Root, [string]$Kind) { Get-ChildItem -LiteralPath $Root -Directory -Filter ('run-*-' + $Kind) | Sort-Object Name -Descending | Select-Object -First 1 }
 
@@ -71,12 +72,14 @@ Check (@($rl | Where-Object { $_ -match 'HEARTBEAT waiting minute' }).Count -eq 
 Check ((@($rl | Where-Object { $_ -match ' WAITING 8 minutes' }).Count -eq 1) -and (@($rl | Where-Object { $_ -match '^\S+ START$' }).Count -eq 1)) 'T2 WAITING then START logged'
 Check (@($rl | Where-Object { $_ -match 'MODE offscreen from run-' }).Count -eq 1) 'T2 run 2 reuses run 1 mode'
 Check (-not (Test-Path (Join-Path $d2.FullName 'a2'))) 'T2 run 2 makes no retry'
+Check ((@($rl | Where-Object { $_ -match ' NETTIME (waiting|start|end) \d' }).Count -eq 3) -and (@($rl | Where-Object { $_ -match ' NETSENT waiting minute 8 \d+$' }).Count -eq 1)) 'T2 internet time and sent bytes logged'
 
 # T3 summary on that folder (no window)
-$o = Boot $R1 'summary' (' -Root ' + $R1 + ' -NoWindow')
+$o = Boot $R1 'summary' (' -Root ' + $R1 + ' -NoWindow -NoShutdown')
 Check ($o -match 'RESULT  run 1: PASS') 'T3 summary run 1 PASS'
 Check (($o -match 'shortened test minutes') -and ($o -match 'run 2 \(after you closed the tab\): FAIL')) 'T3 summary refuses shortened minutes for run 2'
 Check (Test-Path (Join-Path $d1.FullName 'view.png')) 'T3 opaque view.png saved'
+Check ($o -match 'internet time: START') 'T3 run 2 timing also checked against internet time'
 
 # T4 retry without -RenderOffscreen
 $R2 = Join-Path $T 'r2'
@@ -112,6 +115,18 @@ Check ($o -match 'RENDER FAIL \(run1\)') 'T8 hung editor gives FAIL'
 Check ((Get-Content -Raw (Join-Path (RunDir $R5 'run1').FullName 'render.log')) -match 'KILL time limit') 'T8 time limit kill logged'
 Start-Sleep -Seconds 2
 Check (-not (Get-Process -Name FakeEditor -ErrorAction SilentlyContinue)) 'T8 no editor process left'
+
+# T8b editor stuck after RENDER DONE: closed 20 s later, child process too, run still passes
+$R7 = Join-Path $T 'r7'
+$env:FAKE_MODE = 'linger'
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$o = Boot $R7 'run1' (Extra $R7 5 20)
+$sw.Stop()
+Check ($o -match 'RENDER PASS \(run1\)') 'T8b lingering editor: run 1 PASS'
+Check (((Get-Content -Raw (Join-Path (RunDir $R7 'run1').FullName 'render.log')) -match 'CLOSE editor still open 20 s after RENDER DONE') -and $sw.Elapsed.TotalSeconds -lt 75) 'T8b editor closed about 20 s after RENDER DONE, not at the time limit'
+Start-Sleep -Seconds 2
+Check (-not (Get-Process -Name FakeEditor, PING -ErrorAction SilentlyContinue)) 'T8b no editor or child process left'
+$env:FAKE_MODE = 'good'
 
 # T9 download failures never run anything
 $R6 = Join-Path $T 'r6'
@@ -191,18 +206,25 @@ Check (-not (Case 'null' 'good' -Engine 'null').Pass) 'R3 NullRHI FAIL'
 Check (-not (Case 'noeng' 'good' -Engine 'none').Pass) 'R3 no engine.log FAIL'
 
 # ---- R2 timing cases (real 60-second minutes) ----
-function Timing([string]$Name, [int]$StartMin, [int]$DoneMin) {
+function Timing([string]$Name, [int]$StartMin, [int]$DoneMin, [int]$GapAt = 0, [int]$NetEnd = -1) {
     $d = Join-Path $T ('timing-' + $Name); New-Item -ItemType Directory -Path $d | Out-Null
     $t0 = [DateTimeOffset]::Now
-    Set-Content -LiteralPath (Join-Path $d 'render.log') -Encoding ASCII -Value @(
-        ($t0.ToString('o') + ' MINUTE 60 s'),
-        ($t0.ToString('o') + ' WAITING 8 minutes. Close the Vagon tab now.'),
-        ($t0.AddMinutes($StartMin).ToString('o') + ' START'))
+    $l = @(($t0.ToString('o') + ' MINUTE 60 s'), ($t0.ToString('o') + ' WAITING 8 minutes. Close the Vagon tab now.'))
+    $l += ($t0.ToString('o') + ' NETTIME waiting ' + $t0.ToUniversalTime().ToString('o'))
+    $m = 0
+    for ($i = 1; $i -le 8; $i++) { $m++; if ($i -eq $GapAt) { $m += 3 }; $l += ($t0.AddMinutes($m).ToString('o') + ' HEARTBEAT waiting minute ' + $i) }
+    $l += ($t0.AddMinutes($StartMin).ToString('o') + ' START')
+    $l += ($t0.ToString('o') + ' NETTIME start ' + $t0.AddMinutes($StartMin).ToUniversalTime().ToString('o'))
+    $ne = $(if ($NetEnd -ge 0) { $NetEnd } else { $DoneMin })
+    $l += ($t0.ToString('o') + ' NETTIME end ' + $t0.AddMinutes($ne).ToUniversalTime().ToString('o'))
+    Set-Content -LiteralPath (Join-Path $d 'render.log') -Encoding ASCII -Value $l
     return (Test-Timing -RunDir $d -DoneTime $t0.AddMinutes($DoneMin))
 }
 Check ((Timing 'ok' 8 12).Pass) 'R2 START at 8, DONE at 12: PASS'
 Check (-not (Timing 'late' 8 21).Pass) 'R2 RENDER DONE after the 20-minute deadline: FAIL'
 Check (-not (Timing 'early' 5 9).Pass) 'R2 START before 8 minutes: FAIL'
+Check (-not (Timing 'gap' 11 13 -GapAt 4).Pass) 'R2 heartbeat gap of 4 minutes: FAIL'
+Check (-not (Timing 'paused' 8 12 -NetEnd 35).Pass) 'R2 machine clock says 12 min but internet time says 35 (paused machine): FAIL'
 Check (-not (Test-Timing -RunDir (Join-Path $T 'timing-ok') -DoneTime $null).Pass) 'R2 no RENDER DONE: FAIL'
 
 Write-Host ('R0: ' + $script:pass + ' passed, ' + $script:fail + ' failed')

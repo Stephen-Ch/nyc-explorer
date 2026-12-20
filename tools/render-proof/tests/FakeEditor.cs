@@ -1,5 +1,6 @@
 // Plan 80 A1 R0 test: stands in for UnrealEditor-Cmd.exe. Records its RAW command line, then behaves as
-// FAKE_MODE says: good | black_offscreen | black | hang | noadapter | nullrhi | wrongnonce.
+// FAKE_MODE says: good | black_offscreen | black | hang | linger | noadapter | nullrhi | wrongnonce.
+// linger = finishes the pictures and RENDER DONE, starts a child process, then never exits (like an editor stuck at quit).
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -82,6 +83,13 @@ public static class FakeEditor
             string nonce = mode == "wrongnonce" ? "0000" : n.Groups[1].Value;
             w.WriteLine(Now() + " RENDER DONE " + nonce);
             w.WriteLine(Now() + " PY END");
+        }
+        if (mode == "linger")
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("ping.exe", "-n 600 127.0.0.1");
+            psi.UseShellExecute = false; psi.CreateNoWindow = true;
+            System.Diagnostics.Process.Start(psi);
+            Thread.Sleep(Timeout.Infinite);
         }
         return 0;
     }
