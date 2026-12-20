@@ -1,0 +1,20 @@
+name: render-proof-test (plan 80 A1 R0)
+
+on:
+  push:
+    paths:
+      - 'tools/render-proof/**'
+      - '.github/workflows/render-proof-test.yml'
+      - '.gitattributes'
+  workflow_dispatch:
+
+jobs:
+  r0:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: R0 tests in Windows PowerShell 5.1 (downloads from this commit)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/render-proof/tests/run-tests.ps1 -Commit ${{ github.sha }}
