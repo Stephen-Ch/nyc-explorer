@@ -21,13 +21,14 @@ found = set()
 for root, _, files in os.walk(site):
     for f in files:
         found.add(os.path.relpath(os.path.join(root, f), site).replace(os.sep, '/'))
-if found != EXPECTED:
-    fails.append(f'file list: extra {sorted(found - EXPECTED)}, missing {sorted(EXPECTED - found)}')
+CLIPS = {f for f in found if re.fullmatch(r'clips/[a-z0-9-]+\.jpg', f)}  # amendment A2; must each be referenced below
+if found - CLIPS != EXPECTED:
+    fails.append(f'file list: extra {sorted(found - CLIPS - EXPECTED)}, missing {sorted(EXPECTED - found)}')
 
 BAD = [
     (r'\{\{|__[A-Z_]+__', 'placeholder'),
     (r'Bolton', 'Bolton'), (r'Lenape', 'Lenape'), (r'\bAREA(S|_HOOKS)\b', 'AREAS ids'),
-    (r'\bnotes\b(?!\",\s*\"link\")', 'notes'),  # source titles like 'cabaret notes' allowed
+    (r'\bnotes\b(?!\",\s*\"link(?:_label)?\")', 'notes'),  # source titles like 'cabaret notes' allowed (A2: also as source_label)
     (r'hand-read', 'hand-read'), (r'hook_ok', 'hook_ok'),
     (r'[\w.+-]+@[\w-]+\.[\w.]+', 'email'),
     (r'docs\.google\.com|drive\.google\.com', 'Google Drive/Docs'),
@@ -37,7 +38,7 @@ BAD = [
 ]
 LONG = re.compile(r'[A-Za-z0-9+_\-]{32,}')  # random-looking: upper, lower and digits mixed (URLs removed first)
 for rel in sorted(found & EXPECTED):
-    if rel.endswith('.png'):
+    if rel.endswith('.png') or rel.endswith('.jpg'):
         continue
     text = open(os.path.join(site, rel), encoding='utf-8').read()
     is_vendor = rel.startswith('vendor/')
@@ -54,8 +55,9 @@ for rel in sorted(found & EXPECTED):
         fails.append(f'{rel}: long string {s[:60]}')
 
 KEYS_TOP = {'version', 'era', 'attribution', 'groups'}
-KEYS_GROUP = {'id', 'name', 'lat', 'lng', 'approx', 'interests', 'stories'}
-KEYS_STORY = {'id', 'hook', 'text', 'source', 'link'}
+KEYS_GROUP = {'id', 'name', 'lat', 'lng', 'approx', 'interests', 'stories', 'address'}  # address: A2
+KEYS_STORY = {'id', 'hook', 'text', 'source', 'link', 'short_hook', 'source_label', 'link_label', 'clip'}  # last 4: A2
+clip_used = set()
 for rel in ['content/stories.v1.json', 'content/stories.1852.v1.json', 'content/stories.1902.v1.json']:
     d = json.load(open(os.path.join(site, rel), encoding='utf-8'))
     if set(d) - KEYS_TOP: fails.append(f'{rel}: top keys {set(d) - KEYS_TOP}')
@@ -63,6 +65,9 @@ for rel in ['content/stories.v1.json', 'content/stories.1852.v1.json', 'content/
         if set(g) - KEYS_GROUP: fails.append(f'{rel} {g.get("id")}: group keys {set(g) - KEYS_GROUP}')
         for s in g['stories']:
             if set(s) - KEYS_STORY: fails.append(f'{rel} {s.get("id")}: story keys {set(s) - KEYS_STORY}')
+            if 'clip' in s:
+                clip_used.add(s['clip'])
+                if s['clip'] not in CLIPS: fails.append(f'{rel} {s["id"]}: clip file missing {s["clip"]}')
             link = s.get('link')
             if link is None or link == '':
                 continue
@@ -72,6 +77,9 @@ for rel in ['content/stories.v1.json', 'content/stories.1852.v1.json', 'content/
                 fails.append(f'{rel} {s["id"]}: link not allowed: {link}')
             if re.search(r'(?i)token|key=|sig=|auth', u.query or ''):
                 fails.append(f'{rel} {s["id"]}: link query looks private: {link}')
+if CLIPS - clip_used: fails.append(f'unreferenced clips {sorted(CLIPS - clip_used)}')
+for c in sorted(CLIPS):
+    if open(os.path.join(site, c), 'rb').read(3) != b'\xff\xd8\xff': fails.append(f'{c}: not a JPEG')
 g = json.load(open(os.path.join(site, 'content/walk-graph.v1.json')))
 if set(g) - {'version', 'attribution', 'nodes', 'edges', 'approaches'}: fails.append(f'graph keys {set(g)}')
 for rel, keys, rowkey, rowlen in [('content/corners.v1.json', {'version', 'attribution', 'streets', 'corners'}, 'corners', None),
