@@ -54,7 +54,7 @@
     if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins([]);
     if (ui) { clear(ui.list); ui.message.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; }
   }
-  function changed() { runId += 1; clearRoute(); }
+  function changed() { runId += 1; pickingFor = null; clearRoute(); }
 
   function drawEndMarker(which) {
     if (endMarkers[which]) { map.removeLayer(endMarkers[which]); endMarkers[which] = null; }
@@ -86,7 +86,19 @@
   }
 
   // -> Promise<{ status: 'one'|'choices'|'none'|'loading-failed', items: [{label, kind, id?, lat?, lng?}], reason }>
+  async function usable(items) {
+    let G; let O;
+    try { [G, O] = await Promise.all([ensureGraph(), ensureOutline()]); } catch (e) { return items; }
+    return items.filter((i) => i.kind !== 'point' || R.checkPoint(W, G, O, i.lat, i.lng).ok);
+  }
   async function resolveText(text) {
+    const r = await resolveRaw(text);
+    if (r.status !== 'one' && r.status !== 'choices') return r;
+    const items = await usable(r.items);
+    if (!items.length) return { status: 'none', items: [], reason: r.reason === 'number-not-listed' ? 'number-not-listed' : 'outside' };
+    return { ...r, status: items.length === 1 && r.status === 'one' ? 'one' : (items.length === 1 ? 'choices' : r.status), items };
+  }
+  async function resolveRaw(text) {
     const places = placeMatches(text);
     if (places.length) return { status: places.length === 1 ? 'one' : 'choices', items: places.map((g) => ({ label: g.name, kind: 'place', id: g.id })) };
     if (window.StreetNorm.splitCorner(text)) {
@@ -118,20 +130,25 @@
   }
 
   // Suggestions while typing (all from the phone's own lists)
-  let suggestTimer = null;
+  const suggestTimer = { from: null, to: null };
+  const suggestSeq = { from: 0, to: 0 };
   function onType(which) {
     const text = ui[which].input.value;
     Object.assign(ends[which], newEnd(), { text });
     drawEndMarker(which);
     ui[which].status.textContent = '';
     changed();
-    clearTimeout(suggestTimer);
-    const my = runId;
-    suggestTimer = setTimeout(async () => {
+    clearTimeout(suggestTimer[which]);
+    suggestSeq[which] += 1;
+    const my = suggestSeq[which];
+    suggestTimer[which] = setTimeout(async () => {
       if (text.trim().length < 2) { clear(ui[which].choices); return; }
       if (window.StreetNorm.splitAddress(text) && !addresses) ui[which].status.textContent = 'Loading addresses...';
       const r = await resolveText(text);
-      if (my !== runId) return;
+      if (my !== suggestSeq[which] || !ui || ui[which].input.value !== text) {
+        if (ui && ui[which].status.textContent === 'Loading addresses...') ui[which].status.textContent = '';
+        return;
+      }
       ui[which].status.textContent = r.status === 'loading-failed' ? 'Addresses could not load. Try a corner or Pick on map.' : '';
       if (r.status === 'one' || r.status === 'choices') showChoices(which, r.items, r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : 'Suggestions:');
       else clear(ui[which].choices);
@@ -144,12 +161,13 @@
     changed();
     const my = runId;
     ui[which].status.textContent = 'Finding your location...';
+    const stale = () => { if (my === runId) return false; if (ui && ui[which].status.textContent === 'Finding your location...') ui[which].status.textContent = ''; return true; };
     navigator.geolocation.getCurrentPosition((pos) => {
-      if (my !== runId) return;
+      if (stale()) return;
       if (pos.coords.accuracy > 200) { ui[which].status.textContent = 'Location too rough. Type a corner or Pick on map.'; return; }
       setEnd(which, { text: 'My location', kind: 'point', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My location' });
     }, (err) => {
-      if (my !== runId) return;
+      if (stale()) return;
       ui[which].status.textContent = err && err.code === 1
         ? 'Location is turned off for this page. Type a place or Pick on map.'
         : 'Could not find your location in time. Type a place or Pick on map.';
@@ -202,7 +220,7 @@
           ui.message.textContent = 'Addresses could not load. Try a corner or Pick on map.';
           return;
         } else {
-          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'corner' ? 'Corner not found. Try another way of writing it, or Pick on map.' : 'Not found. Try an address, a corner like 5th Ave & 14th St, or Pick on map.'}`;
+          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : r.reason === 'outside' ? 'That spot is outside our street map. Try another, or Pick on map.' : r.reason === 'corner' ? 'Corner not found. Try another way of writing it, or Pick on map.' : 'Not found. Try an address, a corner like 5th Ave & 14th St, or Pick on map.'}`;
           return;
         }
       }
