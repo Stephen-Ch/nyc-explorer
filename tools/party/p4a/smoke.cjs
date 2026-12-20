@@ -6,7 +6,7 @@ const { chromium, devices } = require('playwright');
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('http://localhost:8799/');
-  await p.waitForSelector('[data-testid="walk-interest"]');
+  await p.waitForSelector('[data-testid="walk-go"]'); await p.waitForTimeout(800);
   const msg = () => p.textContent('[data-testid="walk-message"]');
   const items = () => p.$$eval('[data-testid="walk-list"] li', (l) => l.map((x) => x.textContent));
   async function run(name, fromFn, toFn) {

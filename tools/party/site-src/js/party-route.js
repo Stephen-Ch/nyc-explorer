@@ -10,6 +10,14 @@
     { name: 'the Battery', s: 40.7010, n: 40.7062, w: -74.0195, e: -74.0125 },
   ];
 
+  // Party demo area (amendment A3): Canal St to 42nd St, river to river, each street's points moved 60 m outward
+  // so the street's own corners are inside. [lat, lng]
+  const DEMO_AREA = [
+    [40.72596, -74.0200], [40.72464, -74.01008], [40.71886, -74.00188], [40.71567, -73.99610], [40.71359, -73.98932],
+    [40.70836, -73.9724], [40.74754, -73.9650], [40.74937, -73.96985], [40.76137, -73.99829], [40.76454, -74.0060],
+  ];
+  const AREA_RING = DEMO_AREA.map(([la, ln]) => [ln, la]);
+
   function inRing(lat, lng, ring) {
     let inside = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -24,12 +32,14 @@
     const polys = geom.type === 'MultiPolygon' ? geom.coordinates : [geom.coordinates];
     return polys.some((poly) => inRing(lat, lng, poly[0]) && !poly.slice(1).some((hole) => inRing(lat, lng, hole)));
   }
+  const inArea = (lat, lng) => inRing(lat, lng, AREA_RING);
   const inPark = (lat, lng) => PARK_BOXES.some((b) => lat >= b.s && lat <= b.n && lng >= b.w && lng <= b.e);
 
   // Is a chosen point usable? { ok, reason: 'outside' | 'far', snap: { lat, lng, metres }, confirm: bool }
   function checkPoint(W, graph, outline, lat, lng) {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return { ok: false, reason: 'outside' };
     if (!inOutline(outline, lat, lng)) return { ok: false, reason: 'outside' };
+    if (!inArea(lat, lng)) return { ok: false, reason: 'area' };
     const snap = W.snap(graph, lat, lng);
     const limit = inPark(lat, lng) ? PARK_SNAP : MAX_SNAP;
     if (snap.metres > limit) return { ok: false, reason: 'far', snap };
@@ -62,10 +72,17 @@
       return { role, id: item.id, name: isPoint ? null : g.name, count: isStory ? g.stories.length : 0, isStory };
     });
     const storyIds = rows.filter((x) => x.isStory).flatMap((x) => byId.get(x.id).stories.map((s) => s.id));
-    return { ok: true, line: r.line, metres: r.metres, rows, storyPlaceIds: rows.filter((x) => x.isStory).map((x) => x.id), storyIds };
+    // Interests on this route (amendment A3): from every story place the route passes, before any pick.
+    const all0 = W.filterWalkList(r.list, byId, new Set());
+    const interestCounts = {};
+    all0.forEach((item) => {
+      if (item.id === '__from' || item.id === '__to') return;
+      new Set(byId.get(item.id).interests || []).forEach((t) => { interestCounts[t] = (interestCounts[t] || 0) + 1; });
+    });
+    return { ok: true, line: r.line, metres: r.metres, rows, interestCounts, storyPlaceIds: rows.filter((x) => x.isStory).map((x) => x.id), storyIds };
   }
 
-  const api = { checkPoint, plan, inOutline, inPark, MAX_SNAP, PARK_SNAP, CONFIRM_SNAP };
+  const api = { checkPoint, plan, inOutline, inPark, inArea, DEMO_AREA, MAX_SNAP, PARK_SNAP, CONFIRM_SNAP };
   if (typeof window !== 'undefined') window.PartyRoute = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

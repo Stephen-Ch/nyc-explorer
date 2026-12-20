@@ -33,7 +33,11 @@
     return node;
   };
   const clear = (node) => { while (node && node.firstChild) node.removeChild(node.firstChild); };
-  const groups = () => (typeof window.__nycGetStoryGroups === 'function' ? window.__nycGetStoryGroups() : null) || [];
+  const allGroups = () => (typeof window.__nycGetStoryGroups === 'function' ? window.__nycGetStoryGroups() : null) || [];
+  // Amendment A3: only places inside the party demo area (Canal St to 42nd St) are offered or shown.
+  const groups = () => allGroups().filter((g) => R.inArea(g.lat, g.lng));
+  const AREA_MSG = 'The party demo covers Canal St to 42nd St. Pick a start and end in that area.';
+  let lastResult = null;
 
   const fetchJson = (url) => fetch(url, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
   const ensureGraph = () => graph ? Promise.resolve(graph) : (graphPromise = graphPromise || fetchJson('/content/walk-graph.v1.json')
@@ -52,7 +56,9 @@
     snapMarkers.splice(0).forEach((m) => map.removeLayer(m));
     if (typeof window.__nycCloseStoryCard === 'function') window.__nycCloseStoryCard();
     if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins([]);
-    if (ui) { clear(ui.list); ui.message.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; }
+    if (ui) { clear(ui.list); ui.message.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; clear(ui.interestList); ui.interestBox.hidden = true; }
+    picked.clear();
+    lastResult = null;
   }
   function changed() { runId += 1; pickingFor = null; clearRoute(); }
 
@@ -69,6 +75,7 @@
     if (ui) {
       ui[which].input.value = ends[which].text;
       ui[which].status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
+      if (ends[which].kind === 'point' && !R.inArea(ends[which].lat, ends[which].lng)) ui[which].status.textContent = AREA_MSG;
       clear(ui[which].choices);
     }
     drawEndMarker(which);
@@ -76,10 +83,9 @@
   }
 
   // ---- reading typed text: place, then corner, then address (plan A1 item 2)
-  function placeMatches(text) {
+  function placeMatches(text, list) {
     const t = text.trim().toLowerCase();
     if (!t) return [];
-    const list = groups();
     const exact = list.filter((g) => g.name.toLowerCase() === t);
     if (exact.length) return exact;
     return list.filter((g) => g.name.toLowerCase().startsWith(t));
@@ -89,17 +95,20 @@
   async function usable(items) {
     let G; let O;
     try { [G, O] = await Promise.all([ensureGraph(), ensureOutline()]); } catch (e) { return items; }
-    return items.filter((i) => i.kind !== 'point' || R.checkPoint(W, G, O, i.lat, i.lng).ok);
+    const kept = items.filter((i) => i.kind !== 'point' || R.checkPoint(W, G, O, i.lat, i.lng).ok);
+    kept.areaDropped = items.some((i) => i.kind === 'point' && R.checkPoint(W, G, O, i.lat, i.lng).reason === 'area');
+    return kept;
   }
   async function resolveText(text) {
     const r = await resolveRaw(text);
     if (r.status !== 'one' && r.status !== 'choices') return r;
     const items = await usable(r.items);
-    if (!items.length) return { status: 'none', items: [], reason: r.reason === 'number-not-listed' ? 'number-not-listed' : 'outside' };
+    if (!items.length) return { status: 'none', items: [], reason: r.reason === 'number-not-listed' ? 'number-not-listed' : items.areaDropped ? 'area' : 'outside' };
     return { ...r, status: items.length === 1 && r.status === 'one' ? 'one' : (items.length === 1 ? 'choices' : r.status), items };
   }
   async function resolveRaw(text) {
-    const places = placeMatches(text);
+    const places = placeMatches(text, groups());
+    if (!places.length && placeMatches(text, allGroups()).length) return { status: 'none', items: [], reason: 'area' };
     if (places.length) return { status: places.length === 1 ? 'one' : 'choices', items: places.map((g) => ({ label: g.name, kind: 'place', id: g.id })) };
     if (window.StreetNorm.splitCorner(text)) {
       const c = LK.findCorner(await ensureCorners(), text);
@@ -149,7 +158,7 @@
         if (ui && ui[which].status.textContent === 'Loading addresses...') ui[which].status.textContent = '';
         return;
       }
-      ui[which].status.textContent = r.status === 'loading-failed' ? 'Addresses could not load. Try a corner or Pick on map.' : '';
+      ui[which].status.textContent = r.status === 'loading-failed' ? 'Addresses could not load. Try a corner or Pick on map.' : r.reason === 'area' ? AREA_MSG : '';
       if (r.status === 'one' || r.status === 'choices') showChoices(which, r.items, r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : 'Suggestions:');
       else clear(ui[which].choices);
     }, 200);
@@ -220,7 +229,7 @@
           ui.message.textContent = 'Addresses could not load. Try a corner or Pick on map.';
           return;
         } else {
-          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : r.reason === 'outside' ? 'That spot is outside our street map. Try another, or Pick on map.' : r.reason === 'corner' ? 'Corner not found. Try another way of writing it, or Pick on map.' : 'Not found. Try an address, a corner like 5th Ave & 14th St, or Pick on map.'}`;
+          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'area' ? AREA_MSG : r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : r.reason === 'outside' ? 'That spot is outside our street map. Try another, or Pick on map.' : r.reason === 'corner' ? 'Corner not found. Try another way of writing it, or Pick on map.' : 'Not found. Try an address, a corner like 5th Ave & 14th St, or Pick on map.'}`;
           return;
         }
       }
@@ -231,7 +240,7 @@
       const e = ends[which];
       if (e.kind !== 'point') continue;
       const c = R.checkPoint(W, G, O, e.lat, e.lng);
-      if (!c.ok) { ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: that spot is outside our street map.`; return; }
+      if (!c.ok) { ui.message.textContent = c.reason === 'area' ? `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}` : `${which === 'from' ? 'From' : 'To'}: that spot is outside our street map.`; return; }
       snapMarkers.push(L.circleMarker([c.snap.lat, c.snap.lng], { radius: 4, color: '#555', weight: 2 }).addTo(map));
       if (c.confirm && !e.confirmed) needConfirm.push([which, Math.round(c.snap.metres)]);
     }
@@ -241,7 +250,7 @@
       return;
     }
     needConfirm.forEach(([w]) => { ends[w].confirmed = true; });
-    const result = R.plan(W, G, groups(), endFor('from'), endFor('to'), [...picked]);
+    const result = R.plan(W, G, groups(), endFor('from'), endFor('to'), []);
     if (my !== runId) return;
     if (!result.ok) {
       ui.message.textContent = result.reason === 'same-place' || result.reason === 'same-point'
@@ -254,14 +263,27 @@
     ['from', 'to'].forEach((w) => { const e = ends[w]; if (e.kind === 'point') box.extend([e.lat, e.lng]); });
     result.storyPlaceIds.forEach((id) => { const g = groups().find((x) => x.id === id); if (g) box.extend([g.lat, g.lng]); });
     map.fitBounds(box, { padding: [32, 32], maxZoom: 17 });
+    lastResult = { G, from: endFor('from'), to: endFor('to'), runId: my };
+    showResult(result);
+    fillInterests(result.interestCounts);
+    ui.clearBtn.hidden = false;
+    document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function showResult(result) {
     renderRows(result.rows);
     if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(result.storyPlaceIds);
     const n = result.storyPlaceIds.length;
     if (n) ui.message.textContent = `${n} story ${n === 1 ? 'place' : 'places'} on this route`;
     else if (picked.size) ui.message.textContent = 'No stories for those interests on this route. Try another interest.';
     else ui.message.textContent = 'No stories on this route yet. Try another start or end.';
-    ui.clearBtn.hidden = false;
-    document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Interest tap (A3): same route, re-filter the list and pins only. Does not call changed().
+  function refilter() {
+    if (!lastResult || lastResult.runId !== runId) return;
+    const r = R.plan(W, lastResult.G, groups(), lastResult.from, lastResult.to, [...picked]);
+    if (!r.ok) return;
+    if (typeof window.__nycCloseStoryCard === 'function') window.__nycCloseStoryCard();
+    showResult(r);
   }
   const endFor = (w) => (ends[w].kind === 'place' ? { kind: 'place', id: ends[w].id } : { kind: 'point', lat: ends[w].lat, lng: ends[w].lng });
 
@@ -311,11 +333,11 @@
     const from = endBlock('from', 'From');
     const to = endBlock('to', 'To');
     panel.appendChild(from.wrap); panel.appendChild(to.wrap);
-    const interestBox = el('div', { role: 'group', 'aria-labelledby': 'walk-interests-title' });
-    interestBox.appendChild(el('p', { id: 'walk-interests-title' }, 'Interests (pick any)'));
+    const interestBox = el('div', { role: 'group', 'aria-labelledby': 'walk-interests-title', 'data-testid': 'walk-interests' });
+    interestBox.appendChild(el('p', { id: 'walk-interests-title' }, 'On this route: pick an interest to see only those'));
     const interestList = el('div', { class: 'interest-list' });
     interestBox.appendChild(interestList);
-    panel.appendChild(interestBox);
+    interestBox.hidden = true;
     panel.appendChild(el('p', { class: 'privacy' }, 'Your location and what you type stay on your phone. Map pictures come from OpenStreetMap, so it sees which part of the map you view.'));
     const goBtn = el('button', { type: 'button', 'data-testid': 'walk-go' }, 'Go');
     goBtn.addEventListener('click', () => go(false));
@@ -327,31 +349,30 @@
     clearBtn.addEventListener('click', () => changed());
     const message = el('div', { 'data-testid': 'walk-message', 'aria-live': 'polite' });
     const list = el('ol', { 'data-testid': 'walk-list' });
-    [goBtn, confirm, clearBtn, message, list].forEach((n) => panel.appendChild(n));
+    [goBtn, confirm, clearBtn, message, interestBox, list].forEach((n) => panel.appendChild(n));
     mapWrap.parentNode.insertBefore(panel, mapWrap);
     ui = { from, to, message, list, confirm, clearBtn, interestList, interestBox, goBtn };
-    fillInterests();
     ['from', 'to'].forEach(drawEndMarker);
   }
 
   const labelFor = (slug) => (W.INTEREST_LABELS && W.INTEREST_LABELS[slug]) || slug;
-  function fillInterests() {
-    if (!ui || ui.interestList.childNodes.length) return;
-    const list = groups();
-    if (!list.length) return;
-    const counts = new Map();
-    list.forEach((g) => new Set(g.interests || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
-    [...counts.keys()].sort((a, b) => labelFor(a).localeCompare(labelFor(b))).forEach((tag) => {
-      const n = counts.get(tag);
-      const b = el('button', { type: 'button', 'data-testid': 'walk-interest', 'data-tag': tag, 'aria-pressed': picked.has(tag) ? 'true' : 'false' },
+  // A3: interests come from the drawn route; shown only when the route has 2 or more.
+  function fillInterests(counts) {
+    clear(ui.interestList);
+    const tags = Object.keys(counts || {});
+    if (tags.length < 2) { ui.interestBox.hidden = true; return; }
+    tags.sort((a, b) => labelFor(a).localeCompare(labelFor(b))).forEach((tag) => {
+      const n = counts[tag];
+      const b = el('button', { type: 'button', 'data-testid': 'walk-interest', 'data-tag': tag, 'aria-pressed': 'false' },
         `${labelFor(tag)} (${n} ${n === 1 ? 'place' : 'places'})`);
       b.addEventListener('click', () => {
         if (picked.has(tag)) picked.delete(tag); else picked.add(tag);
         b.setAttribute('aria-pressed', picked.has(tag) ? 'true' : 'false');
-        changed();
+        refilter();
       });
       ui.interestList.appendChild(b);
     });
+    ui.interestBox.hidden = false;
   }
 
   window.__nycOnEra(() => {
@@ -364,7 +385,8 @@
     panel = null; ui = null;
     buildPanel();
   });
-  document.addEventListener('nyc:stories-loaded', fillInterests);
+  const areaLine = L.polygon(R.DEMO_AREA, { color: '#b5651d', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
+  map.fitBounds(areaLine.getBounds(), { padding: [8, 8] });
   buildPanel();
   ensureGraph().catch(() => {});
   ensureCorners().catch(() => {});
