@@ -51,7 +51,12 @@ const FILES = [
     ['places on this walk`', 'places on this route`'],
     ["'No walk found between these places.'", "'No route found between these places.'"],
     ["'Walks are not available right now.'", "'Routes are not available right now.'", 3],
-    ['    drawWalk(plan.line);\n', '    drawWalk(plan.line);\n    map.fitBounds(walkLine.getBounds(), { padding: [24, 24] });\n'],
+    ['    drawWalk(plan.line);\n', '    drawWalk(plan.line);\n'
+      + '    // party: fit the line and every place pin on it (P4: a short route left its From pin off screen), then show the map\n'
+      + '    const fitBox = walkLine.getBounds();\n'
+      + '    plan.list.forEach((item) => { const g = groups.find((x) => x.id === item.id); if (g) fitBox.extend([g.lat, g.lng]); });\n'
+      + '    map.fitBounds(fitBox, { padding: [32, 32], maxZoom: 17 });\n'
+      + "    document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });\n"],
   ], 'walk.js')],
   ['vendor/leaflet/leaflet.js', () => patch(fs.readFileSync(path.join(leaflet, 'dist', 'leaflet.js'), 'utf8'),
     [['//# sourceMappingURL=leaflet.js.map', '']], 'leaflet.js')],

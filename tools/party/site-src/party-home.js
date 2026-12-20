@@ -81,12 +81,6 @@
   }
   renderTry();
 
-  // After Go, bring the map into view (the route maker sits below the map on phones).
-  document.addEventListener('click', (event) => {
-    const go = event.target && event.target.closest && event.target.closest('[data-testid="walk-go"]');
-    if (go) setTimeout(() => document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-  });
-
   const storyScript = document.createElement('script');
   storyScript.src = '/js/stories.js';
   storyScript.async = false;
