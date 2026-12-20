@@ -12,6 +12,8 @@
   const DIRS = { EAST: 'E', E: 'E', WEST: 'W', W: 'W', NORTH: 'N', N: 'N', SOUTH: 'S', S: 'S' };
   // Same street, two names (only what the plan allows: the official 6th Ave name in NYC's address list).
   const ALIAS = { 'OF THE AMERICAS|AVE': ['6', 'AVE'] };
+  // Whole words NYC's address list writes short (A1 smoke test: "1 Bowling Green" was not found).
+  const WORDS = { GREEN: 'GRN' };
 
   function tokens(text) {
     return String(text || '')
@@ -34,7 +36,7 @@
     if (t.length > 1 && TYPES[t[0]] === 'AVE' && !TYPES[t[t.length - 1]]) { type = 'AVE'; t = t.slice(1); }
     if (!type && t.length > 1 && TYPES[t[t.length - 1]]) { type = TYPES[t[t.length - 1]]; t = t.slice(0, -1); }
     if (t.length > 1 && (t[0] === 'ST' || t[0] === 'SAINT')) t = ['SAINT', ...t.slice(1)];
-    t = t.map((w) => { const m = /^(\d+)(ST|ND|RD|TH)$/.exec(w); return m ? m[1] : w; });
+    t = t.map((w) => { const m = /^(\d+)(ST|ND|RD|TH)$/.exec(w); return m ? m[1] : (WORDS[w] || w); });
     let base = t.join(' ');
     if (!base) return null;
     const alias = ALIAS[`${base}|${type}`];

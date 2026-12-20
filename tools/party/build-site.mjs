@@ -26,10 +26,6 @@ function patch(text, edits, name) {
   return text;
 }
 
-const suggested = JSON.parse(fs.readFileSync(path.join(work, 'proof', 'suggested.json'), 'utf8'));
-const tryPairs = Object.fromEntries(Object.entries(suggested).map(([era, list]) => [era,
-  list.map((p) => ({ from: p.from, to: p.to, fromName: p.names[0], toName: p.names[p.names.length - 1] }))]));
-
 // [served path, producer]
 const FILES = [
   ['index.html', () => fs.readFileSync(path.join(src, 'index.html'))],
@@ -37,27 +33,18 @@ const FILES = [
   ['credits.html', () => fs.readFileSync(path.join(src, 'credits.html'))],
   ['_headers', () => fs.readFileSync(path.join(src, '_headers'))],
   ['party.css', () => fs.readFileSync(path.join(src, 'party.css'))],
-  ['js/party-home.js', () => patch(fs.readFileSync(path.join(src, 'party-home.js'), 'utf8'),
-    [['__SUGGESTED__', JSON.stringify(tryPairs)]], 'party-home.js')],
+  ['js/party-home.js', () => fs.readFileSync(path.join(src, 'party-home.js'))],
+  ['js/street-norm.js', () => fs.readFileSync(path.join(src, 'js', 'street-norm.js'))],
+  ['js/lookup.js', () => fs.readFileSync(path.join(src, 'js', 'lookup.js'))],
+  ['js/party-route.js', () => fs.readFileSync(path.join(src, 'js', 'party-route.js'))],
+  ['js/party-walk.js', () => fs.readFileSync(path.join(src, 'js', 'party-walk.js'))],
   ['js/walk-core.js', () => fs.readFileSync(path.join(appJs, 'walk-core.js'))],
   ['js/stories.js', () => patch(fs.readFileSync(path.join(appJs, 'stories.js'), 'utf8'), [
     ['let keptIds = null;', 'let keptIds = new Set(); // party: no story pins until a route is made'],
     ['    keptIds = null;\n', '    keptIds = new Set();\n'],
     ['keptIds = Array.isArray(ids) ? new Set(ids) : null;', 'keptIds = new Set(Array.isArray(ids) ? ids : []);'],
+    ["walkScript.src = '/js/walk.js';", "walkScript.src = '/js/party-walk.js'; // party: amendment A1 route maker"],
   ], 'stories.js')],
-  ['js/walk.js', () => patch(fs.readFileSync(path.join(appJs, 'walk.js'), 'utf8'), [
-    ['title.textContent = `Walk in ${window.__nycGetEra()}`;', 'title.textContent = `Make a route in ${window.__nycGetEra()}`;'],
-    ["showAllButton.textContent = 'Show all places';", "showAllButton.textContent = 'Clear route';"],
-    ['places on this walk`', 'places on this route`'],
-    ["'No walk found between these places.'", "'No route found between these places.'"],
-    ["'Walks are not available right now.'", "'Routes are not available right now.'", 3],
-    ['    drawWalk(plan.line);\n', '    drawWalk(plan.line);\n'
-      + '    // party: fit the line and every place pin on it (P4: a short route left its From pin off screen), then show the map\n'
-      + '    const fitBox = walkLine.getBounds();\n'
-      + '    plan.list.forEach((item) => { const g = groups.find((x) => x.id === item.id); if (g) fitBox.extend([g.lat, g.lng]); });\n'
-      + '    map.fitBounds(fitBox, { padding: [32, 32], maxZoom: 17 });\n'
-      + "    document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });\n"],
-  ], 'walk.js')],
   ['vendor/leaflet/leaflet.js', () => patch(fs.readFileSync(path.join(leaflet, 'dist', 'leaflet.js'), 'utf8'),
     [['//# sourceMappingURL=leaflet.js.map', '']], 'leaflet.js')],
   ['vendor/leaflet/leaflet.css', () => fs.readFileSync(path.join(leaflet, 'dist', 'leaflet.css'))],
@@ -68,6 +55,9 @@ const FILES = [
   ['content/stories.1852.v1.json', () => fs.readFileSync(path.join(work, 'out', 'stories.1852.v1.json'))],
   ['content/stories.1902.v1.json', () => fs.readFileSync(path.join(work, 'out', 'stories.1902.v1.json'))],
   ['content/walk-graph.v1.json', () => fs.readFileSync(path.join(work, 'out', 'walk-graph.v1.json'))],
+  ['content/corners.v1.json', () => fs.readFileSync(path.join(work, 'out', 'corners.v1.json'))],
+  ['content/addresses.v1.json', () => fs.readFileSync(path.join(work, 'out', 'addresses.v1.json'))],
+  ['content/manhattan-outline.json', () => fs.readFileSync(path.join(repo, 'tools', 'walk-graph', 'manhattan-outline.geojson'))],
 ];
 
 const list = [];

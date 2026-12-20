@@ -120,6 +120,13 @@
   {
    "text": "350",
    "expect": "none"
+  },
+  {
+   "text": "1 Bowling Green",
+   "expect": "one",
+   "lat": 40.7045,
+   "lng": -74.0137,
+   "why": "A1 smoke test Dec 20: word GREEN written GRN in the NYC list (Alexander Hamilton Custom House)"
   }
  ]
 }

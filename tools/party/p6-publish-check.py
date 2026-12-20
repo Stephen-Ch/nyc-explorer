@@ -7,11 +7,13 @@ work = sys.argv[1]
 site = os.path.join(work, 'site')
 EXPECTED = {
     'index.html', '404.html', 'credits.html', '_headers', 'party.css',
-    'js/party-home.js', 'js/walk-core.js', 'js/stories.js', 'js/walk.js',
+    'js/party-home.js', 'js/walk-core.js', 'js/stories.js',
+    'js/street-norm.js', 'js/lookup.js', 'js/party-route.js', 'js/party-walk.js',
     'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/LICENSE.txt',
     'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png',
     'vendor/leaflet/images/marker-shadow.png', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
     'content/stories.v1.json', 'content/stories.1852.v1.json', 'content/stories.1902.v1.json', 'content/walk-graph.v1.json',
+    'content/corners.v1.json', 'content/addresses.v1.json', 'content/manhattan-outline.json',
 }
 HOSTS = ('loc.gov', 'archive.org', 'nyshistoricnewspapers.org', 'fultonhistory.com', 'hathitrust.org', 'nypl.org')
 fails = []
@@ -30,6 +32,8 @@ BAD = [
     (r'[\w.+-]+@[\w-]+\.[\w.]+', 'email'),
     (r'docs\.google\.com|drive\.google\.com', 'Google Drive/Docs'),
     (r'(?i)\b(api[_-]?key|secret|password|token)\s*[:=]', 'key-like'),
+    (r'(?i)try this route|suggested\.json|try-route|/js/walk\.js', 'suggested routes (amendment A1)'),
+    (r'(?i)localStorage|sessionStorage|indexedDB|document\.cookie|history\.(push|replace)State|sendBeacon', 'storage/URL/send (amendment A1)'),
 ]
 LONG = re.compile(r'[A-Za-z0-9+_\-]{32,}')  # random-looking: upper, lower and digits mixed (URLs removed first)
 for rel in sorted(found & EXPECTED):
@@ -70,6 +74,14 @@ for rel in ['content/stories.v1.json', 'content/stories.1852.v1.json', 'content/
                 fails.append(f'{rel} {s["id"]}: link query looks private: {link}')
 g = json.load(open(os.path.join(site, 'content/walk-graph.v1.json')))
 if set(g) - {'version', 'attribution', 'nodes', 'edges', 'approaches'}: fails.append(f'graph keys {set(g)}')
+for rel, keys, rowkey, rowlen in [('content/corners.v1.json', {'version', 'attribution', 'streets', 'corners'}, 'corners', None),
+                                  ('content/addresses.v1.json', {'version', 'attribution', 'streets', 'rows'}, 'rows', None)]:
+    d = json.load(open(os.path.join(site, rel)))
+    if set(d) != keys: fails.append(f'{rel}: keys {set(d)}')
+    for st in d['streets']:
+        if not (isinstance(st, list) and len(st) == 4 and all(isinstance(x, str) for x in st)): fails.append(f'{rel}: odd street {st}'); break
+o = json.load(open(os.path.join(site, 'content/manhattan-outline.json')))
+if o.get('type') != 'Feature' or (o.get('geometry') or {}).get('type') != 'MultiPolygon': fails.append('outline: not a MultiPolygon feature')
 
 zsha = hashlib.sha256(open(os.path.join(work, 'site.zip'), 'rb').read()).hexdigest()
 print(f'files {len(found)}; zip sha256 {zsha}')

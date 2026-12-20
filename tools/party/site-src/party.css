@@ -17,16 +17,24 @@ select, button { font: inherit; min-height: 44px; }
 [data-testid="walk-list"] { padding-left: 1.4rem; }
 [data-testid="walk-item"] { min-height: 40px; text-align: left; background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0.2rem 0; }
 [data-testid="walk-message"] { margin: 0.4rem 0; font-weight: 600; }
-#try-list { display: flex; flex-direction: column; gap: 0.3rem; }
-#try-list button { text-align: left; background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 0.3rem 0.6rem; }
+input[type="text"] { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 1px solid #999; border-radius: 6px; }
+.interest-list { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.end-block { margin-top: 0.6rem; padding: 0.4rem; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+.end-buttons { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+.end-buttons button { flex: 1; background: #fff; border: 1px solid #b5651d; border-radius: 6px; }
+.end-status { font-size: 0.9rem; color: #2e5d1e; min-height: 1.2em; margin-top: 0.2rem; }
+.choices { display: flex; flex-direction: column; gap: 0.3rem; }
+.choices-head { margin: 0.3rem 0 0; font-size: 0.9rem; font-weight: 600; }
+.choices button { text-align: left; background: #f3efe6; border: 1px solid #ccc; border-radius: 6px; padding: 0.3rem 0.6rem; }
+[data-testid="walk-confirm"] { width: 100%; margin-top: 0.4rem; background: #fff; border: 2px solid #b5651d; border-radius: 6px; font-weight: 600; }
+.privacy { font-size: 0.8rem; color: #555; margin: 0.4rem 0 0; }
 @media (min-width: 900px) { body { max-width: 900px; margin: 0 auto; } }
-/* Phone order: title, year, intro, suggested routes, map, then the route maker and its list. */
+/* Phone order: title, year, intro, map, then the route maker and its list. */
 body { display: flex; flex-direction: column; }
 body > * { order: 10; }
 body > h1 { order: 1; }
 body > .era-row { order: 2; }
 body > .intro { order: 3; }
-body > #try-routes { order: 4; }
 body > #map-wrap { order: 5; }
 body > [data-testid="stories-error"], body > [data-testid="story-status"] { order: 6; }
 body > [data-testid="walk-panel"] { order: 7; }

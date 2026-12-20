@@ -1,10 +1,9 @@
 // NYE party copy (plan NYE-1): replaces the main app's home.js. Eras 1852, 1877, 1902; starts on 1877; no Today,
-// no search, no POI list. stories.js, walk-core.js and walk.js are the app's own (walk.js and stories.js with small
-// build-time patches listed in tools/party/build-site.mjs).
+// no search, no POI list. stories.js and walk-core.js are the app's own (stories.js with small build-time patches in
+// tools/party/build-site.mjs); the route maker is js/party-walk.js (amendment A1).
 (function () {
   const ERAS = ['1852', '1877', '1902'];
   const START = '1877';
-  const SUGGESTED = __SUGGESTED__;
 
   const map = L.map('map').setView([40.735, -73.99], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -52,34 +51,7 @@
     eraListeners.forEach((fn) => {
       try { fn(currentEra); } catch (error) { console.error('[era-listener]', error); }
     });
-    renderTry();
   };
-
-  // "Try this route": a few From/To pairs per year; pressing one fills From and To and presses Go.
-  const tryList = document.getElementById('try-list');
-  function renderTry() {
-    while (tryList.firstChild) tryList.removeChild(tryList.firstChild);
-    (SUGGESTED[currentEra] || []).forEach((pair) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('data-testid', 'try-route');
-      button.dataset.from = pair.from;
-      button.dataset.to = pair.to;
-      button.textContent = `${pair.fromName} to ${pair.toName}`;
-      button.addEventListener('click', () => {
-        const from = document.getElementById('walk-from');
-        const to = document.getElementById('walk-to');
-        const go = document.querySelector('[data-testid="walk-go"]');
-        if (!from || !to || !go) return;
-        from.value = pair.from;
-        to.value = pair.to;
-        if (from.value !== pair.from || to.value !== pair.to) return; // places not loaded yet
-        go.click();
-      });
-      tryList.appendChild(button);
-    });
-  }
-  renderTry();
 
   const storyScript = document.createElement('script');
   storyScript.src = '/js/stories.js';
