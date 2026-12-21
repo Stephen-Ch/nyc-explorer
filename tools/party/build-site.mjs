@@ -41,6 +41,8 @@ function applyFiveWs(d) {
   }
   d.groups = d.groups.filter((g) => g.stories.length);
 }
+// Sizzle: approved extra stories on existing pins (tools/party/sizzle/stories-add.json). Each place must exist once.
+const SZ = JSON.parse(fs.readFileSync(path.join(here, 'sizzle', 'stories-add.json'), 'utf8')).stories;
 const A7 = JSON.parse(fs.readFileSync(path.join(here, 'a7', 'box2-add.json'), 'utf8')).groups;
 function withTags(era) {
   const raw = fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8');
@@ -58,6 +60,12 @@ function withTags(era) {
     d.groups.push(rest);
   }
   A7.forEach((g) => { if (g.era !== '1852' && g.era !== '1902') die(`A7: bad era ${g.era}`); });
+  for (const e of SZ.filter((x) => x.era === era)) {
+    const hits = d.groups.filter((g) => g.id === e.place_id);
+    if (hits.length !== 1) die(`Sizzle: ${era} ${e.place_id} found ${hits.length} times`);
+    if (d.groups.some((g) => g.stories.some((st) => st.id === e.story.id))) die(`Sizzle: ${e.story.id} already exists`);
+    hits[0].stories.push(e.story);
+  }
   applyFiveWs(d);
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
