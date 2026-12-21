@@ -18,7 +18,8 @@ select, button { font: inherit; min-height: 44px; }
 [data-testid="walk-item"] { min-height: 40px; text-align: left; background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0.2rem 0; }
 [data-testid="walk-message"] { margin: 0.4rem 0; font-weight: 600; }
 input[type="text"] { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 1px solid #999; border-radius: 6px; }
-.interest-box { margin-top: 0.6rem; min-height: 4.5rem; }
+/* A3.1: fixed height so the Go button never moves as buttons come and go; extra buttons scroll inside */
+.interest-box { margin-top: 0.6rem; height: 11rem; overflow-y: auto; border: 1px solid #e3dccd; border-radius: 6px; padding: 0 0.4rem; background: #fff; }
 .interest-note { margin: 0.2rem 0; font-size: 0.9rem; color: #555; }
 .interest-list { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .end-block { margin-top: 0.6rem; padding: 0.4rem; border: 1px solid #ddd; border-radius: 6px; background: #fff; }

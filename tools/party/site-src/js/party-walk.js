@@ -456,6 +456,12 @@
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
     panel = null; ui = null;
     buildPanel();
+    // A3.1 7c: while the new year's stories load say so; if they never arrive, say routes are not available
+    if (ends.from.text.trim() && ends.to.text.trim()) {
+      setInterestNote('Loading...');
+      const mySeq = previewSeq;
+      setTimeout(() => { if (ui && mySeq === previewSeq && !allGroups().length) setInterestNote('Routes are not available right now.'); }, 15000);
+    }
   });
   const areaLine = L.polygon(R.DEMO_AREA, { color: '#b5651d', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
   map.fitBounds(areaLine.getBounds(), { padding: [8, 8] });
