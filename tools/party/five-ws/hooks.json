@@ -1,5 +1,5 @@
 {
- "note": "Five Ws hook rule (plans/five-ws/five-ws-hook-rule-draft2.md, Stephen approved Dec 21 2026). Test 1 results (plans/five-ws/test1/result.md), page-checked by a separate checker; Stephen said go ahead 15:56Z. Batch 2 (plans/five-ws/test2/batch.json, 21 hooks + drop ST892, checker fixes folded) added Dec 21 16:06Z.",
+ "note": "Five Ws hook rule (plans/five-ws/five-ws-hook-rule-draft2.md, Stephen approved Dec 21 2026). Test 1 results (plans/five-ws/test1/result.md), page-checked by a separate checker; Stephen said go ahead 15:56Z. Batch 2 (plans/five-ws/test2/batch.json, 21 hooks + drop ST892, checker fixes folded) added Dec 21 16:06Z. Sizzle batch 1 (plans/sizzle/sizzle-hooks-1.json, 8 hooks; overrides Five Ws for ST006, ST243, ST008; checked Five Ws by party thread) added Dec 21 18:15Z.",
  "replace": {
   "ST733": "Russian prima donna Nadejeda Levitskaja faced Justice Shandley on 15 January 1870, charged with absconding with $1,300 in gold belonging to her troupe.",
   "ST330": "Edelberto Giro won an attachment against piano maker Albert Weber's property on 9 June 1883, and a deputy sheriff tried to seize his Fifth Avenue warerooms.",
@@ -19,14 +19,19 @@
   "ST567": "Promoters of Holy Cross Church's fair for its parochial schools, on West Forty-second Street, had raised $2,200 by November 1890, the Tribune reported.",
   "B2-K3a4e8e": "Senator Cantor's bill of 24 January 1893 provided that the College of the City of New-York's building at Lexington Avenue and Twenty-third Street be sold.",
   "ST003": "Fireman Peter H. Walsh and the foreman of Engine Company No. 5 died in the fire that destroyed the Academy of Music in May 1866.",
-  "ST006": "Speculators bought up many tickets to Charles Dickens's Steinway Hall readings and were hawking them about, the New-York Tribune warned on 11 December 1867.",
-  "ST008": "Mr. Strakosch brought Verdi's Aida to the Academy of Music before it had been heard in Paris or London, the Tribune noted.",
+  "ST006": "Ticket scalpers cornered Charles Dickens's Steinway Hall readings and resold seats from $10 up, the Tribune warned on 11 December 1867.",
+  "ST008": "Impresario Strakosch brought Verdi's new opera Aida to the Academy of Music in November 1873, before Paris or London had ever heard it.",
   "ST010": "Mr. Mapleson was jubilant at the Academy of Music on 22 October 1883 as his old adherents took their seats before the curtain rose.",
-  "ST243": "The Sun reported the death of Mr. Stewart, the merchant whose uptown store was the largest of its kind in the world.",
+  "ST243": "A. T. Stewart, who died in April 1876, ran the world's largest store on Broadway between Ninth and Tenth Streets: eight floors, eighteen acres of dry goods.",
   "ST630": "General Grant's funeral train from Albany reached the Grand Central Depot on 5 August 1885, and thousands filled the streets around it.",
   "ST889": "Judge Edwards heard a jury trial on 2 May 1838 to annul the charter under which the Harlem Bridge proprietors took toll, and open the bridge free.",
   "ST893": "William H. De Lancey, Bishop of Western New York, preached and confirmed twelve persons at St. Andrew's Church, Harlem, on 20 June 1847.",
-  "ST768": "J. N. Pattison was the organist at old St. Mark's Church in June 1863, where a wall slab marks the vault of Petrus Stuyvesant."
+  "ST768": "J. N. Pattison was the organist at old St. Mark's Church in June 1863, where a wall slab marks the vault of Petrus Stuyvesant.",
+  "ST242": "Alexander Graham Bell made his new telephone sing \"Hold the Fort\" for invited guests in a St. Denis Hotel parlor on 11 May 1877.",
+  "ST005": "Charles Dickens gave his first New York reading, A Christmas Carol and Pickwick, to a crushing crowd at Steinway Hall on 9 December 1867.",
+  "ST217": "Tom Thumb was married at Grace Church on 10 February 1863, and the crowds shut Broadway to traffic.",
+  "ST394": "Grand Duke Alexis took rooms at the Clarendon Hotel on 21 November 1871, while society on the Union Square stand hissed Colonel Fisk riding past.",
+  "ST212": "Siegel-Cooper's Big Store on Sixth Avenue ran ten elevators carrying 180,000 people a day, the Tribune reported in May 1902."
  },
  "drop": [
   "ST681",
