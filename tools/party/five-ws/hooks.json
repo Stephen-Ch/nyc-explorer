@@ -1,5 +1,5 @@
 {
- "note": "Five Ws hook rule (plans/five-ws/five-ws-hook-rule-draft2.md, Stephen approved Dec 21 2026). Test 1 results (plans/five-ws/test1/result.md), page-checked by a separate checker; Stephen said go ahead 15:56Z. Batch 2 (plans/five-ws/test2/batch.json, 21 hooks + drop ST892, checker fixes folded) added Dec 21 16:06Z. Sizzle batch 1 (plans/sizzle/sizzle-hooks-1.json, 8 hooks; overrides Five Ws for ST006, ST243, ST008; checked Five Ws by party thread) added Dec 21 18:15Z.",
+ "note": "Five Ws hook rule (plans/five-ws/five-ws-hook-rule-draft2.md, Stephen approved Dec 21 2026). Test 1 results (plans/five-ws/test1/result.md), page-checked by a separate checker; Stephen said go ahead 15:56Z. Batch 2 (plans/five-ws/test2/batch.json, 21 hooks + drop ST892, checker fixes folded) added Dec 21 16:06Z. Sizzle batch 1 (plans/sizzle/sizzle-hooks-1.json, 8 hooks; overrides Five Ws for ST006, ST243, ST008; checked Five Ws by party thread) added Dec 21 18:15Z. Did-you-know test 1 (plans/did-you-know/test1/approved-hooks.json, 3 hooks, Stephen card 'Yes, send all 3' 4:51pm ET) added Dec 21 21:51Z.",
  "replace": {
   "ST733": "Russian prima donna Nadejeda Levitskaja faced Justice Shandley on 15 January 1870, charged with absconding with $1,300 in gold belonging to her troupe.",
   "ST330": "Edelberto Giro won an attachment against piano maker Albert Weber's property on 9 June 1883, and a deputy sheriff tried to seize his Fifth Avenue warerooms.",
@@ -31,7 +31,10 @@
   "ST005": "Charles Dickens gave his first New York reading, A Christmas Carol and Pickwick, to a crushing crowd at Steinway Hall on 9 December 1867.",
   "ST217": "Tom Thumb was married at Grace Church on 10 February 1863, and the crowds shut Broadway to traffic.",
   "ST394": "Grand Duke Alexis took rooms at the Clarendon Hotel on 21 November 1871, while society on the Union Square stand hissed Colonel Fisk riding past.",
-  "ST212": "Siegel-Cooper's Big Store on Sixth Avenue ran ten elevators carrying 180,000 people a day, the Tribune reported in May 1902."
+  "ST212": "Siegel-Cooper's Big Store on Sixth Avenue ran ten elevators carrying 180,000 people a day, the Tribune reported in May 1902.",
+  "ST741": "The Astor Library in Lafayette Place, forerunner of the New York Public Library, was downtown, and five-sixths of its New York readers lived above Fourteenth Street, the Sun reported.",
+  "ST410": "Felix Adler, whose Ethical Culture a 1961 Supreme Court opinion lists among religions in this country, was advertised to lecture on Good God at Chickering Hall on 20 March 1881.",
+  "ST408": "Dr. Edward A. Washburn, Calvary Church's rector, had Phillips Brooks, who wrote the carol O Little Town of Bethlehem, as a pallbearer at his funeral there on 5 February 1881."
  },
  "drop": [
   "ST681",
