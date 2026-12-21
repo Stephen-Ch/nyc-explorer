@@ -32,7 +32,7 @@ def fetch(url, cache_name=None, binary=False):
             return open(p, 'rb').read()
     if state['stopped']:
         raise Stop('host stopped')
-    wait = 1.0 - (time.time() - state['last'])
+    wait = 2.0 - (time.time() - state['last'])
     if wait > 0:
         time.sleep(wait)
     state['last'] = time.time()
