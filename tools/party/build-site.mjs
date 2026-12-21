@@ -27,6 +27,22 @@ function patch(text, edits, name) {
   return text;
 }
 
+// Amendment A5: interest tags for untagged places in the demo area (tools/party/a5/party-tags.json, approved by
+// Stephen Dec 21). JSON step after A2/A4: each place id + year must be found exactly once; tags are only added.
+const A5 = JSON.parse(fs.readFileSync(path.join(here, 'a5', 'party-tags.json'), 'utf8')).tags;
+function withTags(era) {
+  const raw = fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8');
+  const d = JSON.parse(raw);
+  for (const t of A5.filter((x) => x.year === era)) {
+    const hits = d.groups.filter((g) => g.id === t.id);
+    if (hits.length !== 1) die(`A5 tags: ${era} ${t.id} found ${hits.length} times`);
+    const have = new Set(hits[0].interests || []);
+    t.tags.forEach((tag) => have.add(tag));
+    hits[0].interests = [...have];
+  }
+  return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
+}
+
 // [served path, producer]
 const FILES = [
   ['index.html', () => fs.readFileSync(path.join(src, 'index.html'))],
@@ -53,9 +69,9 @@ const FILES = [
   ['vendor/leaflet/LICENSE.txt', () => fs.readFileSync(path.join(leaflet, 'LICENSE'))],
   ...['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png', 'layers.png', 'layers-2x.png'].map((f) =>
     [`vendor/leaflet/images/${f}`, () => fs.readFileSync(path.join(leaflet, 'dist', 'images', f))]),
-  ['content/stories.v1.json', () => fs.readFileSync(path.join(work, 'out-a2', 'stories.1877.v1.json'))],
-  ['content/stories.1852.v1.json', () => fs.readFileSync(path.join(work, 'out-a2', 'stories.1852.v1.json'))],
-  ['content/stories.1902.v1.json', () => fs.readFileSync(path.join(work, 'out-a2', 'stories.1902.v1.json'))],
+  ['content/stories.v1.json', () => withTags('1877')],
+  ['content/stories.1852.v1.json', () => withTags('1852')],
+  ['content/stories.1902.v1.json', () => withTags('1902')],
   ['content/walk-graph.v1.json', () => fs.readFileSync(path.join(work, 'out', 'walk-graph.v1.json'))],
   ['content/corners.v1.json', () => fs.readFileSync(path.join(work, 'out', 'corners.v1.json'))],
   ['content/addresses.v1.json', () => fs.readFileSync(path.join(work, 'out', 'addresses.v1.json'))],

@@ -1,0 +1,29 @@
+'use strict';
+// Plan NYE-1 A5 proof P3t, run on the BUILT site files: every party place inside DEMO_AREA has 1+ interests
+// (except the approved exceptions), every tag is an app slug, and tags were only added (built vs out-a2).
+// Usage: node p3t-tags.cjs <work dir>
+const fs = require('fs'); const path = require('path');
+const work = process.argv[2];
+const W = require(path.join(__dirname, '..', '..', 'apps', 'web-mvc', 'wwwroot', 'js', 'walk-core.js'));
+const R = require('./site-src/js/party-route.js');
+const EXCEPT = new Set(['1852|spingler-institute-union-square']); // no tag fits its shipped hook (checker, Dec 20)
+const files = { 1852: 'stories.1852.v1.json', 1877: 'stories.v1.json', 1902: 'stories.1902.v1.json' };
+const fails = []; const report = [];
+for (const [era, f] of Object.entries(files)) {
+  const built = JSON.parse(fs.readFileSync(path.join(work, 'site', 'content', f), 'utf8')).groups;
+  const before = new Map(JSON.parse(fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8')).groups.map((g) => [g.id, g]));
+  let inside = 0;
+  for (const g of built) {
+    (g.interests || []).forEach((t) => { if (!W.INTEREST_LABELS[t]) fails.push(`${era} ${g.id}: unknown tag ${t}`); });
+    const b = before.get(g.id);
+    if (!b) { fails.push(`${era} ${g.id}: not in out-a2`); continue; }
+    (b.interests || []).forEach((t) => { if (!(g.interests || []).includes(t)) fails.push(`${era} ${g.id}: tag ${t} removed`); });
+    if (JSON.stringify({ ...g, interests: null }) !== JSON.stringify({ ...b, interests: null })) fails.push(`${era} ${g.id}: something other than tags changed`);
+    if (!R.inArea(g.lat, g.lng)) continue;
+    inside++;
+    if (!(g.interests || []).length && !EXCEPT.has(`${era}|${g.id}`)) fails.push(`${era} ${g.id}: inside the area with no interest`);
+  }
+  report.push(`${era}: ${inside} places inside the area`);
+}
+console.log(report.join('\n')); console.log(fails.length ? fails.join('\n') + '\nFAIL' : 'PASS');
+process.exit(fails.length ? 1 : 0);
