@@ -468,7 +468,8 @@
     }
   });
   const areaLine = L.polygon(R.DEMO_AREA, { color: '#b5651d', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
-  map.fitBounds(areaLine.getBounds(), { padding: [8, 8] });
+  map.options.zoomSnap = 0.25; // A10: fractional zoom so the first view fills the map with the demo area
+  map.fitBounds(areaLine.getBounds(), { padding: [4, 4] });
   buildPanel();
   // A9: the map shows only the demo area: grey mask outside, no dragging away, no zooming out past the area
   const areaBounds = areaLine.getBounds();
@@ -477,10 +478,14 @@
     { stroke: false, fillColor: '#6b6b6b', fillOpacity: 0.55, interactive: false, className: 'area-mask' }).addTo(map);
   map.options.maxBoundsViscosity = 1;
   map.setMaxBounds(areaBounds.pad(0.12));
+  let minZ = null;
   const lockZoom = () => {
-    const z = map.getBoundsZoom(areaBounds, false, L.point(8, 8));
+    const wasAtMin = minZ === null || map.getZoom() <= minZ + 0.01; // guest had not zoomed in
+    map.options.minZoom = 0; // getBoundsZoom clamps to minZoom, so lift it before measuring
+    const z = map.getBoundsZoom(areaBounds, false, L.point(8, 8)); // snapped to 0.25 by zoomSnap
+    minZ = z;
     map.setMinZoom(z);
-    if (map.getZoom() < z) map.fitBounds(areaBounds, { padding: [8, 8] });
+    if (map.getZoom() < z || wasAtMin) map.fitBounds(areaBounds, { padding: [4, 4] });
   };
   lockZoom();
   map.on('resize', lockZoom);

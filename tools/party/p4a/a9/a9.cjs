@@ -7,7 +7,7 @@ const res = []; const rec = (n, ok, d) => { res.push(ok); console.log(ok ? 'PASS
   for (const [name, opts] of [['phone', { ...devices['iPhone 13'] }], ['desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }]]) {
     const ctx = await b.newContext(opts); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto(BASE); await p.waitForSelector('[data-testid="walk-go"]'); await p.waitForTimeout(1500);
-    const st = () => p.evaluate(() => { const m = window.__nycMap; const a = L.latLngBounds(window.PartyRoute.DEMO_AREA); const v = m.getBounds(); const mb = m.options.maxBounds; return { z: m.getZoom(), min: m.getMinZoom(), vContainsArea: v.pad(0.02).contains(a), inMax: mb.pad(0.01).contains(v) || v.contains(mb) }; });
+    const st = () => p.evaluate(() => { const m = window.__nycMap; const a = L.latLngBounds(window.PartyRoute.DEMO_AREA); const v = m.getBounds(); const mb = m.options.maxBounds; return { z: m.getZoom(), min: m.getMinZoom(), vContainsArea: v.pad(0.02).contains(a), inMax: (v.getSouth() >= mb.getSouth() - 1e-4 && v.getNorth() <= mb.getNorth() + 1e-4) || (v.getSouth() <= mb.getSouth() && v.getNorth() >= mb.getNorth()) ? ((v.getWest() >= mb.getWest() - 1e-4 && v.getEast() <= mb.getEast() + 1e-4) || (v.getWest() <= mb.getWest() && v.getEast() >= mb.getEast())) : false }; });
     const s0 = await st();
     await p.evaluate(() => { window.__nycMap.panTo([40.755, -73.986], { animate: false }); }); await p.waitForTimeout(400);
     const s1 = await st();
@@ -23,6 +23,7 @@ const res = []; const rec = (n, ok, d) => { res.push(ok); console.log(ok ? 'PASS
     if (name === 'phone') {
       await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(800);
       const s3 = await st(); rec('phone rotate: min zoom recomputed, area fits', s3.z >= s3.min && s3.vContainsArea, s3);
+      // per-axis bounds rule: on each axis the view is inside maxBounds, or covers it (Leaflet centres then)
       await p.setViewportSize({ width: 390, height: 664 }); await p.waitForTimeout(800);
       await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: `${__dirname}/a9-phone.png` });
     } else await p.screenshot({ path: `${__dirname}/a9-desktop.png` });
