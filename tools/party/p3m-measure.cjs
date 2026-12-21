@@ -13,8 +13,8 @@ const pt = () => { for (;;) { const a = Math.min(...la) + rnd() * (Math.max(...l
 const pairs = []; while (pairs.length < 150) pairs.push([pt(), pt()]);
 for (const [era, f] of [['1852', 'stories.1852.v1.json'], ['1877', 'stories.v1.json'], ['1902', 'stories.1902.v1.json']]) {
   const g = JSON.parse(fs.readFileSync(path.join(work, 'site', 'content', f), 'utf8')).groups.filter((x) => R.inArea(x.lat, x.lng));
-  let zero = 0; let noInt = 0; const per = [];
-  for (const [a, b] of pairs) { const r = R.plan(W, G, g, a, b, []); if (!r.ok || r.metres < 300) continue; const n = r.storyPlaceIds.length; per.push(n / (r.metres / 80)); if (!n) zero++; else if (!Object.keys(r.interestCounts).length) noInt++; }
+  let zero = 0; let noInt = 0; const per = []; let longest = 0;
+  for (const [a, b] of pairs) { const r = R.plan(W, G, g, a, b, []); if (!r.ok || r.metres < 300) continue; const n = r.storyPlaceIds.length; longest = Math.max(longest, n); per.push(n / (r.metres / 80)); if (!n) zero++; else if (!Object.keys(r.interestCounts).length) noInt++; }
   per.sort((x, y) => x - y);
-  console.log(`${era}: routes ${per.length}, empty ${Math.round(100 * zero / per.length)}%, stories but no interests ${noInt}, places/block avg ${(per.reduce((x, y) => x + y, 0) / per.length).toFixed(2)}, worst 10% ${per[Math.floor(per.length * 0.1)].toFixed(2)}`);
+  console.log(`${era}: routes ${per.length}, empty ${Math.round(100 * zero / per.length)}%, stories but no interests ${noInt}, places/block avg ${(per.reduce((x, y) => x + y, 0) / per.length).toFixed(2)}, worst 10% ${per[Math.floor(per.length * 0.1)].toFixed(2)}, longest list ${longest} places`);
 }

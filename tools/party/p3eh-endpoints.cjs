@@ -1,7 +1,7 @@
 'use strict';
 // Plan NYE-1 A1 proofs P3e (end-to-end per endpoint type) and P3h (snapping); A3 adds the demo area (P3i) and
 // route interest counts to P3e. The phone code under test is
-// party-route.js + lookup.js + walk-core.js; this file has its own snap, shortest path and 50 m search
+// party-route.js + lookup.js + walk-core.js; this file has its own snap, shortest path and 100 m search (A6)
 // (copied from p3-routes.cjs, no walk-core code reused).
 // Usage: node p3eh-endpoints.cjs <work dir>   (exit 1 on failure). P3_MUTATE=1 runs the self-test (must FAIL).
 const fs = require('fs'); const path = require('path');
@@ -102,19 +102,19 @@ function check(era, groups, byId, F, T, picked, tagExtra) {
   const line = r.line.map(([a, b]) => xy(a, b));
   if (m2(line[0], sF.q) > 1) fail(`${tag}: start not at the snapped point (${m2(line[0], sF.q).toFixed(1)} m)`);
   if (m2(line[line.length - 1], sT.q) > 1) fail(`${tag}: end not at the snapped point`);
-  // expected stories: brute force 50 m middle places + interest rule, applied to endpoint places too
+  // expected stories: brute force 100 m (A6) middle places + interest rule, applied to endpoint places too
   const P = new Set(picked); const ok = (g) => !P.size || (g.interests || []).some((t) => P.has(t));
   const want = new Set(); let ambiguous = false;
   for (const g of groups) {
     if (g.id === F.id || g.id === T.id) continue;
     const d = distToLine(xy(g.lat, g.lng), line);
-    if (d > 49.5 && d < 50.5) { ambiguous = true; continue; }
-    if (d <= 50 && ok(g)) g.stories.forEach((s) => want.add(s.id));
+    if (d > 99.5 && d < 100.5) { ambiguous = true; continue; }
+    if (d <= 100 && ok(g)) g.stories.forEach((s) => want.add(s.id));
   }
   [F, T].forEach((E) => { if (E.id && ok(byId.get(E.id))) byId.get(E.id).stories.forEach((s) => want.add(s.id)); });
   const got = new Set(r.storyIds);
-  // A3: interests on the route = places the route passes (middle within 50 m, plus endpoint places), any pick
-  const onRoute = groups.filter((g) => g.id === F.id || g.id === T.id || distToLine(xy(g.lat, g.lng), line) <= 50);
+  // A3: interests on the route = places the route passes (middle within 100 m (A6), plus endpoint places), any pick
+  const onRoute = groups.filter((g) => g.id === F.id || g.id === T.id || distToLine(xy(g.lat, g.lng), line) <= 100);
   const wantCounts = {}; onRoute.forEach((g) => new Set(g.interests || []).forEach((t) => { wantCounts[t] = (wantCounts[t] || 0) + 1; }));
   if (!ambiguous && JSON.stringify(Object.entries(wantCounts).sort()) !== JSON.stringify(Object.entries(r.interestCounts || {}).sort())) fail(`${tag}: interest counts ${JSON.stringify(r.interestCounts)} want ${JSON.stringify(wantCounts)}`);
   if (!ambiguous) {

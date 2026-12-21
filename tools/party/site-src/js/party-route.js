@@ -43,6 +43,9 @@
     return { ok: true, snap, confirm: snap.metres > CONFIRM_SNAP };
   }
 
+  // Amendment A6: the party copy counts places about 1 block from the route (main app keeps walk-core's 50 m).
+  const PARTY_NEAR_METRES = 100;
+
   const matches = (group, picked) => !picked.size || (group.interests || []).some((t) => picked.has(t));
 
   // end: { kind: 'place', id } or { kind: 'point', lat, lng }
@@ -57,7 +60,7 @@
     const fromId = idFor(fromEnd, '__from', 'Start');
     const toId = idFor(toEnd, '__to', 'End');
     const all = [...groups, ...extra];
-    const r = W.planWalk(graph, all, fromId, toId, W.NEAR_METRES);
+    const r = W.planWalk(graph, all, fromId, toId, PARTY_NEAR_METRES);
     if (!r.ok) return { ok: false, reason: r.reason };
     const byId = new Map(all.map((g) => [g.id, g]));
     const shown = W.filterWalkList(r.list, byId, picked);

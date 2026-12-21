@@ -339,7 +339,7 @@
     renderRows(result.rows);
     if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(result.storyPlaceIds);
     const n = result.storyPlaceIds.length;
-    if (n) ui.message.textContent = `${n} story ${n === 1 ? 'place' : 'places'} on this route`;
+    if (n) ui.message.textContent = `${n} story ${n === 1 ? 'place' : 'places'} near this route`;
     else if (picked.size) ui.message.textContent = 'No stories for those interests on this route. Try another interest.';
     else ui.message.textContent = 'No stories on this route yet. Try another start or end.';
   }
