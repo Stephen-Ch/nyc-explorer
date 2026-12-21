@@ -4,12 +4,12 @@ Usage: python3 -I a2-clips.py <stories dir> <quotes.json> <out dir> [--limit N]
   quotes.json: {"<story id>": [link, original_quote]} read-only tracker copy (quote = raw OCR pieces joined by " | ")
   out dir: cache/ (page JSON + ALTO), clips/<id>.jpg, clips.json ({id: "clips/<id>.jpg"}), report.tsv
 Rules (plan draft 4): IIIF id and ALTO from the same page[] entry of the LoC page JSON; ALTO by local name;
-scale = image width (from the IIIF info.json, not the page JSON) / ALTO page width; first quote piece of >= 10 words; in-order fuzzy >= 0.85 of its tokens,
+piece = the 10+ word piece sharing most words with the hook; scale = image width (from the IIIF info.json, not the page JSON) / ALTO page width; first quote piece of >= 10 words; in-order fuzzy >= 0.85 of its tokens,
 line-end hyphens joined; overlapping windows merged; a second separate passing window = no clip;
 crop = matched TextLines + 2 line heights above and 6 below (article text) + 20 px; one column (box width <= 1.5x widest matched line);
 at most 1500 px tall at full resolution. Any failure = no clip (link only). 1 request a second; a host is
 stopped after two 429/503 in a row; results are cached so a re-run resumes."""
-import json, os, re, sys, time, difflib, urllib.request, urllib.error
+import json, os, re, sys, time, difflib, hashlib, urllib.request, urllib.error
 import xml.etree.ElementTree as ET
 
 sdir, qfile, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -142,7 +142,10 @@ def main():
             if https(q[0]).split('#')[0] != https(s['link']).split('#')[0]:
                 raise ValueError('tracker link differs from published link')
             pieces = [[norm(w) for w in p.split() if norm(w)] for p in q[1].split(' | ')]
-            piece = next((p for p in pieces if len(p) >= 10), None)
+            hook = {norm(w) for w in (s.get('hook') or '').split() if len(norm(w)) >= 4}
+            long = [p for p in pieces if len(p) >= 10]
+            # the piece sharing most words with the shown hook (ties: earliest), so the clip shows the hook's passage
+            piece = max(long, key=lambda p: (len(hook & set(p)), -long.index(p))) if long else None
             if not piece:
                 raise ValueError('no quote piece of 10+ words')
             pj = json.loads(fetch(https(s['link']) + ('&' if '?' in s['link'] else '?') + 'fo=json', f'{sid}.json'))
@@ -184,7 +187,7 @@ def main():
             outw = min(800, max(600, int(Wd)))
             crop = f'{base}/{int(X)},{int(Y)},{int(Wd)},{int(Hd)}/{outw},/0/default.jpg'
             try:
-                img = fetch(crop, f'{sid}.jpg')
+                img = fetch(crop, f'{sid}-' + hashlib.sha1(crop.encode()).hexdigest()[:10] + '.jpg')
             except urllib.error.HTTPError as e:
                 raise ValueError(f'crop http {e.code}: {crop[-60:]}')
             if img[:3] != b'\xff\xd8\xff':
