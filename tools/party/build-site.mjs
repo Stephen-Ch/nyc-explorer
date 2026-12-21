@@ -30,6 +30,8 @@ function patch(text, edits, name) {
 // Amendment A5: interest tags for untagged places in the demo area (tools/party/a5/party-tags.json, approved by
 // Stephen Dec 21). JSON step after A2/A4: each place id + year must be found exactly once; tags are only added.
 const A5 = JSON.parse(fs.readFileSync(path.join(here, 'a5', 'party-tags.json'), 'utf8')).tags;
+// Amendment A7: BOX-2 corner stories (tools/party/a7/box2-add.json, made by a7/convert.py), appended after A5 tags.
+const A7 = JSON.parse(fs.readFileSync(path.join(here, 'a7', 'box2-add.json'), 'utf8')).groups;
 function withTags(era) {
   const raw = fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8');
   const d = JSON.parse(raw);
@@ -40,6 +42,12 @@ function withTags(era) {
     t.tags.forEach((tag) => have.add(tag));
     hits[0].interests = [...have];
   }
+  for (const g of A7.filter((x) => x.era === era)) {
+    if (d.groups.some((x) => x.id === g.id)) die(`A7: ${era} ${g.id} already exists`);
+    const { era: _e, ...rest } = g;
+    d.groups.push(rest);
+  }
+  A7.forEach((g) => { if (g.era !== '1852' && g.era !== '1902') die(`A7: bad era ${g.era}`); });
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
 

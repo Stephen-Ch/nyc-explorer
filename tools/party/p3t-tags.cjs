@@ -1,6 +1,6 @@
 'use strict';
 // Plan NYE-1 A5 proof P3t, run on the BUILT site files: every party place inside DEMO_AREA has 1+ interests
-// (except the approved exceptions), every tag is an app slug, and tags were only added (built vs out-a2).
+// (except the approved exceptions; A7 corner groups checked against a7/box2-add.json), every tag is an app slug, and tags were only added (built vs out-a2).
 // Usage: node p3t-tags.cjs <work dir>
 const fs = require('fs'); const path = require('path');
 const work = process.argv[2];
@@ -12,6 +12,8 @@ const fails = []; const report = [];
 for (const [era, f] of Object.entries(files)) {
   const built = JSON.parse(fs.readFileSync(path.join(work, 'site', 'content', f), 'utf8')).groups;
   const before = new Map(JSON.parse(fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8')).groups.map((g) => [g.id, g]));
+  // A7: the corner groups must equal tools/party/a7/box2-add.json exactly (tags included).
+  for (const g of JSON.parse(fs.readFileSync(path.join(__dirname, 'a7', 'box2-add.json'), 'utf8')).groups.filter((x) => x.era === era)) { const { era: _e, ...rest } = g; before.set(g.id, rest); }
   let inside = 0;
   for (const g of built) {
     (g.interests || []).forEach((t) => { if (!W.INTEREST_LABELS[t]) fails.push(`${era} ${g.id}: unknown tag ${t}`); });
