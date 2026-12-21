@@ -24,7 +24,7 @@
   function newEnd() { return { text: '', kind: null, id: null, lat: null, lng: null, label: '', confirmed: false }; }
 
   // ---- panel elements (rebuilt on each year change, as the app does)
-  let panel = null; let ui = null;
+  let panel = null; let ui = null; let results = null; // A10: results (route list, Clear route) sit below the map
 
   const el = (tag, attrs, text) => {
     const node = document.createElement(tag);
@@ -421,8 +421,11 @@
     clearBtn.addEventListener('click', () => changed());
     const message = el('div', { 'data-testid': 'walk-message', 'aria-live': 'polite' });
     const list = el('ol', { 'data-testid': 'walk-list' });
-    [goBtn, confirm, clearBtn, message, list].forEach((n) => panel.appendChild(n));
+    [goBtn, confirm, message].forEach((n) => panel.appendChild(n));
     mapWrap.parentNode.insertBefore(panel, mapWrap);
+    results = el('section', { class: 'walk-results', 'aria-label': 'Your route' });
+    [list, clearBtn].forEach((n) => results.appendChild(n));
+    mapWrap.parentNode.insertBefore(results, mapWrap.nextSibling);
     ui = { from, to, message, list, confirm, clearBtn, interestList, interestBox, interestNote, goBtn };
     ['from', 'to'].forEach(drawEndMarker);
   }
@@ -458,7 +461,8 @@
     endsChanged();
     ['from', 'to'].forEach((w) => { if (ends[w].kind === 'place') { ends[w].kind = null; ends[w].id = null; ends[w].label = ''; } });
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-    panel = null; ui = null;
+    if (results && results.parentNode) results.parentNode.removeChild(results);
+    panel = null; ui = null; results = null;
     buildPanel();
     // A3.1 7c: while the new year's stories load say so; if they never arrive, say routes are not available
     if (ends.from.text.trim() && ends.to.text.trim()) {

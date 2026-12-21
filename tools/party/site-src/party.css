@@ -32,7 +32,7 @@ input[type="text"] { font: inherit; font-size: 16px; width: 100%; min-height: 44
 [data-testid="walk-confirm"] { width: 100%; margin-top: 0.4rem; background: #fff; border: 2px solid #b5651d; border-radius: 6px; font-weight: 600; }
 .privacy { font-size: 0.72rem; font-style: italic; color: #555; margin: 0.6rem 0 0.2rem; }
 @media (min-width: 900px) { body { max-width: 900px; margin: 0 auto; } }
-/* Phone order: title, year, intro, map, then the route maker and its list. */
+/* Phone order (A10, Stephen chose B): title, year, intro, route maker, map, then the route list. */
 body { display: flex; flex-direction: column; }
 body > * { order: 10; }
 body > h1 { order: 1; }
@@ -40,7 +40,9 @@ body > .era-row { order: 2; }
 body > .intro { order: 3; }
 body > #map-wrap { order: 5; }
 body > [data-testid="stories-error"], body > [data-testid="story-status"] { order: 6; }
-body > [data-testid="walk-panel"] { order: 7; }
+body > [data-testid="walk-panel"] { order: 4; } /* A10: controls above the map */
+body > #map-wrap { margin-top: 0.6rem; }
+body > .walk-results { order: 6; }
 body > .note { order: 20; }
 body > [data-testid="story-card"] { order: 0; }
 .story-address { margin: 0 0 0.4rem; font-weight: 600; color: #444; }
