@@ -37,6 +37,9 @@
   // Amendment A3/A5: only places inside the party demo area (9th-23rd St, 6th-3rd Ave) are offered or shown.
   const groups = () => allGroups().filter((g) => R.inArea(g.lat, g.lng));
   const AREA_MSG = 'The party demo covers 9th St to 23rd St, between 6th Ave and 3rd Ave. Pick a start and end in that area.';
+  // A9: no 'not found' style wording; typed text that matches nothing gets the area message plus a hint
+  const TRY_HINT = 'Try an address, a corner like 5th Ave & 14th St, or Pick on map.';
+  const LOCATE_OUT = "You're outside the party area right now. Type a place in it, or Pick on map.";
   let lastResult = null;
 
   const fetchJson = (url) => fetch(url, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
@@ -85,7 +88,7 @@
     if (r.status === 'choices') return { note: `Pick one of the choices for ${which === 'from' ? 'From' : 'To'}.` };
     if (r.status === 'loading-failed') return { note: 'Addresses could not load. Try a corner or Pick on map.' };
     if (r.reason === 'area') return { note: AREA_MSG };
-    return { note: `${which === 'from' ? 'From' : 'To'}: not found yet.` };
+    return { note: `${which === 'from' ? 'From' : 'To'}: keep typing, or try a corner like 5th Ave & 14th St.` };
   }
   async function preview(scrollAfter) {
     if (!ui) return;
@@ -107,7 +110,7 @@
       const e = ends2[which];
       if (e.kind !== 'point') continue;
       const c = R.checkPoint(W, G, O, e.lat, e.lng);
-      if (!c.ok) { setInterestNote(c.reason === 'area' ? `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}` : `${which === 'from' ? 'From' : 'To'}: that spot is outside our street map.`); return; }
+      if (!c.ok) { setInterestNote(c.reason === 'area' ? `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}` : `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}`); return; }
     }
     const r = R.plan(W, G, groups(), ends2.from, ends2.to, []);
     if (stale()) return;
@@ -133,7 +136,7 @@
       ui[which].status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
       if (ends[which].kind === 'point') {
         const e = ends[which];
-        if (outline && !R.inOutline(outline, e.lat, e.lng)) ui[which].status.textContent = 'That spot is outside our street map.';
+        if (outline && !R.inOutline(outline, e.lat, e.lng)) ui[which].status.textContent = AREA_MSG;
         else if (!R.inArea(e.lat, e.lng)) ui[which].status.textContent = AREA_MSG;
       }
       clear(ui[which].choices);
@@ -236,6 +239,7 @@
     const stale = () => { if (my === runId) return false; if (ui && ui[which].status.textContent === 'Finding your location...') ui[which].status.textContent = ''; return true; };
     navigator.geolocation.getCurrentPosition((pos) => {
       if (stale()) return;
+      if (!R.inArea(pos.coords.latitude, pos.coords.longitude)) { ui[which].status.textContent = LOCATE_OUT; return; }
       if (pos.coords.accuracy > 200) { ui[which].status.textContent = 'Location too rough. Type a corner or Pick on map.'; return; }
       setEnd(which, { text: 'My location', kind: 'point', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My location' }, true);
     }, (err) => {
@@ -293,7 +297,7 @@
           ui.message.textContent = 'Addresses could not load. Try a corner or Pick on map.';
           return;
         } else {
-          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'area' ? AREA_MSG : r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : r.reason === 'outside' ? 'That spot is outside our street map. Try another, or Pick on map.' : r.reason === 'corner' ? 'Corner not found. Try another way of writing it, or Pick on map.' : 'Not found. Try an address, a corner like 5th Ave & 14th St, or Pick on map.'}`;
+          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'area' ? AREA_MSG : r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : `${AREA_MSG} ${TRY_HINT}`}`;
           return;
         }
       }
@@ -305,7 +309,7 @@
       const e = ends[which];
       if (e.kind !== 'point') continue;
       const c = R.checkPoint(W, G, O, e.lat, e.lng);
-      if (!c.ok) { ui.message.textContent = c.reason === 'area' ? `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}` : `${which === 'from' ? 'From' : 'To'}: that spot is outside our street map.`; return; }
+      if (!c.ok) { ui.message.textContent = c.reason === 'area' ? `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}` : `${which === 'from' ? 'From' : 'To'}: ${AREA_MSG}`; return; }
       snaps.push(c.snap);
       if (c.confirm && !e.confirmed) needConfirm.push([which, Math.round(c.snap.metres)]);
     }
@@ -466,6 +470,20 @@
   const areaLine = L.polygon(R.DEMO_AREA, { color: '#b5651d', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
   map.fitBounds(areaLine.getBounds(), { padding: [8, 8] });
   buildPanel();
+  // A9: the map shows only the demo area: grey mask outside, no dragging away, no zooming out past the area
+  const areaBounds = areaLine.getBounds();
+  const c0 = areaBounds.getCenter();
+  L.polygon([[[c0.lat - 0.5, c0.lng - 0.5], [c0.lat - 0.5, c0.lng + 0.5], [c0.lat + 0.5, c0.lng + 0.5], [c0.lat + 0.5, c0.lng - 0.5]], R.DEMO_AREA],
+    { stroke: false, fillColor: '#6b6b6b', fillOpacity: 0.55, interactive: false, className: 'area-mask' }).addTo(map);
+  map.options.maxBoundsViscosity = 1;
+  map.setMaxBounds(areaBounds.pad(0.12));
+  const lockZoom = () => {
+    const z = map.getBoundsZoom(areaBounds, false, L.point(8, 8));
+    map.setMinZoom(z);
+    if (map.getZoom() < z) map.fitBounds(areaBounds, { padding: [8, 8] });
+  };
+  lockZoom();
+  map.on('resize', lockZoom);
   document.addEventListener('nyc:stories-loaded', () => preview(false)); // A3.1: year change preview once its places load
   ensureGraph().catch(() => {});
   ensureCorners().catch(() => {});
