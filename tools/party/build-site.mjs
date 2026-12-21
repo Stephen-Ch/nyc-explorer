@@ -31,6 +31,16 @@ function patch(text, edits, name) {
 // Stephen Dec 21). JSON step after A2/A4: each place id + year must be found exactly once; tags are only added.
 const A5 = JSON.parse(fs.readFileSync(path.join(here, 'a5', 'party-tags.json'), 'utf8')).tags;
 // Amendment A7: BOX-2 corner stories (tools/party/a7/box2-add.json, made by a7/convert.py), appended after A5 tags.
+// Five Ws hook rule: replaced hooks and dropped stories (tools/party/five-ws/hooks.json). Each id must be found exactly once.
+const FW = JSON.parse(fs.readFileSync(path.join(here, 'five-ws', 'hooks.json'), 'utf8'));
+const fwSeen = new Map();
+function applyFiveWs(d) {
+  for (const g of d.groups) {
+    g.stories = g.stories.filter((st) => { if (FW.drop.includes(st.id)) { fwSeen.set(st.id, (fwSeen.get(st.id) || 0) + 1); return false; } return true; });
+    for (const st of g.stories) if (FW.replace[st.id]) { st.hook = FW.replace[st.id]; delete st.short_hook; fwSeen.set(st.id, (fwSeen.get(st.id) || 0) + 1); }
+  }
+  d.groups = d.groups.filter((g) => g.stories.length);
+}
 const A7 = JSON.parse(fs.readFileSync(path.join(here, 'a7', 'box2-add.json'), 'utf8')).groups;
 function withTags(era) {
   const raw = fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8');
@@ -48,6 +58,7 @@ function withTags(era) {
     d.groups.push(rest);
   }
   A7.forEach((g) => { if (g.era !== '1852' && g.era !== '1902') die(`A7: bad era ${g.era}`); });
+  applyFiveWs(d);
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
 
@@ -102,6 +113,7 @@ for (const [rel, make] of FILES) {
   fs.writeFileSync(dest, data);
   list.push(`${crypto.createHash('sha256').update(data).digest('hex')}  ${rel}`);
 }
+for (const id of [...Object.keys(FW.replace), ...FW.drop]) if (fwSeen.get(id) !== 1) die(`Five Ws: ${id} found ${fwSeen.get(id) || 0} times`);
 fs.writeFileSync(path.join(work, 'site-files.txt'), list.join('\n') + '\n');
 const zip = path.join(work, 'site.zip');
 fs.rmSync(zip, { force: true });

@@ -1,0 +1,13 @@
+{
+ "note": "Five Ws hook rule (plans/five-ws/five-ws-hook-rule-draft2.md, Stephen approved Dec 21 2026). Test 1 results (plans/five-ws/test1/result.md), page-checked by a separate checker; Stephen said go ahead 15:56Z.",
+ "replace": {
+  "ST733": "Russian prima donna Nadejeda Levitskaja faced Justice Shandley on 15 January 1870, charged with absconding with $1,300 in gold belonging to her troupe.",
+  "ST330": "Edelberto Giro won an attachment against piano maker Albert Weber's property on 9 June 1883, and a deputy sheriff tried to seize his Fifth Avenue warerooms.",
+  "ST856": "Alderman Tucker presented a committee report on 12 November 1856 saying a pump-maker had billed $45 for imaginary repairs to a pump at Macomb's Dam.",
+  "ST418": "The funeral of the Rev. Uriah Scott, formerly pastor of the Church of the Redemption, was held at the Church of the Holy Communion on 27 December 1878.",
+  "ST172": "Mrs. Peter Cooper, wife of the philanthropist, was buried in Greenwood Cemetery on 22 December 1869 after funeral services at All Souls' Church."
+ },
+ "drop": [
+  "ST681"
+ ]
+}
