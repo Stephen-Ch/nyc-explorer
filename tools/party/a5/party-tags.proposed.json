@@ -1,0 +1,174 @@
+{
+ "note": "Plan NYE-1 A5: proposed interest tags for untagged party places inside the demo area. Proposed by Claude from each place's shipped hook; checked by a second Claude; Stephen strikes any before the build.",
+ "tags": [
+  {
+   "year": "1852",
+   "id": "church-of-st-francis-xavier-30-west-16th-street",
+   "tags": [
+    "religion"
+   ],
+   "reason": "Archbishop Hughes preached at the church of St. Francis Xavier"
+  },
+  {
+   "year": "1852",
+   "id": "church-of-the-ascension-36-fifth-avenue",
+   "tags": [
+    "religion"
+   ],
+   "reason": "General Scott came alone to divine service at the Church of the Ascension"
+  },
+  {
+   "year": "1852",
+   "id": "college-of-st-francis-xavier-30-west-16th-street",
+   "tags": [
+    "religion"
+   ],
+   "reason": "under the management of fifteen Jesuits"
+  },
+  {
+   "year": "1852",
+   "id": "grace-church-802-broadway",
+   "tags": [
+    "religion"
+   ],
+   "reason": "Tom Thumb was married at Grace Church"
+  },
+  {
+   "year": "1852",
+   "id": "jefferson-market-425-sixth-avenue",
+   "tags": [
+    "crime-scandal"
+   ],
+   "reason": "called on Justice Stewart at the Jefferson Market police court"
+  },
+  {
+   "year": "1852",
+   "id": "university-place-presbyterian-church-university-place-10th-street",
+   "tags": [
+    "religion"
+   ],
+   "reason": "a deputation was billed to preach, one of them at the University Place church"
+  },
+  {
+   "year": "1877",
+   "id": "arnold-constable-and-co-881-broadway",
+   "tags": [
+    "commerce-industry",
+    "architecture"
+   ],
+   "reason": "opened its new iron and marble store on the corner of Broadway and Nineteenth Street"
+  },
+  {
+   "year": "1877",
+   "id": "booths-theatre-sixth-avenue-23rd-street",
+   "tags": [
+    "theater-entertainment"
+   ],
+   "reason": "advertised Edwin Booth in Romeo and Juliet"
+  },
+  {
+   "year": "1877",
+   "id": "calvary-church-277-park-avenue-south",
+   "tags": [
+    "religion"
+   ],
+   "reason": "The funeral of Dr. Edward A. Washburn, rector of Calvary Church"
+  },
+  {
+   "year": "1877",
+   "id": "fourteenth-street-theatre-107-west-14th-street",
+   "tags": [
+    "theater-entertainment"
+   ],
+   "reason": "bought the French Theatre on Fourteenth Street, renamed it the Lyceum"
+  },
+  {
+   "year": "1877",
+   "id": "jefferson-market-courthouse-425-sixth-avenue",
+   "tags": [
+    "crime-scandal"
+   ],
+   "reason": "charged with absconding with $1,300 in gold"
+  },
+  {
+   "year": "1877",
+   "id": "national-academy-of-design-fourth-avenue-23rd-street",
+   "tags": [
+    "arts-bohemia",
+    "architecture"
+   ],
+   "reason": "opened its new building at Fourth Avenue and 23rd Street ... designed by artists"
+  },
+  {
+   "year": "1877",
+   "id": "national-arts-club-15-gramercy-park-south",
+   "tags": [
+    "politics-civic"
+   ],
+   "reason": "Politicians came and went at Gov. Tilden's house in Gramercy Park"
+  },
+  {
+   "year": "1877",
+   "id": "tiffany-and-co-15-union-square-west",
+   "tags": [
+    "commerce-industry"
+   ],
+   "reason": "advertised that it was daily opening its imports of holiday goods"
+  },
+  {
+   "year": "1902",
+   "id": "calvary-church-277-park-avenue-south",
+   "tags": [
+    "religion",
+    "womens-history"
+   ],
+   "reason": "one of the founders of the Colonial Dames of America and for years a worker for Calvary Church"
+  },
+  {
+   "year": "1902",
+   "id": "church-of-the-ascension-36-fifth-avenue",
+   "tags": [
+    "religion",
+    "protest-activism"
+   ],
+   "reason": "spoke at the Church of the Ascension, then was heckled at its People's Forum"
+  },
+  {
+   "year": "1902",
+   "id": "church-of-the-holy-communion-652-sixth-avenue",
+   "tags": [
+    "religion",
+    "labor-history"
+   ],
+   "reason": "Bishop Potter was to attend the labor association's meeting in the chapel"
+  },
+  {
+   "year": "1902",
+   "id": "gramercy-park-gramercy-park",
+   "tags": [
+    "parks-public-space",
+    "architecture"
+   ],
+   "reason": "a twelve story co-operative apartment house nearly completed on the east side of the park"
+  },
+  {
+   "year": "1902",
+   "id": "national-arts-club-15-gramercy-park-south",
+   "tags": [
+    "arts-bohemia",
+    "architecture"
+   ],
+   "reason": "designed the alterations to Samuel J. Tilden's old house ... for the National Arts Club"
+  },
+  {
+   "year": "1902",
+   "id": "siegel-cooper-store-620-sixth-avenue",
+   "tags": [
+    "commerce-industry",
+    "labor-history"
+   ],
+   "reason": "Big Store ... ten elevators; stock set aside for employes"
+  }
+ ],
+ "checker": "Second Claude Dec 20: 30 agree, 2 disagree (Grace Church theater-entertainment, Spingler womens-history), both dropped; Spingler left untagged (no tag fits its shipped hook)."
+}

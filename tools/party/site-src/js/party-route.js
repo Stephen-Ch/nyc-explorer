@@ -10,12 +10,9 @@
     { name: 'the Battery', s: 40.7010, n: 40.7062, w: -74.0195, e: -74.0125 },
   ];
 
-  // Party demo area (amendment A3): Canal St to 42nd St, river to river, each street's points moved 60 m outward
-  // so the street's own corners are inside. [lat, lng]
-  const DEMO_AREA = [
-    [40.72596, -74.0200], [40.72464, -74.01008], [40.71886, -74.00188], [40.71567, -73.99610], [40.71359, -73.98932],
-    [40.70836, -73.9724], [40.74754, -73.9650], [40.74937, -73.96985], [40.76137, -73.99829], [40.76454, -74.0060],
-  ];
+  // Party demo area (amendment A5): 9th St to 23rd St, 6th Ave to 3rd Ave. Each edge pushed 85 m outward at right
+  // angles from the app's own corners (W 9th & 6th, E 9th & 3rd, E 23rd & 3rd, W 23rd & 6th). [lat, lng]
+  const DEMO_AREA = [[40.733842, -74.000554], [40.729115, -73.989084], [40.739135, -73.981781], [40.74395, -73.993191]];
   const AREA_RING = DEMO_AREA.map(([la, ln]) => [ln, la]);
 
   function inRing(lat, lng, ring) {

@@ -49,8 +49,8 @@ function shortest(src, dst) {
 }
 const distToLine = (p, line) => { let d = Infinity; for (let i = 0; i + 1 < line.length; i++) d = Math.min(d, onSeg(p, line[i], line[i + 1]).d); return d; };
 // A3 demo area, written out again from the plan text (not read from party-route.js)
-const AREA = [[40.72596, -74.0200], [40.72464, -74.01008], [40.71886, -74.00188], [40.71567, -73.99610], [40.71359, -73.98932],
-  [40.70836, -73.9724], [40.74754, -73.9650], [40.74937, -73.96985], [40.76137, -73.99829], [40.76454, -74.0060]];
+// A5 demo area, written out again from the plan (edges of the 9th-23rd / 6th-3rd box pushed 85 m out)
+const AREA = [[40.733842, -74.000554], [40.729115, -73.989084], [40.739135, -73.981781], [40.74395, -73.993191]];
 function myInArea(lat, lng) { let c = false; for (let i = 0, j = AREA.length - 1; i < AREA.length; j = i++) { const [yi, xi] = AREA[i], [yj, xj] = AREA[j]; if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; }
 const m2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 let seed = 20261231;
@@ -81,7 +81,7 @@ function addressEnd(c) {
 }
 function randomPoint(kind) {
   for (let i = 0; i < 200; i++) {
-    const lat = 40.70 + rnd() * 0.17, lng = -74.02 + rnd() * 0.09;
+    const lat = 40.728 + rnd() * 0.017, lng = -74.002 + rnd() * 0.022; // A5 box bounds
     const c = PR.checkPoint(W, appGraph, outline, lat, lng);
     if (!myInArea(lat, lng)) { if (c.ok) fail(`checkPoint accepted ${lat},${lng} outside the demo area`); continue; }
     if (c.ok) return { kind, label: `${kind} ${lat.toFixed(5)},${lng.toFixed(5)}`, end: { kind: 'point', lat, lng }, lat, lng };
@@ -155,28 +155,21 @@ for (const era of ['1852', '1877', '1902']) {
 }
 
 // ---- P3i demo area (plan A3). Known edge trade-off: Lispenard & Broadway (about 30 m south of Canal) counts as inside.
-const I = [ // points from the app's corner list (findCorner, Dec 20) unless named otherwise
+const I = [ // A5 cases; corner points from the app's corner list (findCorner) unless named otherwise
   ['Union Square', 40.7359, -73.9911, true],
-  ['Washington Square', 40.7308, -73.9973, true],
-  ['Chelsea Piers edge', 40.7465, -74.0080, true],
-  ['Grand Central Depot (1877 data point)', 40.752505, -73.977806, true],
-  ['Canal & Broadway (on the street)', 40.71940, -74.00188, true],
-  ['Canal & Baxter (mid-bend)', 40.71755, -73.99931, true],
-  ['Canal & Mulberry (mid-bend)', 40.71712, -73.99859, true],
-  ['Canal & Mott', 40.71683, -73.99777, true],
-  ['Hester & Baxter (north of Canal)', 40.71845, -73.99875, true],
-  ['Walker & Broadway (south of Canal)', 40.71864, -74.00253, false],
-  ['Chinatown, Mott & Bayard (south of Canal)', 40.71560, -73.99790, false],
-  ['W 42nd & 5th (on the street)', 40.75348, -73.98088, true],
-  ['W 42nd & 6th (on the street)', 40.75484, -73.98412, true],
-  ['E 42nd & 2nd (on the street)', 40.74983, -73.97220, true],
-  ['W 41st & 6th', 40.75418, -73.98460, true],
-  ['W 43rd & 6th (north of 42nd)', 40.75552, -73.98362, false],
-  ['E 43rd & 5th (north of 42nd)', 40.75417, -73.98039, false],
-  ['E 43rd & 2nd (north of 42nd)', 40.75050, -73.97171, false],
+  ['W 9th St & 6th Ave (corner of the box)', 40.734146, -73.999182, true],
+  ['E 9th St & 3rd Ave (corner of the box)', 40.730148, -73.989482, true],
+  ['E 23rd St & 3rd Ave (corner of the box)', 40.738838, -73.983149, true],
+  ['W 23rd St & 6th Ave (corner of the box)', 40.742910, -73.992798, true],
+  ['Grace Church', 40.7322, -73.9911, true],
+  ['Gramercy Park', 40.7381, -73.9862, true],
+  ['E 25th St & Lexington Ave (north)', 40.7408, -73.9832, false],
+  ['W 14th St & 7th Ave (west)', 40.7378, -74.0002, false],
+  ['E 14th St & 2nd Ave (east)', 40.7313, -73.9856, false],
+  ['E 7th St & 3rd Ave (south)', 40.7286, -73.9897, false],
+  ['Madison Square Park centre (85 m edge band, inside by design)', 40.7417, -73.9880, true],
+  ['E 26th St & Madison Ave (north)', 40.742771, -73.986598, false],
   ['Wall St & Broadway', 40.70740, -74.01170, false],
-  ['Times Square, W 45th & 7th', 40.75800, -73.98550, false],
-  ['Harlem, W 125th & Lenox', 40.80800, -73.94530, false],
 ];
 for (const [name, lat, lng, want] of I) {
   const got = PR.inArea(lat, lng);
@@ -197,7 +190,7 @@ const H = [
   ['Brooklyn Heights promenade', 40.6960, -73.9975, 'reject'],
   ['Central Park, Great Lawn (outside the A3 area)', 40.7812, -73.9665, 'reject'],
   ['The Battery lawn (outside the A3 area)', 40.7033, -74.0170, 'reject'],
-  ['Madison Square Park lawn', 40.7417, -73.9880, 'ok'],
+  ['Madison Square Park centre (inside the A5 edge band)', 40.7417, -73.9880, 'ok'],
   ['Union Square street corner', 40.7359, -73.9911, 'ok'],
 ];
 for (const [name, lat, lng, want] of H) {

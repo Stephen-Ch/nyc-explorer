@@ -34,9 +34,9 @@
   };
   const clear = (node) => { while (node && node.firstChild) node.removeChild(node.firstChild); };
   const allGroups = () => (typeof window.__nycGetStoryGroups === 'function' ? window.__nycGetStoryGroups() : null) || [];
-  // Amendment A3: only places inside the party demo area (Canal St to 42nd St) are offered or shown.
+  // Amendment A3/A5: only places inside the party demo area (9th-23rd St, 6th-3rd Ave) are offered or shown.
   const groups = () => allGroups().filter((g) => R.inArea(g.lat, g.lng));
-  const AREA_MSG = 'The party demo covers Canal St to 42nd St. Pick a start and end in that area.';
+  const AREA_MSG = 'The party demo covers 9th St to 23rd St, between 6th Ave and 3rd Ave. Pick a start and end in that area.';
   let lastResult = null;
 
   const fetchJson = (url) => fetch(url, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
