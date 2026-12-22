@@ -266,8 +266,8 @@ namespace RenderProof
                 s.BlackTop = nTop > 0 ? (double)blackTop / nTop : 0;
                 s.BlackRest = n - nTop > 0 ? (double)(black - blackTop) / (n - nTop) : 0;
                 s.Magenta = n > 0 ? (double)magenta / n : 0;
-                using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create())
-                    s.RgbHash = BitConverter.ToString(h.ComputeHash(rgb)).Replace("-", "").Substring(0, 16).ToLowerInvariant();
+                using (System.Security.Cryptography.SHA256 sha = System.Security.Cryptography.SHA256.Create())
+                    s.RgbHash = BitConverter.ToString(sha.ComputeHash(rgb)).Replace("-", "").Substring(0, 16).ToLowerInvariant();
                 s.Mean = n > 0 ? sum / n : 0;
                 s.StdDev = n > 0 ? Math.Sqrt(Math.Max(0, sumsq / n - s.Mean * s.Mean)) : 0;
                 double lo = double.MaxValue, hi = double.MinValue;
