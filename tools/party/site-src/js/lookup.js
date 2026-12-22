@@ -16,7 +16,7 @@
   }
 
   const fitting = (prep, text) => {
-    const typed = S.readStreet(text);
+    const typed = S.readTyped(text);
     if (!typed) return [];
     let list = prep.streets.filter((s) => S.fits(typed, s));
     // "Broadway" means Broadway, not E Broadway or Broadway Ter, when a plain Broadway exists.
@@ -53,7 +53,7 @@
   };
 
   function findCorner(cornerPrep, text) {
-    const parts = S.splitCorner(text);
+    const parts = S.splitCorner(S.cleanTyped(text));
     if (!parts) return { status: 'none', items: [], reason: 'not-corner' };
     const A = new Set(fitting(cornerPrep, parts[0]).map((s) => s.i));
     const B = new Set(fitting(cornerPrep, parts[1]).map((s) => s.i));
@@ -93,7 +93,7 @@
   }
 
   function findAddress(addrPrep, text) {
-    const a = S.splitAddress(text);
+    const a = S.splitAddress(S.cleanTyped(text));
     if (!a) return { status: 'none', items: [], reason: 'not-address' };
     const streets = fitting(addrPrep, a.street);
     if (!streets.length) return { status: 'none', items: [], reason: 'street-unknown' };

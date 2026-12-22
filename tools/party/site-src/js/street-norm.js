@@ -1,6 +1,6 @@
 // NYE party copy (amendment A1): one street-name reader for the build (Node) and the phone (browser).
-// "W 4th St", "West 4 Street", "WEST 4 ST" -> { base: '4', type: 'ST', dir: 'W' }. No number words, no aliases
-// beyond the few listed in ALIAS (deferred by the plan).
+// "W 4th St", "West 4 Street", "WEST 4 ST" -> { base: '4', type: 'ST', dir: 'W' }. No aliases beyond the few in ALIAS.
+// Typed text only (readTyped, cleanTyped): number words First to Twenty-third, apartment and New York/zip endings.
 (function () {
   const TYPES = {
     STREET: 'ST', ST: 'ST', STR: 'ST', AVENUE: 'AVE', AVE: 'AVE', AV: 'AVE', PLACE: 'PL', PL: 'PL',
@@ -44,6 +44,27 @@
     return { base, type, dir };
   }
 
+  const NUMBER_WORDS = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH', 'NINTH', 'TENTH', 'ELEVENTH',
+    'TWELFTH', 'THIRTEENTH', 'FOURTEENTH', 'FIFTEENTH', 'SIXTEENTH', 'SEVENTEENTH', 'EIGHTEENTH', 'NINETEENTH', 'TWENTIETH',
+    'TWENTYFIRST', 'TWENTYSECOND', 'TWENTYTHIRD'];
+  // A street as a guest types it: "Fifth Avenue" is 5th Ave, "Twenty-third Street" is 23rd St.
+  function readTyped(text) {
+    const street = readStreet(text);
+    if (!street) return null;
+    const n = NUMBER_WORDS.indexOf(street.base.replace(/[- ]/g, ''));
+    return n < 0 ? street : { ...street, base: String(n + 1) };
+  }
+
+  // "124 E 14th St Apt 4, New York, NY 10003" -> "124 E 14th St". Only New York endings and ONE short unit part go, so
+  // "122 5th Ave Apt 4, Brooklyn, NY 11215" keeps its Brooklyn and is still refused.
+  const CITY_END = /[\s,]+(?:new york city|new york|manhattan|nyc|n\.?y\.?|usa|10[0-2]\d\d)[\s.,]*$/i;
+  const UNIT_END = /[\s,]+(?:(?:(?:apt|apartment|unit|suite|ste|floor|fl|room|rm)\b\.?|#)\s*#?[\w-]{1,6}|\d{1,3}(?:st|nd|rd|th)\s+(?:floor|fl)\.?)$/i;
+  function cleanTyped(text) {
+    let t = String(text || '').trim();
+    for (let before = null; before !== t;) { before = t; t = t.replace(CITY_END, ''); }
+    return t.replace(UNIT_END, '');
+  }
+
   // Does a typed street (maybe without type/dir) fit a known street?
   function fits(typed, known) {
     if (!typed || !known || typed.base !== known.base) return false;
@@ -67,7 +88,7 @@
     return { number: m[1], suffix: (m[2] || '').toUpperCase(), street: m[3] };
   }
 
-  const api = { readStreet, fits, splitCorner, splitAddress, tokens };
+  const api = { readStreet, readTyped, cleanTyped, fits, splitCorner, splitAddress, tokens };
   if (typeof window !== 'undefined') window.StreetNorm = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

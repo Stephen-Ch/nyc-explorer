@@ -21,7 +21,8 @@
   const endMarkers = { from: null, to: null };
   const snapMarkers = [];
 
-  function newEnd() { return { text: '', kind: null, id: null, lat: null, lng: null, label: '', confirmed: false }; }
+  // place: the story place this end was set to ({ id, name, lat, lng }), kept through year changes; seen: one typed but not yet used
+  function newEnd() { return { text: '', kind: null, id: null, lat: null, lng: null, label: '', confirmed: false, place: null, seen: null }; }
 
   // ---- panel elements (rebuilt on each year change, as the app does)
   let panel = null; let ui = null; let results = null; // A10: results (route list, Clear route) sit below the map
@@ -42,7 +43,7 @@
   const LOCATE_OUT = "You're outside the party area right now. Type a place in it, or Pick on map.";
   let lastResult = null;
 
-  const fetchJson = (url) => fetch(url, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
+  const fetchJson = (url) => window.__nycFetch(url).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
   const ensureGraph = () => graph ? Promise.resolve(graph) : (graphPromise = graphPromise || fetchJson('/content/walk-graph.v1.json')
     .then((j) => { graph = W.prepareGraph(j); return graph; }).catch((e) => { graphPromise = null; throw e; }));
   const ensureOutline = () => outline ? Promise.resolve(outline) : (outlinePromise = outlinePromise || fetchJson('/content/manhattan-outline.json')
@@ -59,7 +60,7 @@
     snapMarkers.splice(0).forEach((m) => map.removeLayer(m));
     if (typeof window.__nycCloseStoryCard === 'function') window.__nycCloseStoryCard();
     if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins([]);
-    if (ui) { clear(ui.list); ui.message.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; }
+    if (ui) { clear(ui.list); ui.message.textContent = ''; ui.slow.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; }
     lastResult = null;
   }
   // ---- A3.1: interests are search criteria for the current From/To and year, chosen before Go
@@ -78,6 +79,22 @@
     picked.clear();
     setInterestNote(NOTE_SET);
   }
+  // A story place as an end: remembered by id, name and spot. In a year without it, its spot is used as a map point.
+  const placeOf = (id) => { const g = groups().find((x) => x.id === id); return g ? { id: g.id, name: g.name, lat: g.lat, lng: g.lng } : null; };
+  function settlePlaces() {
+    if (!groups().length) return;
+    for (const which of ['from', 'to']) {
+      const e = ends[which];
+      if (e.kind || !e.place || waiting[which]) continue; // a location on its way replaces this end
+      const p = e.place;
+      const g = groups().find((x) => x.id === p.id) || groups().find((x) => x.name === p.name);
+      Object.assign(e, g ? { kind: 'place', id: g.id, lat: null, lng: null, label: g.name }
+        : { kind: 'point', id: null, lat: p.lat, lng: p.lng, label: `${p.name} (map point)`, confirmed: true });
+      if (ui) ui[which].status.textContent = `Using: ${e.label}`;
+      drawEndMarker(which);
+    }
+  }
+  const loadFailText = (r) => (r.what === 'streets' ? 'Street names could not load. Check your signal, or Pick on map.' : 'Addresses could not load. Try a corner or Pick on map.');
   async function previewEnd(which) {
     const e = ends[which];
     if (e.kind === 'place') return groups().some((g) => g.id === e.id) ? { end: { kind: 'place', id: e.id } } : { note: NOTE_SET };
@@ -86,7 +103,7 @@
     const r = await resolveText(e.text);
     if (r.status === 'one') { const it = r.items[0]; return { end: it.kind === 'place' ? { kind: 'place', id: it.id } : { kind: 'point', lat: it.lat, lng: it.lng } }; }
     if (r.status === 'choices') return { note: `Pick one of the choices for ${which === 'from' ? 'From' : 'To'}.` };
-    if (r.status === 'loading-failed') return { note: 'Addresses could not load. Try a corner or Pick on map.' };
+    if (r.status === 'loading-failed') return { note: loadFailText(r) };
     if (r.reason === 'area') return { note: AREA_MSG };
     return { note: `${which === 'from' ? 'From' : 'To'}: keep typing, or try a corner like 5th Ave & 14th St.` };
   }
@@ -96,6 +113,7 @@
     const my = previewSeq;
     const stale = () => my !== previewSeq || !ui;
     if (!allGroups().length) { setInterestNote('Loading...'); return; }
+    settlePlaces();
     const ends2 = {};
     for (const which of ['from', 'to']) {
       const p2 = await previewEnd(which);
@@ -118,7 +136,12 @@
     fillInterests(r.interestCounts, r.storyPlaceIds.length);
     if (scrollAfter) ui.interestBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  function changed() { runId += 1; pickingFor = null; const ph = document.getElementById('pick-hint'); if (ph) ph.remove(); clearRoute(); }
+  function changed(keepPick) {
+    runId += 1;
+    goAsked = false;
+    if (!keepPick) { pickingFor = null; const ph = document.getElementById('pick-hint'); if (ph) ph.remove(); }
+    clearRoute();
+  }
 
   function drawEndMarker(which) {
     if (endMarkers[which]) { map.removeLayer(endMarkers[which]); endMarkers[which] = null; }
@@ -128,8 +151,12 @@
     }
   }
 
-  function setEnd(which, patch, scrollAfter) {
+  // late: a My location answer that came while the guest was doing something else; a map pick for the other end goes on
+  function setEnd(which, patch, scrollAfter, late) {
+    dropLocate(which);
+    if (!late) acts += 1;
     Object.assign(ends[which], newEnd(), patch);
+    if (patch.kind === 'place') ends[which].place = placeOf(patch.id);
     endsChanged();
     if (ui) {
       ui[which].input.value = ends[which].text;
@@ -142,7 +169,7 @@
       clear(ui[which].choices);
     }
     drawEndMarker(which);
-    changed();
+    changed(late);
     preview(scrollAfter);
   }
 
@@ -193,14 +220,19 @@
     const places = placeMatches(text, groups());
     if (!places.length && placeMatches(text, allGroups()).length) return { status: 'none', items: [], reason: 'area' };
     if (places.length) return { status: places.length === 1 ? 'one' : 'choices', items: places.map((g) => ({ label: g.name, kind: 'place', id: g.id })) };
-    const lm = await landmark(text);
+    const typed = window.StreetNorm.cleanTyped(text);
+    const isCorner = !!window.StreetNorm.splitCorner(typed);
+    let lm; let c;
+    try {
+      lm = await landmark(text);
+      if (!lm && isCorner) c = LK.findCorner(await ensureCorners(), text);
+    } catch (e) { return { status: 'loading-failed', what: 'streets', items: [] }; }
     if (lm) return lm;
-    if (window.StreetNorm.splitCorner(text)) {
-      const c = LK.findCorner(await ensureCorners(), text);
+    if (isCorner) {
       if (c.status !== 'none') return { status: c.status, items: c.items.map((i) => ({ ...i, kind: 'point' })) };
-      if (!window.StreetNorm.splitAddress(text)) return { status: 'none', items: [], reason: 'corner' };
+      if (!window.StreetNorm.splitAddress(typed)) return { status: 'none', items: [], reason: 'corner' };
     }
-    if (window.StreetNorm.splitAddress(text)) {
+    if (window.StreetNorm.splitAddress(typed)) {
       let A;
       try { A = await ensureAddresses(); } catch (e) { return { status: 'loading-failed', items: [] }; }
       const a = LK.findAddress(A, text);
@@ -228,6 +260,8 @@
   const suggestSeq = { from: 0, to: 0 };
   function onType(which) {
     const text = ui[which].input.value;
+    dropLocate(which);
+    acts += 1;
     Object.assign(ends[which], newEnd(), { text });
     drawEndMarker(which);
     ui[which].status.textContent = '';
@@ -244,36 +278,53 @@
         if (ui && ui[which].status.textContent === 'Loading addresses...') ui[which].status.textContent = '';
         return;
       }
-      ui[which].status.textContent = r.status === 'loading-failed' ? 'Addresses could not load. Try a corner or Pick on map.' : r.reason === 'area' ? AREA_MSG : '';
+      ui[which].status.textContent = r.status === 'loading-failed' ? loadFailText(r) : r.reason === 'area' ? AREA_MSG : '';
       if (r.status === 'one' || r.status === 'choices') showChoices(which, r.items, r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : 'Suggestions:');
       else clear(ui[which].choices);
+      if (r.status === 'one' && r.items[0].kind === 'place' && !ends[which].kind) ends[which].seen = placeOf(r.items[0].id);
       preview(false);
     }, 200);
   }
 
-  // ---- My location (asked only on the tap)
+  // ---- My location (asked only on the tap). Each end has its own ticket: only a change to that same end drops the wait,
+  // so typing or picking the other end, Go and a year change do not lose the answer.
+  const ticket = { from: 0, to: 0 };
+  const waiting = { from: false, to: false };
+  let acts = 0; // counts what the guest does, so a late answer never scrolls the page under them
+  let goAsked = false; // Go was pressed while a location was on its way
+  const FINDING = 'Finding your location...';
+  function dropLocate(which) { ticket[which] += 1; waiting[which] = false; }
   function locate(which) {
     if (!navigator.geolocation) { ui[which].status.textContent = 'This phone cannot share its location. Type a place or Pick on map.'; return; }
-    changed();
-    const my = runId;
-    ui[which].status.textContent = 'Finding your location...';
-    const stale = () => { if (my === runId) return false; if (ui && ui[which].status.textContent === 'Finding your location...') ui[which].status.textContent = ''; return true; };
+    changed(pickingFor && pickingFor !== which);
+    dropLocate(which);
+    waiting[which] = true;
+    acts += 1;
+    const my = ticket[which];
+    const myActs = acts;
+    ui[which].status.textContent = FINDING;
+    const stale = () => { if (my !== ticket[which]) return true; waiting[which] = false; return false; };
+    const failed = (text) => { ui[which].status.textContent = text; if (goAsked) { goAsked = false; ui.message.textContent = ''; } };
     navigator.geolocation.getCurrentPosition((pos) => {
       if (stale()) return;
-      if (!R.inArea(pos.coords.latitude, pos.coords.longitude)) { ui[which].status.textContent = LOCATE_OUT; return; }
-      if (pos.coords.accuracy > 200) { ui[which].status.textContent = 'Location too rough. Type a corner or Pick on map.'; return; }
-      setEnd(which, { text: 'My location', kind: 'point', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My location' }, true);
+      if (!R.inArea(pos.coords.latitude, pos.coords.longitude)) { failed(LOCATE_OUT); return; }
+      if (pos.coords.accuracy > 200) { failed('Location too rough. Type a corner or Pick on map.'); return; }
+      const asked = goAsked;
+      setEnd(which, { text: 'My location', kind: 'point', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My location' }, myActs === acts, true);
+      if (asked) ui.message.textContent = 'Location found. Press Go.';
     }, (err) => {
       if (stale()) return;
-      ui[which].status.textContent = err && err.code === 1
+      failed(err && err.code === 1
         ? 'Location is turned off for this page. Type a place or Pick on map.'
-        : 'Could not find your location in time. Type a place or Pick on map.';
+        : 'Could not find your location in time. Type a place or Pick on map.');
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
   // ---- Pick on map
   function startPick(which) {
     changed();
+    dropLocate(which);
+    acts += 1;
     pickingFor = which;
     ui[which].status.textContent = 'Tap the map to set this point.';
     const wrap = document.getElementById('map-wrap');
@@ -293,16 +344,34 @@
 
   // ---- Go
   async function go(confirmed) {
+    acts += 1;
+    if (waiting.from || waiting.to) {
+      goAsked = true;
+      ui.message.textContent = 'Still finding your location. Wait a moment, or type a place.';
+      return;
+    }
     previewSeq += 1; // no late preview may rebuild the box after Go (A3.1 step 6)
     changed();
     const my = runId;
     ui.message.textContent = 'Making your route...';
+    const slow = setTimeout(() => { if (my === runId && ui) ui.slow.textContent = 'Weak signal can make this slow.'; }, 6000);
+    try { await makeRoute(confirmed, my); } finally {
+      clearTimeout(slow);
+      if (my === runId && ui) ui.slow.textContent = '';
+    }
+  }
+  async function makeRoute(confirmed, my) {
+    // Everything Go needs is asked for together; a file that failed before is asked for again.
+    const stories = allGroups().length ? null : window.__nycLoadStories();
     let G; let O;
     try { [G, O] = await Promise.all([ensureGraph(), ensureOutline()]); } catch (e) {
-      if (my === runId) ui.message.textContent = 'Routes are not available right now.';
+      if (my === runId) ui.message.textContent = 'The map could not load. Check your signal, then press Go again.';
       return;
     }
+    await stories;
     if (my !== runId) return;
+    if (!allGroups().length) { ui.message.textContent = 'Stories could not load. Check your signal, then press Go again.'; return; }
+    settlePlaces();
     // Resolve typed text that has not been resolved yet (or a place name in a new year).
     for (const which of ['from', 'to']) {
       const e = ends[which];
@@ -313,6 +382,7 @@
         if (my !== runId) return;
         if (r.status === 'one') {
           Object.assign(e, { kind: r.items[0].kind, id: r.items[0].id || null, lat: r.items[0].lat ?? null, lng: r.items[0].lng ?? null, label: r.items[0].label });
+          if (e.kind === 'place') e.place = placeOf(e.id);
           ui[which].status.textContent = `Using: ${e.label}`;
           drawEndMarker(which);
           clear(ui[which].choices);
@@ -321,10 +391,10 @@
           ui.message.textContent = `Pick one of the choices for ${which === 'from' ? 'From' : 'To'}.`;
           return;
         } else if (r.status === 'loading-failed') {
-          ui.message.textContent = 'Addresses could not load. Try a corner or Pick on map.';
+          ui.message.textContent = loadFailText(r);
           return;
         } else {
-          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'area' ? AREA_MSG : r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : r.reason === 'unknown' ? `We couldn't place that name. ${AREA_MSG.split('. ')[0]}. Try a corner like 5th Ave & 14th St, or Pick on map.` : `${AREA_MSG} ${TRY_HINT}`}`;
+          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'area' ? AREA_MSG : r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : r.reason !== 'outside' ? `We couldn't place that ${r.reason === 'unknown' ? 'name' : 'address'}. ${AREA_MSG.split('. ')[0]}. Try a corner like 5th Ave & 14th St, or Pick on map.` : `${AREA_MSG} ${TRY_HINT}`}`;
           return;
         }
       }
@@ -447,13 +517,14 @@
     clearBtn.hidden = true;
     clearBtn.addEventListener('click', () => { changed(); map.fitBounds(areaLine.getBounds(), { padding: [4, 4] }); });
     const message = el('div', { 'data-testid': 'walk-message', 'aria-live': 'polite' });
+    const slow = el('div', { 'data-testid': 'walk-slow', class: 'interest-note', 'aria-live': 'polite' });
     const list = el('ol', { 'data-testid': 'walk-list' });
-    [goBtn, confirm, message].forEach((n) => panel.appendChild(n));
+    [goBtn, confirm, message, slow].forEach((n) => panel.appendChild(n));
     mapWrap.parentNode.insertBefore(panel, mapWrap);
     results = el('section', { class: 'walk-results', 'aria-label': 'Your route' });
     [list, clearBtn].forEach((n) => results.appendChild(n));
     mapWrap.parentNode.insertBefore(results, mapWrap.nextSibling);
-    ui = { from, to, message, list, confirm, clearBtn, interestList, interestBox, interestNote, goBtn };
+    ui = { from, to, message, slow, list, confirm, clearBtn, interestList, interestBox, interestNote, goBtn };
     ['from', 'to'].forEach(drawEndMarker);
   }
 
@@ -486,19 +557,19 @@
     changed();
     pickingFor = null;
     endsChanged();
-    ['from', 'to'].forEach((w) => { if (ends[w].kind === 'place') { ends[w].kind = null; ends[w].id = null; ends[w].label = ''; } });
+    ['from', 'to'].forEach((w) => {
+      const e = ends[w];
+      if (!e.kind && !e.place) e.place = e.seen;
+      if (e.place) Object.assign(e, { kind: null, id: null, lat: null, lng: null, label: '', confirmed: false }); // settled again once the new year's places load
+    });
     if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
     if (results && results.parentNode) results.parentNode.removeChild(results);
     panel = null; ui = null; results = null;
     buildPanel();
-    ['from', 'to'].forEach((w) => { if (ends[w].text.trim() && !ends[w].kind) ui[w].status.textContent = 'Press Go to use this for the new year.'; });
+    ['from', 'to'].forEach((w) => { if (ends[w].text.trim() && !ends[w].kind) ui[w].status.textContent = 'Press Go to use this for the new year.'; if (waiting[w]) ui[w].status.textContent = FINDING; });
     map.fitBounds(areaLine.getBounds(), { padding: [4, 4] }); // overnight rec 6: back to the whole area
-    // A3.1 7c: while the new year's stories load say so; if they never arrive, say routes are not available
-    if (ends.from.text.trim() && ends.to.text.trim()) {
-      setInterestNote('Loading...');
-      const mySeq = previewSeq;
-      setTimeout(() => { if (ui && mySeq === previewSeq && !allGroups().length) setInterestNote('Routes are not available right now.'); }, 15000);
-    }
+    // A3.1 7c: while the new year's stories load say so; nyc:stories-failed says when they did not arrive
+    if (ends.from.text.trim() && ends.to.text.trim()) setInterestNote('Loading...');
   });
   const areaLine = L.polygon(R.DEMO_AREA, { color: '#b5651d', weight: 2, dashArray: '6 6', fill: false, interactive: false }).addTo(map);
   map.options.zoomSnap = 0.25; // A10: fractional zoom so the first view fills the map with the demo area
@@ -523,6 +594,7 @@
   lockZoom();
   map.on('resize', lockZoom);
   document.addEventListener('nyc:stories-loaded', () => preview(false)); // A3.1: year change preview once its places load
+  document.addEventListener('nyc:stories-failed', () => setInterestNote('Stories could not load. Check your signal, then press Go.'));
   ensureGraph().catch(() => {});
   ensureCorners().catch(() => {});
   ensureOutline().catch(() => {});

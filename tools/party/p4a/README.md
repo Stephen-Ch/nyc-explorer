@@ -16,3 +16,9 @@ Case "9999 Broadway" was replaced by "351 5th Ave" in `choices` after fix F1 (Ma
 `node tools/party/p4a/a3/a3test.cjs [area edges inside interests stale cards outline]` (writes results.json to the current folder).
 Known fails by design: edges "Canal St & West St" / "W 42nd St & 12th Ave" (those streets are not in the corner list);
 cards: 1902 Decker Building pin sits under Bank of the Metropolis (opens from the list); outline: fit margin threshold.
+
+## Code health panel fixes (six), Dec 22 2026
+`node tools/party/p4a/panel/panel.cjs <built site dir> [card locate signal typed year name]` starts its own server. Split the
+slow ones with `PART=1/5`. Before the fixes every goal had failing checks; after them all pass. Without the build's work folder,
+`node tools/party/p4a/panel/overlay.mjs <older built site> <out dir>` puts the current page code over an already built site.
+`a3test` and most of `p4a.cjs` are out of date (old area; interests expected on load): they fail the same way before and after.

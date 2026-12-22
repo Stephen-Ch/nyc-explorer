@@ -9,7 +9,10 @@
   },
   {
    "text": "350 Fifth Ave",
-   "expect": "none"
+   "expect": "one",
+   "lat": 40.7484,
+   "lng": -73.9849,
+   "changed": "2026-12-22: spelled-out numbers are read now (plan party-panel-fixes); point is the 5th Ave twin's"
   },
   {
    "text": "1 Broadway",
