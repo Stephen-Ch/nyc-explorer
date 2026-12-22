@@ -118,7 +118,7 @@
     fillInterests(r.interestCounts, r.storyPlaceIds.length);
     if (scrollAfter) ui.interestBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  function changed() { runId += 1; pickingFor = null; clearRoute(); }
+  function changed() { runId += 1; pickingFor = null; const ph = document.getElementById('pick-hint'); if (ph) ph.remove(); clearRoute(); }
 
   function drawEndMarker(which) {
     if (endMarkers[which]) { map.removeLayer(endMarkers[which]); endMarkers[which] = null; }
@@ -255,12 +255,18 @@
     changed();
     pickingFor = which;
     ui[which].status.textContent = 'Tap the map to set this point.';
-    document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const wrap = document.getElementById('map-wrap');
+    // Overnight fix: the status line sits above the map, out of view once we scroll to it, so repeat it on the map
+    let hint = document.getElementById('pick-hint');
+    if (!hint) { hint = el('div', { id: 'pick-hint', class: 'pick-hint', role: 'status' }); wrap.appendChild(hint); }
+    hint.textContent = `Tap the map to set your ${which === 'from' ? 'start' : 'end'}.`;
+    wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   map.on('click', (ev) => {
     if (!pickingFor) return;
     const which = pickingFor;
     pickingFor = null;
+    const hint = document.getElementById('pick-hint'); if (hint) hint.remove();
     setEnd(which, { text: 'Picked on map', kind: 'point', lat: ev.latlng.lat, lng: ev.latlng.lng, label: 'Picked on map' }, true);
   });
 
