@@ -111,3 +111,23 @@ test('P3e exportRehearsal: refuses without a status tab; otherwise sends the 8 t
   const again = Array.from(s.ctx.exportRehearsal());
   assert.match(again[0], /^P3e FAIL/, 'nothing left to send is not a proof');
 });
+
+test('plan 60 part 2 B4 whereDoIWrite: host, kid and whoami PASS on the rehearsal; wrong host or kid: FAIL with no call; never logs the key', () => {
+  const s = world();
+  const out = Array.from(s.ctx.whereDoIWrite());
+  assert.match(out[0], /^B4 host PASS - - ep-test-1\./);
+  assert.match(out[1], /^B4 kid PASS - - nyc-rehearsal-2$/);
+  assert.match(out[2], /^B4 whoami PASS 200 - "rehearsal"$/);
+  assert.equal(s.w.calls.length, 1); assert.equal(jwt(s.w.calls[0]).kid, 'nyc-rehearsal-2');
+  assert.ok(!out.join('\n').includes(KEYS.der64.slice(0, 40)), 'no key text');
+  for (const opts of [{ url: 'https://ep-morning-hill-b4nfx1pk.apirest.c-6.example/neondb/rest/v1' }, { kid: 'export-1' }]) {
+    const f = world(opts);
+    const o = Array.from(f.ctx.whereDoIWrite());
+    assert.ok(o.some(l => / FAIL /.test(l)), JSON.stringify(opts));
+    assert.match(o[2], /^B4 whoami FAIL .*not called/);
+    assert.equal(f.w.calls.length, 0);
+  }
+  const p = world();                                     // the database answers, but it is not the rehearsal
+  p.w.db = () => ({ code: 200, json: 'production' });
+  assert.match(Array.from(p.ctx.whereDoIWrite())[2], /^B4 whoami FAIL 200/);
+});

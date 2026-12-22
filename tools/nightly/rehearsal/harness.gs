@@ -19,6 +19,11 @@
  *                      SCRATCH tracker in Drive, sends every tab that is not good, trashes the copy and appends a row to
  *                      the status sheet's "status" tab; it refuses before any call if that tab is missing.
  *                      Pass = exactly the 8 door tabs sent (AREAS and AREA_HOOKS stay disabled), each good.
+ *   whereDoIWrite()    Plan 60 part 2 rule B4, run before verifyNow: reads the SAME Script Properties verifyNow uses
+ *                      (export.gs config_), logs the DB_URL host and the kid this project puts in its token header, and
+ *                      asks that database rpc/whoami with a token signed by PRIVATE_KEY. Pass = host on the pinned
+ *                      rehearsal endpoint, kid nyc-rehearsal-2, HTTP 200 "rehearsal" (so the key is trusted by, and the
+ *                      URL reaches, the rehearsal database). Never logs the key or a token. Writes nothing.
  * Each logs one line per check: '<proof> PASS|FAIL <http> <code> <detail>'. Never record a token.
  */
 var RH = { KID: 'nyc-rehearsal-2', ENV: 'rehearsal', TIMEOUT_S: 30, WRITER: { role: 'nyc_writer', sub: 'nyc-writer' } };
@@ -105,5 +110,20 @@ function exportRehearsal() {
             st.todo.some(function (t) { return GOOD.indexOf(st.done[t]) < 0; });
   rhLine_(out, 'P3e', !bad, r, 'copy ' + (st.copyName || '-') + '; sent ' + JSON.stringify(st.done) + '; stopped ' + JSON.stringify(st.stopped) +
     '; fail ' + JSON.stringify(st.fail) + '; wait ' + st.wait.join(',') + '; notes ' + st.notes.join(' | '));
+  return out;
+}
+
+/** Plan 60 part 2 B4: where verifyNow would write, and with which signer, before it runs. */
+function whereDoIWrite() {
+  if (!WRITER_PINS || WRITER_PINS.env !== RH.ENV) throw new Error('whereDoIWrite: WRITER_PINS.env is not rehearsal: refused');
+  var cfg = config_(PropertiesService.getScriptProperties()), out = [];       // verifyNow's own config path
+  var host = String(cfg.url).replace(/^https:\/\//, '').split('/')[0];
+  var hostOk = host.indexOf(WRITER_PINS.endpoint + '.') === 0;
+  var kidOk = TOKEN.kid === RH.KID;
+  rhLine_(out, 'B4 host', hostOk, { http: '-', code: '' }, host);
+  rhLine_(out, 'B4 kid', kidOk, { http: '-', code: '' }, TOKEN.kid);
+  if (!hostOk || !kidOk) { rhLine_(out, 'B4 whoami', false, { http: '-', code: '' }, 'not called: host or kid wrong'); return out; }
+  var r = rhCall_(cfg, 'post', 'rpc/whoami', rhToken_(cfg, RH.WRITER), 'api');
+  rhLine_(out, 'B4 whoami', r.http === 200 && r.body === RH.ENV, r, JSON.stringify(r.body));
   return out;
 }

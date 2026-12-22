@@ -177,7 +177,7 @@ export function connectionFor(config, target, password) {
     if (endpoint(hProd) !== PROD_ENDPOINT) stop(`config prod host is not the production endpoint ${PROD_ENDPOINT}`);
     if (endpoint(hTry) === PROD_ENDPOINT) stop('config try host is the production endpoint');
   }
-  if (!password) stop('password not found: set NYC_READER_PW in Windows environment variables, then open a new window');
+  if (!password) stop('no password received (the launcher asks for it; paste it at the prompt)');
   if (t.ssl === false && !isLocal(t.host)) stop('ssl may be off only for a local test database');
   return { host: t.host, port: t.port ?? 5432, database: t.database, user: config.user, password,
            ssl: t.ssl === false ? false : { rejectUnauthorized: true }, application_name: 'nyc-db-pull', connectionTimeoutMillis: 30000 };
@@ -186,3 +186,26 @@ export function connectionFor(config, target, password) {
 /** A new folder per pull, never reused: <pullsRoot>\<target>-<UTC stamp>. */
 export const outFolder = (root, target, now = new Date()) =>
   path.join(root, `${target}-${now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}`);
+
+// ---------------------------------------------------------------- plan 60 part 2: dry run, self-test, identity
+
+export const NOT_PERMITTED = 'role "nyc_reader" is not permitted to log in';
+/** Rule V: the dry run (login still off) passes ONLY on SQLSTATE 28000 with exactly the server's NOLOGIN message, which
+ *  Postgres sends after the password was accepted. Anything else, a successful connection included, is STOP. */
+export function dryRunVerdict(err) {
+  if (!err) return 'STOP connected (login is on: it must be off for the dry run)';
+  if (err.code === '28000' && err.message === NOT_PERMITTED) return 'DRY RUN OK (28000)';
+  return `STOP ${err.code || 'no-sqlstate'}`;
+}
+/** Rule W / round 3 m3: what the launcher prints about the pasted text. Length only for a real password; for TEST_ input
+ *  also the first 8 hex of its sha256 so Claude can compare (proves every character arrived). Never the text itself. */
+export function passwordLine(pw) {
+  const head = `password received: ${pw.length} chars, ${pw.startsWith('npg_') ? 'starts with npg_' : 'does NOT start with npg_'}`;
+  return pw.startsWith('TEST_') ? `${head}, test sha256 ${sha(pw).slice(0, 8)}` : head;
+}
+/** Rule U: the connection really is the reader on the expected database (session_user, current_user, current_database). */
+export function checkIdentity(row, database) {
+  const got = [row?.session_user, row?.current_user, row?.current_database];
+  if (got[0] !== 'nyc_reader' || got[1] !== 'nyc_reader' || got[2] !== database) throw new Error(`refused: connected as ${got.join(' / ')}, not nyc_reader / nyc_reader / ${database}`);
+  return { session_user: got[0], current_user: got[1], current_database: got[2] };
+}

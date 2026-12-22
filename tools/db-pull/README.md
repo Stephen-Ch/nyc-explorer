@@ -29,19 +29,25 @@ applied migration, the copy ids used, and per
 tab: copy id and time, base batch, row count, key-set hash, header-list hash, combined hash (same rule as `export.gs`
 `combinedHash_` and `tools/nightly/verify-combined.sql`) and the CSV's SHA-256.
 
-## Running it (attended)
-1. Stephen, once: in the Neon SQL Editor, `ALTER ROLE nyc_reader PASSWORD '...';` on EACH branch the pull reads
-   (import-try and production: a branch does not pick up a password set on another later), and the Windows user
-   environment variable `NYC_READER_PW` with the same value. Claude never sees it.
-2. Claude turns the login on: `ALTER ROLE nyc_reader LOGIN;`
-3. Stephen double-clicks `pull-try.cmd` (import-try branch) or `pull-prod.cmd` (production). By day only: between
-   midnight and 1am there is no good copy for the new date, so it refuses. It expects all 10 tabs, so it refuses until
-   AREAS and AREA_HOOKS are enabled (plan 60 step 3). The manifest says when tabs came from different hourly copies
-   (`mixed_copies`).
-4. Claude turns the login off, ends any leftover reader session, and reads `rolcanlogin` back.
+## Running it (attended, plan 60 part 2: rehearsal)
+The steps, gates and close-out are in plans/plan60-part2/draft7.md (approved Dec 22 2026). In short:
+1. Claude resets nothing here: Stephen resets the `nyc_reader` password in the Neon console (only he sees it) and closes
+   the dialog. Nobody makes a Windows variable and nobody pastes a password into SQL.
+2. Stephen double-clicks `pull-try-dry.cmd`, pastes the password at the hidden prompt (stars), says READY, presses G when
+   Claude says GO. The login is still OFF, so the last line must be `DRY RUN OK (28000)`.
+3. Stephen double-clicks `pull-try.cmd`, pastes, says READY. Claude turns the login on with a fixed expiry, says GO; he
+   presses G. The last line must be `DONE`. Claude closes the login at once.
+4. `pull-selftest.cmd` checks the hidden prompt with a test text Claude gives (starts `TEST_`): it prints the length and
+   a short hash, and never touches the network.
+
+Every launcher asks for the password each time (an old variable is ignored), keeps it only in that window, and node
+removes it from its own environment before anything else runs. The last line is always `DONE`, `DRY RUN OK (28000)` or
+`STOP <code>`. The real pull first checks it is connected as `nyc_reader` on the expected database and records that in
+manifest.json (`identity`). `pull-prod.cmd` is unchanged until Part 3 (production).
 
 ### If a session crashes or is interrupted
-Stephen can close it himself at once in the Neon SQL Editor (two lines):
+Claude's scheduled close-out runs by itself at the login's expiry. Stephen can also close it at once in the Neon SQL
+Editor (two lines):
 
 ```sql
 ALTER ROLE nyc_reader NOLOGIN;
