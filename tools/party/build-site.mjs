@@ -34,6 +34,18 @@ const A5 = JSON.parse(fs.readFileSync(path.join(here, 'a5', 'party-tags.json'), 
 // Five Ws hook rule: replaced hooks and dropped stories (tools/party/five-ws/hooks.json). Each id must be found exactly once.
 const FW = JSON.parse(fs.readFileSync(path.join(here, 'five-ws', 'hooks.json'), 'utf8'));
 const fwSeen = new Map();
+// Overnight rec 5 (Dec 22, needs Stephen's yes): fact-checked fixes to 5 odd story texts; replaces hook/text/source label
+const STORYFIX = JSON.parse(fs.readFileSync(new URL('./storyfix/overnight-fixes.json', import.meta.url), 'utf8'));
+const storyfixSeen = new Set();
+function applyStoryfix(d) {
+  for (const g of d.groups) for (const s of g.stories) {
+    const f = STORYFIX[s.id]; if (!f) continue;
+    if (f.hook) { s.hook = f.hook; delete s.short_hook; }
+    if (f.text) s.text = f.text;
+    if (f.source_label) { s.source_label = f.source_label; s.source = f.source_label; }
+    storyfixSeen.add(s.id);
+  }
+}
 function applyFiveWs(d) {
   for (const g of d.groups) {
     g.stories = g.stories.filter((st) => { if (FW.drop.includes(st.id)) { fwSeen.set(st.id, (fwSeen.get(st.id) || 0) + 1); return false; } return true; });
@@ -67,6 +79,7 @@ function withTags(era) {
     hits[0].stories.push(e.story);
   }
   applyFiveWs(d);
+  applyStoryfix(d);
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
 
@@ -122,6 +135,7 @@ for (const [rel, make] of FILES) {
   list.push(`${crypto.createHash('sha256').update(data).digest('hex')}  ${rel}`);
 }
 for (const id of [...Object.keys(FW.replace), ...FW.drop]) if (fwSeen.get(id) !== 1) die(`Five Ws: ${id} found ${fwSeen.get(id) || 0} times`);
+for (const id of Object.keys(STORYFIX)) if (!storyfixSeen.has(id)) die(`Story fix: ${id} not found`);
 fs.writeFileSync(path.join(work, 'site-files.txt'), list.join('\n') + '\n');
 const zip = path.join(work, 'site.zip');
 fs.rmSync(zip, { force: true });

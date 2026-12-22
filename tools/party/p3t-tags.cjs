@@ -19,6 +19,8 @@ for (const [era, f] of Object.entries(files)) {
   // Five Ws: apply the same approved hook swaps and drops to the before data.
   const FW = JSON.parse(fs.readFileSync(path.join(__dirname, 'five-ws', 'hooks.json'), 'utf8'));
   for (const [id, b] of [...before]) { b.stories = b.stories.filter((st) => !FW.drop.includes(st.id)); b.stories.forEach((st) => { if (FW.replace[st.id]) { st.hook = FW.replace[st.id]; delete st.short_hook; } }); if (!b.stories.length) before.delete(id); }
+  const SF = JSON.parse(fs.readFileSync(path.join(__dirname, 'storyfix', 'overnight-fixes.json'), 'utf8'));
+  for (const b of before.values()) b.stories.forEach((st) => { const f = SF[st.id]; if (!f) return; if (f.hook) { st.hook = f.hook; delete st.short_hook; } if (f.text) st.text = f.text; if (f.source_label) { st.source_label = f.source_label; st.source = f.source_label; } });
   let inside = 0;
   for (const g of built) {
     (g.interests || []).forEach((t) => { if (!W.INTEREST_LABELS[t]) fails.push(`${era} ${g.id}: unknown tag ${t}`); });
