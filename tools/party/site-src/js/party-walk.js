@@ -170,10 +170,31 @@
     if (!items.length) return { status: 'none', items: [], reason: items.areaDropped ? 'area' : r.reason === 'number-not-listed' ? 'number-not-listed' : 'outside' };
     return { ...r, status: items.length === 1 && r.status === 'one' ? 'one' : (items.length === 1 ? 'choices' : r.status), items };
   }
+  // Overnight rec 1: well-known names guests type, mapped to a nearby corner (today's streets)
+  const LANDMARKS = [
+    [/^(the )?flat ?iron( building| district)?$/, 'Flatiron Building', '5th Ave & E 23rd St'],
+    [/^(the )?gramercy( park)?$/, 'Gramercy Park', 'Irving Pl & E 19th St'],
+    [/^(the )?madison (square|sq)( park)?$/, 'Madison Square', 'Madison Ave & E 23rd St'],
+    [/^(the )?union (square|sq)( park)?$/, 'Union Square', 'Broadway & E 17th St'],
+    [/^(the )?ladies'? mile$/, "Ladies' Mile", 'Broadway & E 18th St'],
+    [/^irving (place|pl)$/, 'Irving Place', 'Irving Pl & E 15th St'],
+    [/^(the )?academy of music$/, 'Academy of Music site', 'Irving Pl & E 14th St'],
+    [/^grace church$/, 'Grace Church', 'Broadway & E 10th St'],
+  ];
+  async function landmark(text) {
+    const t = text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.,!]+$/, '');
+    const hit = LANDMARKS.find(([re]) => re.test(t));
+    if (!hit) return null;
+    const c = LK.findCorner(await ensureCorners(), hit[2]);
+    if (c.status !== 'one') return null;
+    return { status: 'one', items: [{ ...c.items[0], kind: 'point', label: `${hit[1]} (${hit[2]})` }] };
+  }
   async function resolveRaw(text) {
     const places = placeMatches(text, groups());
     if (!places.length && placeMatches(text, allGroups()).length) return { status: 'none', items: [], reason: 'area' };
     if (places.length) return { status: places.length === 1 ? 'one' : 'choices', items: places.map((g) => ({ label: g.name, kind: 'place', id: g.id })) };
+    const lm = await landmark(text);
+    if (lm) return lm;
     if (window.StreetNorm.splitCorner(text)) {
       const c = LK.findCorner(await ensureCorners(), text);
       if (c.status !== 'none') return { status: c.status, items: c.items.map((i) => ({ ...i, kind: 'point' })) };
@@ -303,7 +324,7 @@
           ui.message.textContent = 'Addresses could not load. Try a corner or Pick on map.';
           return;
         } else {
-          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'area' ? AREA_MSG : r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : `${AREA_MSG} ${TRY_HINT}`}`;
+          ui.message.textContent = `${which === 'from' ? 'From' : 'To'}: ${r.reason === 'area' ? AREA_MSG : r.reason === 'number-not-listed' ? 'That number is not on our address list. Try a nearby corner, or Pick on map.' : r.reason === 'unknown' ? `We couldn't place that name. ${AREA_MSG.split('. ')[0]}. Try a corner like 5th Ave & 14th St, or Pick on map.` : `${AREA_MSG} ${TRY_HINT}`}`;
           return;
         }
       }
@@ -424,7 +445,7 @@
     confirm.addEventListener('click', () => go(true));
     const clearBtn = el('button', { type: 'button', 'data-testid': 'walk-show-all' }, 'Clear route');
     clearBtn.hidden = true;
-    clearBtn.addEventListener('click', () => changed());
+    clearBtn.addEventListener('click', () => { changed(); map.fitBounds(areaLine.getBounds(), { padding: [4, 4] }); });
     const message = el('div', { 'data-testid': 'walk-message', 'aria-live': 'polite' });
     const list = el('ol', { 'data-testid': 'walk-list' });
     [goBtn, confirm, message].forEach((n) => panel.appendChild(n));
@@ -470,6 +491,8 @@
     if (results && results.parentNode) results.parentNode.removeChild(results);
     panel = null; ui = null; results = null;
     buildPanel();
+    ['from', 'to'].forEach((w) => { if (ends[w].text.trim() && !ends[w].kind) ui[w].status.textContent = 'Press Go to use this for the new year.'; });
+    map.fitBounds(areaLine.getBounds(), { padding: [4, 4] }); // overnight rec 6: back to the whole area
     // A3.1 7c: while the new year's stories load say so; if they never arrive, say routes are not available
     if (ends.from.text.trim() && ends.to.text.trim()) {
       setInterestNote('Loading...');

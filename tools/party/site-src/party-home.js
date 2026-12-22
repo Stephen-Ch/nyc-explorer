@@ -4,6 +4,7 @@
 (function () {
   const ERAS = ['1852', '1877', '1902'];
   const START = '1877';
+  const ERA_LABEL = { 1852: '1852 (stories 1815-1864)', 1877: '1877 (stories 1865-1889)', 1902: '1902 (stories 1890-1913)' };
 
   const map = L.map('map').setView([40.735, -73.99], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -26,7 +27,7 @@
   ERAS.forEach((era) => {
     const option = document.createElement('option');
     option.value = era;
-    option.textContent = era;
+    option.textContent = ERA_LABEL[era] || era; // overnight rec 2: say which years the stories come from
     eraSelect.appendChild(option);
   });
   eraSelect.value = currentEra;

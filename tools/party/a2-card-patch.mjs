@@ -42,7 +42,7 @@ const NEW_STORY_BODY = `      // party A2: short hook on the card, everything el
       more.setAttribute('data-testid', 'story-more');
       more.setAttribute('aria-expanded', 'false');
       more.setAttribute('aria-controls', panelId);
-      more.textContent = 'Learn more \\u203a';
+      more.textContent = (shortHook || (story.text && String(story.text).trim())) ? 'Learn more \u203a' : 'Source \u203a'; // overnight rec 3
       item.appendChild(more);
 
       const panel = document.createElement('div');
