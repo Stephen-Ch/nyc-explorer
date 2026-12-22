@@ -75,7 +75,7 @@ $d2 = RunDir $R1 'run2'
 $rl = Get-Content -LiteralPath (Join-Path $d2.FullName 'render.log')
 Check (@($rl | Where-Object { $_ -match 'HEARTBEAT waiting minute' }).Count -eq 8) 'T2 eight waiting heartbeats'
 Check ((@($rl | Where-Object { $_ -match ' WAITING 8 minutes' }).Count -eq 1) -and (@($rl | Where-Object { $_ -match '^\S+ START$' }).Count -eq 1)) 'T2 WAITING then START logged'
-Check (@($rl | Where-Object { $_ -match 'MODE offscreen from run-' }).Count -eq 1) 'T2 run 2 reuses run 1 mode'
+Check (@($rl | Where-Object { $_ -match 'MODE offscreen method capture from run-' }).Count -eq 1) 'T2 run 2 reuses run 1 mode'
 Check (-not (Test-Path (Join-Path $d2.FullName 'a2'))) 'T2 run 2 makes no retry'
 Check ((Get-Content -Raw -LiteralPath (Join-Path $d2.FullName 'a1\fake-cmdline.txt')) -match '--method capture"') 'T2 run 2 uses run 1 capture method'
 Check ((@($rl | Where-Object { $_ -match ' NETTIME (waiting|start|end) \d' }).Count -eq 3) -and (@($rl | Where-Object { $_ -match ' NETSENT waiting minute 8 \d+$' }).Count -eq 1)) 'T2 internet time and sent bytes logged'

@@ -99,8 +99,8 @@ function Test-Attempt([string]$Dir, [string]$Nonce, [string]$Gpu = 'A10G') {
             $images += $m
             $why = ''
             if (-not $m.Ok) { $why = 'main picture ' + $m.Note }
-            elseif (-not $m.Stats.Pass) { $why = 'main picture fails the picture rules (' + $m.Stats.Note + ')' }
             elseif ($m.Stats.Magenta -gt 0.01) { $why = ('main picture is {0:P1} magenta (capture did not fully draw)' -f $m.Stats.Magenta) }
+            elseif (-not $m.Stats.Pass) { $why = 'main picture fails the picture rules (' + $m.Stats.Note + ')' }
             if ($why) { $reasons.Add($why) }
             $cw = Test-Clear $c
             if ($cw) { $reasons.Add('main ' + $cw) }
