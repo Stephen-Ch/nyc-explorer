@@ -42,6 +42,7 @@ function applyStoryfix(d) {
     const f = STORYFIX[s.id]; if (!f) continue;
     if (f.hook) { s.hook = f.hook; delete s.short_hook; }
     if (f.text) s.text = f.text;
+    if (f.append) s.text = `${s.text} ${f.append}`;
     if (f.source_label) { s.source_label = f.source_label; s.source = f.source_label; }
     storyfixSeen.add(s.id);
   }

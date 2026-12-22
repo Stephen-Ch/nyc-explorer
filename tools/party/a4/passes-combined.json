@@ -1,11 +1,11 @@
 {
  "run_id": "party-a4-combined",
  "clearance_kind": "ai-checked",
- "note": "Party build: A4 batch 1 (passes.json, md5 9925a6925caf1c82df0c3770163ed526) + batch 2 (passes-batch2.json, md5 b24d5844...; Stephen \"all yes\" 2026-12-22 01:46Z), combined because a4-apply-texts.py restarts from out-base-a4 each run.",
+ "note": "Party build: A4 batch 1 (passes.json, md5 9925a6925caf1c82df0c3770163ed526) + batch 2 (passes-batch2.json, md5 b24d5844...; Stephen \"all yes\" 2026-12-22 01:46Z), combined because a4-apply-texts.py restarts from out-base-a4 each run. | Dec 22: 18 texts replaced by who/why backfill (passes-backfill.json md5 3c4cb54f, Stephen \"Why it matters approved\" 11:31Z); ST156 kept from storyfix (same Cooper Union line).",
  "passes": [
   {
    "id": "ST068",
-   "text": "In The Publishers' Weekly of 29 September 1877, August Brentano announced that he was retiring from business. He thanked his friends and the public for their liberal patronage over so many years, and asked them to stay with his successor, his nephew August Brentano, Jr. In a notice beside it, the nephew announced that he had succeeded his uncle as proprietor of Brentano's Literary Emporium, at No. 39 Union Square, and would carry on the business on the principles his predecessor had established.",
+   "text": "In The Publishers' Weekly of 29 September 1877, August Brentano announced that he was retiring from business. He thanked his friends and the public for their liberal patronage over so many years, and asked them to stay with his successor, his nephew August Brentano, Jr. In a notice beside it, the nephew announced that he had succeeded his uncle as proprietor of Brentano's Literary Emporium, at No. 39 Union Square, and would carry on the business on the principles his predecessor had established. The nephew and his brothers went on to expand the firm; its later Fifth Avenue headquarters was the largest bookstore in the city (Encyclopaedia Judaica, 2nd ed.).",
    "sha256": "be2df8c723028d1eb26b73074c8daebdd8c3f0ec3a320e2a874c909dcd530388",
    "row_key": "ST068@run-20261115T235509Z"
   },
@@ -17,13 +17,13 @@
   },
   {
    "id": "ST094",
-   "text": "Trust Companies reported in January 1906 that plans had been filed for a new building for the Union Square Savings Bank at 20 and 22 Union Square, at the northeast corner of Fifteenth Street. It was to front 52 feet, with a facade of white granite in the Greek style and an ornamental portico with four Corinthian columns. The building was to cost $275,000, the magazine said.",
+   "text": "Trust Companies reported in January 1906 that plans had been filed for a new building for the Union Square Savings Bank at 20 and 22 Union Square, at the northeast corner of Fifteenth Street. It was to front 52 feet, with a facade of white granite in the Greek style and an ornamental portico with four Corinthian columns. The building was to cost $275,000, the magazine said. Its architect, Henry Bacon, is best known for designing the Lincoln Memorial in Washington, D.C. (Landmarks Preservation Commission report, 1996)",
    "sha256": "cf8de74b62af0d4dcc8b1564666046b65a563e642ba1f62e61daa5b6353c28f8",
    "row_key": "ST094@run-20261117T031543Z"
   },
   {
    "id": "ST115",
-   "text": "The Common Council's book on the Lincoln obsequies prints both the plans and the event. Citizens were invited to assemble at Union Square, Fourteenth Street, on Tuesday the 25th at five o'clock. A large stand draped with black was put up in the square opposite the Maison Doree. The gathering assembled at Union Square before a large concourse of people, and George Bancroft pronounced the oration.",
+   "text": "The Common Council's book on the Lincoln obsequies prints both the plans and the event. Citizens were invited to assemble at Union Square, Fourteenth Street, on Tuesday the 25th at five o'clock. A large stand draped with black was put up in the square opposite the Maison Doree. The gathering assembled at Union Square before a large concourse of people, and George Bancroft pronounced the oration. The speaker, George Bancroft, had served as Navy Secretary in 1845-46, when he established the U.S. Naval Academy at Annapolis, Maryland (Miller Center, University of Virginia).",
    "sha256": "e5f9316c91b60cb959d17a1c8e19f109572528a08a6ff03981d252c38d1356e0",
    "row_key": "ST115@run-20261115T235509Z"
   },
@@ -35,13 +35,13 @@
   },
   {
    "id": "ST121",
-   "text": "The 1888 index of Harper's Weekly lists an illustration by Otto Stark of Union Square during the Blizzard on page 218. The same page carried a picture titled Perils of Union Square.",
+   "text": "The 1888 index of Harper's Weekly lists an illustration by Otto Stark of Union Square during the Blizzard on page 218. The same page carried a picture titled Perils of Union Square. Stark, who did illustration work for Harper's Weekly, became one of Indiana's Hoosier Group painters, the one whose work most clearly showed Impressionism (Encyclopedia of Indianapolis).",
    "sha256": "8beaf5b36c4a5a5ae968c3fc3e16ca0c1d9885bb99edc7b5c591fc2cc41e64b1",
    "row_key": "ST121@run-20261115T235509Z"
   },
   {
    "id": "ST122",
-   "text": "An illustrated catalogue issued by Decker Brothers in New York in 1873 warned that unscrupulous parties had from time to time tried to palm off inferior or wholly worthless pianos on the public by calling them Decker Pianos. The firm, it said, had but one establishment, at 33 Union Square.",
+   "text": "An illustrated catalogue issued by Decker Brothers in New York in 1873 warned that unscrupulous parties had from time to time tried to palm off inferior or wholly worthless pianos on the public by calling them Decker Pianos. The firm, it said, had but one establishment, at 33 Union Square. A later Decker Building replaced the firm's 1869 building on the same lot; from 1968 it housed Andy Warhol's studio, The Factory (Wikipedia, citing The New York Times, 1994, and Dolkart and Postal, Guide to New York City Landmarks, 2004).",
    "sha256": "fc5f21f9bb353f3fa2b28b7a4cf5697a0556e96497a5d2108c36354c36ce83e0",
    "row_key": "ST122@run-20261115T235509Z"
   },
@@ -53,31 +53,31 @@
   },
   {
    "id": "ST164",
-   "text": "On 14 February 1869 the New York Herald carried an advertisement for Booth's Theatre, Twenty-third Street, between Fifth and Sixth avenues: Edwin Booth in the tragedy of Romeo and Juliet, with Edwin Adams in what the advertisement called an excellent cast. Seats could be secured six days in advance at the box office. A second notice on the same page announced that Booth would give his first matinee performance of Romeo and Juliet. The advertisements back only what the theatre announced.",
+   "text": "On 14 February 1869 the New York Herald carried an advertisement for Booth's Theatre, Twenty-third Street, between Fifth and Sixth avenues: Edwin Booth in the tragedy of Romeo and Juliet, with Edwin Adams in what the advertisement called an excellent cast. Seats could be secured six days in advance at the box office. A second notice on the same page announced that Booth would give his first matinee performance of Romeo and Juliet. The advertisements back only what the theatre announced. Edwin Booth had built this theatre himself in 1868-69; in 1865 his brother, John Wilkes Booth, had assassinated President Lincoln (Encyclopaedia Britannica, 1911).",
    "sha256": "dcd7dde31abf27f8dee74b1de2b28154df1b48ba88862beb5afc0cde0c359704",
    "row_key": "ST164@run-20261116T011958Z"
   },
   {
    "id": "ST218",
-   "text": "The New York Herald's religious notices of 16 October 1859 listed where the members of a deputation would preach that day. One was to preach in the morning at the University Place church, at the corner of Tenth Street.",
+   "text": "The New York Herald's religious notices of 16 October 1859 listed where the members of a deputation would preach that day. One was to preach in the morning at the University Place church, at the corner of Tenth Street. Rev. Dr. Edgar was probably the Irish Presbyterian John Edgar, who \"visited America in 1859, and went from place to place telling of the ravages the famine had caused\" (Dictionary of National Biography, 1888).",
    "sha256": "3111a7d07f9f6bfba4be29ab2dc8e14817866e0e1c3b481292f703c45860ca35",
    "row_key": "ST218@run-20261116T143302Z"
   },
   {
    "id": "ST229",
-   "text": "General Scott attended divine service at the Church of the Ascension, at the corner of Tenth Street and Fifth Avenue, on 29 December 1861, with no one at all accompanying him, the New York Herald reported the next day. The church was crowded to overflowing, and every eye was fixed on the white-haired old hero. The Ascension was the church the General always attended when in New York.",
+   "text": "General Scott attended divine service at the Church of the Ascension, at the corner of Tenth Street and Fifth Avenue, on 29 December 1861, with no one at all accompanying him, the New York Herald reported the next day. The church was crowded to overflowing, and every eye was fixed on the white-haired old hero. The Ascension was the church the General always attended when in New York. Winfield Scott still commanded the U.S. Army when the Civil War began; when he retired in November 1861, weeks before this visit, he \"had been a general longer than his successor, George McClellan, had been alive\" (American Battlefield Trust).",
    "sha256": "2ab8607eed9ff5503b61ef255d2c325084f3975fd6148b09f56243121adba209",
    "row_key": "ST229@run-20261116T143302Z"
   },
   {
    "id": "ST237",
-   "text": "The Hon. Joel Parker of Massachusetts, Law Professor in Harvard University, had accepted the chair of Medical Jurisprudence in the New York Medical College, the New York Herald reported on 24 January 1853, and was to give the introductory lecture that evening at half past seven at the college in East Thirteenth Street, near Fourth Avenue. Members and students of the medical and legal professions were invited.",
+   "text": "The Hon. Joel Parker of Massachusetts, Law Professor in Harvard University, had accepted the chair of Medical Jurisprudence in the New York Medical College, the New York Herald reported on 24 January 1853, and was to give the introductory lecture that evening at half past seven at the college in East Thirteenth Street, near Fourth Avenue. Members and students of the medical and legal professions were invited. Parker had become chief justice of the New Hampshire Supreme Court in 1838, and from 1847 to 1857 was also professor of medical jurisprudence at Dartmouth (Dartmouth Library archives).",
    "sha256": "63a92fff41a523869bfe9554d238618cd2c141cb39fabea8e6247674368b8f17",
    "row_key": "ST237@run-20261116T143302Z"
   },
   {
    "id": "ST266",
-   "text": "The New York Herald reported that on the evening of 9 January 1853 Archbishop Hughes preached an able and eloquent discourse in the church of St. Francis Xavier, in Sixteenth Street. Tickets of admission were charged at fifty cents, and the proceeds were to go towards the completion of the new school house annexed to the church. The edifice was densely crowded. The Archbishop took his text from the fifth chapter of St. Paul's first epistle to Timothy.",
+   "text": "The New York Herald reported that on the evening of 9 January 1853 Archbishop Hughes preached an able and eloquent discourse in the church of St. Francis Xavier, in Sixteenth Street. Tickets of admission were charged at fifty cents, and the proceeds were to go towards the completion of the new school house annexed to the church. The edifice was densely crowded. The Archbishop took his text from the fifth chapter of St. Paul's first epistle to Timothy. Archbishop John Hughes later laid the cornerstone of St. Patrick's Cathedral (1858), and he had \"set his sights on the creation of a separate Catholic school system\" (PBS Frontline, God in America).",
    "sha256": "3e881dc71efeb1f645aefbd69a49828c89c8219f198a2294317edbd51c89a2eb",
    "row_key": "ST266@run-20261116T155053Z"
   },
@@ -89,43 +89,43 @@
   },
   {
    "id": "ST273",
-   "text": "On 30 January 1863 the New York Herald announced that a dinner would be given that evening to General Wool and his staff by the officers of a regiment, at Delmonico's, corner of Fourteenth Street and Fifth Avenue.",
+   "text": "On 30 January 1863 the New York Herald announced that a dinner would be given that evening to General Wool and his staff by the officers of a regiment, at Delmonico's, corner of Fourteenth Street and Fifth Avenue. Wool had just taken command of the Army's Department of the East in New York; that July, the New York City Draft Riots led to his resignation (Papers of Abraham Lincoln).",
    "sha256": "9173049e789cd990e61af8e90468a2b5d404b2a9f97a318b2aa8b8d8cbcd28c8",
    "row_key": "ST273@run-20261116T155053Z"
   },
   {
    "id": "ST388",
-   "text": "Mr. Peter Cooper presided over the exercises of the N. Y. Ophthalmic Hospital at the University Medical College, in Fourteenth Street, the New-York Dispatch reported in its issue of 2 March 1861, saying the event was held this week. He presented diplomas to the graduates, who were greeted with much applause as their names were called. Dr. John P. Garrish delivered the address to the graduates.",
+   "text": "Mr. Peter Cooper presided over the exercises of the N. Y. Ophthalmic Hospital at the University Medical College, in Fourteenth Street, the New-York Dispatch reported in its issue of 2 March 1861, saying the event was held this week. He presented diplomas to the graduates, who were greeted with much applause as their names were called. Dr. John P. Garrish delivered the address to the graduates. Peter Cooper had founded The Cooper Union for the Advancement of Science and Art in 1859, two years before this ceremony (Cooper Union, \"Peter Cooper\" history page).",
    "sha256": "0529d6aba09315dd783edc7adbe8f22f94fec319c6b87113a2d7ed250bddf1a9",
    "row_key": "ST388@run-20261117T011633Z"
   },
   {
    "id": "ST397",
-   "text": "A guidebook to New York, in its chronology of city events for 1874, listed under Dec. 3 that Booth's Theatre was sold for $385,000. The entry follows the death of Mayor Wm. F. Havemeyer on Nov. 30 and the dispersal by the police of a workingmen's mass meeting at Tompkins Square on Jan. 13. Elsewhere the same guide sent walkers west along Twenty-third Street to Sixth Avenue to see Booth's Theatre, of Concord granite, and said it would seat an audience of three thousand.",
+   "text": "A guidebook to New York, in its chronology of city events for 1874, listed under Dec. 3 that Booth's Theatre was sold for $385,000. The entry follows the death of Mayor Wm. F. Havemeyer on Nov. 30 and the dispersal by the police of a workingmen's mass meeting at Tompkins Square on Jan. 13. Elsewhere the same guide sent walkers west along Twenty-third Street to Sixth Avenue to see Booth's Theatre, of Concord granite, and said it would seat an audience of three thousand. Edwin Booth, who built the theatre, had money trouble that year: \"Early in 1874, Edwin Booth filed for bankruptcy, owing almost $200,000\" (EBSCO Research Starters, \"Edwin Booth\", 2024).",
    "sha256": "fcb09fb5628c7bd9ef55d8aeea3a5d95a318f0c5340b605ccdc2ca9dd605500f",
    "row_key": "ST397@run-20261115T051637Z"
   },
   {
    "id": "ST399",
-   "text": "On Tuesday evening, January 8th, the American Geographical Society held its annual meeting at Chickering Hall, corner Eighteenth Street and Fifth Avenue. After the business, the Rev. William Elliott Griffis, late of the Imperial University, Tokio, Japan, read a paper on “Japan: Geographical and Social, with Personal Experiences.” The talk was illustrated with stereopticon views, and the Society thanked Mr. Griffis for his able paper, according to its published transactions for 1878.",
+   "text": "On Tuesday evening, January 8th, the American Geographical Society held its annual meeting at Chickering Hall, corner Eighteenth Street and Fifth Avenue. After the business, the Rev. William Elliott Griffis, late of the Imperial University, Tokio, Japan, read a paper on “Japan: Geographical and Social, with Personal Experiences.” The talk was illustrated with stereopticon views, and the Society thanked Mr. Griffis for his able paper, according to its published transactions for 1878. Griffis had already written The Mikado's Empire, which for decades was the authoritative Western reference on Japanese culture and history (Rutgers University Libraries, Griffis Collection finding aid).",
    "sha256": "f5c518d25aa08899aedd9ef0cbd0907d2f9fd8a7d2a2783fbdb14d63c1f82a71",
    "row_key": "ST399@run-20261115T051637Z"
   },
   {
    "id": "ST400",
-   "text": "On January 31, 1878, the American Geographical Society met at Chickering Hall to receive the Earl of Dufferin, then Governor General of Canada. Addresses were made by Chief-Justice Daly, Bayard Taylor, William Cullen Bryant, Lord Dufferin and Dr. Isaac I. Hayes. Lord Dufferin was elected an honorary member of the Society, and resolutions complimentary to Mr. H. M. Stanley were adopted, according to the Society's transactions for 1878.",
+   "text": "On January 31, 1878, the American Geographical Society met at Chickering Hall to receive the Earl of Dufferin, then Governor General of Canada. Addresses were made by Chief-Justice Daly, Bayard Taylor, William Cullen Bryant, Lord Dufferin and Dr. Isaac I. Hayes. Lord Dufferin was elected an honorary member of the Society, and resolutions complimentary to Mr. H. M. Stanley were adopted, according to the Society's transactions for 1878. Those resolutions came months after Stanley had crossed Africa in about 1,000 days, reaching Boma at the mouth of the Congo River on August 9, 1877 (Encyclopedia of Western Colonialism since 1450).",
    "sha256": "2a16cf11c91ee1668550a2ed03d9e190fba4ecd41b5568572b414fd64e6d544e",
    "row_key": "ST400@run-20261115T051637Z"
   },
   {
    "id": "ST403",
-   "text": "Dr. Bellows died on Monday, 30 January 1882. A sermon printed the same year said that for twenty years before his death \"he preached in the magnificent Church of All Souls\". It said: \"He might drop fainting in his pulpit, and did so from sheer overwork\". Of the Sanitary Commission, the sermon said: \"He was its creative spirit\".",
+   "text": "Dr. Bellows died on Monday, 30 January 1882. A sermon printed the same year said that for twenty years before his death \"he preached in the magnificent Church of All Souls\". It said: \"He might drop fainting in his pulpit, and did so from sheer overwork\". Of the Sanitary Commission, the sermon said: \"He was its creative spirit\". Bellows, with Frederick Law Olmsted, signed the founding articles of the Union League Club in 1863; the club later played a significant role in establishing the Metropolitan Museum of Art (Landmarks Preservation Commission report, 2011).",
    "sha256": "1224cb341da2cdcfba42f7b6da88a256364f72ee5b8e26071ced9d9b762e9de5",
    "row_key": "ST403@run-20261115T051637Z"
   },
   {
    "id": "ST408",
-   "text": "Dr. Washburn's funeral took place at 10 o'clock in Calvary Church on 5 February 1881, the New-York Tribune reported, and the church was crowded with his parishioners. The paper printed his name as Edward A. Washburn, Born April 16, 1819. In the vestry room of the church, Bishop Potter and Phillips Brooks spoke.",
+   "text": "Dr. Washburn's funeral took place at 10 o'clock in Calvary Church on 5 February 1881, the New-York Tribune reported, and the church was crowded with his parishioners. The paper printed his name as Edward A. Washburn, Born April 16, 1819. In the vestry room of the church, Bishop Potter and Phillips Brooks spoke. Phillips Brooks, of Trinity Church, Boston, one of the pallbearers, wrote the words of the Christmas carol \"O Little Town of Bethlehem\" (Encyclopedia of Greater Philadelphia).",
    "sha256": "b5675c440b69179beb5ff31b6181c5b77680239dfe886db9a95402ea8aff9f97",
    "row_key": "ST408@run-20261115T061603Z"
   },
@@ -137,7 +137,7 @@
   },
   {
    "id": "ST418",
-   "text": "On 27 December 1878 the funeral of the Rev. Scott, formerly pastor of the Church of the Redemption, took place in the afternoon at the Church of the Holy Communion, Twentieth street and Sixth avenue, the Herald reported. The services were conducted by Rev. Dr. Lawrence. Masonic ceremonies followed those of the Episcopal Church. The body was taken to Towanda, Pa., for burial.",
+   "text": "On 27 December 1878 the funeral of the Rev. Scott, formerly pastor of the Church of the Redemption, took place in the afternoon at the Church of the Holy Communion, Twentieth street and Sixth avenue, the Herald reported. The services were conducted by Rev. Dr. Lawrence. Masonic ceremonies followed those of the Episcopal Church. The body was taken to Towanda, Pa., for burial. St. Luke's Hospital, today at 113th Street and Amsterdam Avenue, was founded at this church under its rector, the Rev. William Augustus Muhlenberg (NYC Landmarks Preservation Commission report, 1966).",
    "sha256": "ae0a86ed221d7eb642307210d427bbc2c5cf0a26569610bffba32e665a8d9ed5",
    "row_key": "ST418@run-20261115T081615Z"
   },

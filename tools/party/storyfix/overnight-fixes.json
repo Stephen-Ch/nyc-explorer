@@ -127,5 +127,239 @@
   "source_label": "The New York Times, 21 April 1861",
   "evidence": [],
   "notes": "Label tidy only; no research done."
+ },
+ "B2-K0a3750": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Days later the 1863 Draft Riots broke out; with the New York State Militia sent to assist Union troops at Gettysburg, the city's police had to try to suppress them (Wikipedia, citing Schouler's History of the United States, 1899).",
+  "evidence": [
+   {
+    "claim": "Days later the 1863 Draft Riots broke out; with the New York State Militia sent to assist Union troops at Gettysburg, the city's police had to try to suppress them (Wikipedia, citing Schouler's History of the United States, 1899).",
+    "url": "https://en.wikipedia.org/wiki/New_York_City_draft_riots"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K119956": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "This was the presidential vote of November 6, 1860, in which Abraham Lincoln was elected the 16th President of the United States (National Park Service, Election of 1860).",
+  "evidence": [
+   {
+    "claim": "This was the presidential vote of November 6, 1860, in which Abraham Lincoln was elected the 16th President of the United States (National Park Service, Election of 1860).",
+    "url": "https://www.nps.gov/subjects/inauguration/election-of-1860.htm"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K1b058b": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Its pastor, Howard Crosby, became New York University's fourth chancellor in 1870 while keeping this pulpit (NYU Libraries archives).",
+  "evidence": [
+   {
+    "claim": "Its pastor, Howard Crosby, became New York University's fourth chancellor in 1870 while keeping this pulpit (NYU Libraries archives).",
+    "url": "https://findingaids.library.nyu.edu/archives/mc_31"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K2aa422": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "One of its directors, Amos R. Eno, built the Fifth Avenue Hotel across from Madison Square Park in 1859; it was razed in 1908 for the Toy Center Building (Museum of the City of New York).",
+  "evidence": [
+   {
+    "claim": "One of its directors, Amos R. Eno, built the Fifth Avenue Hotel across from Madison Square Park in 1859; it was razed in 1908 for the Toy Center Building (Museum of the City of New York).",
+    "url": "https://mappingnyc.mcny.org/o/mcny/post/bf92dbc0-741d-4565-a56c-4b8c16b4d457"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K2cc817": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Stones salvaged from this Venetian Gothic building, designed by P.B. Wight, became the main fabric of Our Lady of Lourdes Church on West 142nd Street, built 1902-04 and now a city landmark (Landmarks Preservation Commission report, 1975).",
+  "evidence": [
+   {
+    "claim": "Stones salvaged from this Venetian Gothic building, designed by P.B. Wight, became the main fabric of Our Lady of Lourdes Church on West 142nd Street, built 1902-04 and now a city landmark (Landmarks Preservation Commission report, 1975).",
+    "url": "https://s-media.nyc.gov/agencies/lpc/lp/0892.pdf"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K3a4e8e": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Today Baruch College's building at 17 Lexington Avenue stands on this corner, the site of the original Free Academy, where this college began (Baruch College Archives, 2020).",
+  "evidence": [
+   {
+    "claim": "Today Baruch College's building at 17 Lexington Avenue stands on this corner, the site of the original Free Academy, where this college began (Baruch College Archives, 2020).",
+    "url": "https://blogs.baruch.cuny.edu/baruchcollegearchives/?p=224"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K47aa91": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+  "evidence": [
+   {
+    "claim": "The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+    "url": "https://nymasoniclibrary.org/1875-masonic-hall-exhibit/"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K6203ce": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The society was set up in 1875 after the case of Mary Ellen Wilson, a mistreated child, and is called \"the first child protective agency\" (Dictionary of American History).",
+  "evidence": [
+   {
+    "claim": "The society was set up in 1875 after the case of Mary Ellen Wilson, a mistreated child, and is called \"the first child protective agency\" (Dictionary of American History).",
+    "url": "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/society-prevention-cruelty-children"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K67e31d": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Henry Walters bought the Rome collection of Don Marcello Massarenti; paintings from it are now in the Walters Art Museum in Baltimore (Walters Art Museum collection record).",
+  "evidence": [
+   {
+    "claim": "Henry Walters bought the Rome collection of Don Marcello Massarenti; paintings from it are now in the Walters Art Museum in Baltimore (Walters Art Museum collection record).",
+    "url": "https://artsandculture.google.com/asset/LAGrlahQQwRVXA"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K6df0ea": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The McAdoo tunnel was finished by William G. McAdoo, later Treasury Secretary under Woodrow Wilson; his Hudson and Manhattan Railroad became the basis of today's PATH trains (American Society of Civil Engineers landmark history).",
+  "evidence": [
+   {
+    "claim": "The McAdoo tunnel was finished by William G. McAdoo, later Treasury Secretary under Woodrow Wilson; his Hudson and Manhattan Railroad became the basis of today's PATH trains (American Society of Civil Engineers landmark history).",
+    "url": "https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/hudson-and-manhattan-railroad-tunnel"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K7d50a5": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "That year, hundreds of migrants who came to New York to leave for Liberia were left stranded by the American Colonization Society, in what historians call the 1892 \"crisis\" (Journal of Slavery and Data Preservation, 2024).",
+  "evidence": [
+   {
+    "claim": "That year, hundreds of migrants who came to New York to leave for Liberia were left stranded by the American Colonization Society, in what historians call the 1892 \"crisis\" (Journal of Slavery and Data Preservation, 2024).",
+    "url": "https://jsdp.enslaved.org/assets/downloaded/40-59-101/AAML-Article-20240814.pdf"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K8415ba": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "W. L. Dodge (William de Leftwich Dodge) later received a commission to paint the murals in the Library of Congress's Northwest Pavilion (Library of Congress Information Bulletin, 1997).",
+  "evidence": [
+   {
+    "claim": "W. L. Dodge (William de Leftwich Dodge) later received a commission to paint the murals in the Library of Congress's Northwest Pavilion (Library of Congress Information Bulletin, 1997).",
+    "url": "https://loc.gov/loc/lcib/970505/dodge.html"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K886433": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "That market shared its triangle with the Jefferson Market Courthouse, which survives today as a New York Public Library branch (National Park Service landmark nomination, 1977).",
+  "evidence": [
+   {
+    "claim": "That market shared its triangle with the Jefferson Market Courthouse, which survives today as a New York Public Library branch (National Park Service landmark nomination, 1977).",
+    "url": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/72000875_text"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K9193b1": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The missing speaker was Horace Greeley, who founded the New York Tribune in 1841, edited it until his death, and ran for President in 1872 (U.S. House of Representatives History, Art & Archives).",
+  "evidence": [
+   {
+    "claim": "The missing speaker was Horace Greeley, who founded the New York Tribune in 1841, edited it until his death, and ran for President in 1872 (U.S. House of Representatives History, Art & Archives).",
+    "url": "https://history.house.gov/People/Listing/G/GREELEY%2C-Horace-%28G000405%29/"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kc73b91": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The groom, engineer Gustav Lindenthal, got the contract to bridge Hell Gate, the part of the East River between the Bronx and Queens; his railway bridge there was completed in 1916 (Linda Hall Library, 2018).",
+  "evidence": [
+   {
+    "claim": "The groom, engineer Gustav Lindenthal, got the contract to bridge Hell Gate, the part of the East River between the Bronx and Queens; his railway bridge there was completed in 1916 (Linda Hall Library, 2018).",
+    "url": "https://www.lindahall.org/about/news/scientist-of-the-day/gustav-lindenthal/"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kc92d15": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The painter was Frederic Church, and this 1859 canvas was \"the pinnacle of his critical and popular success as America's preeminent landscape artist\" (The Olana Partnership, 2023).",
+  "evidence": [
+   {
+    "claim": "The painter was Frederic Church, and this 1859 canvas was \"the pinnacle of his critical and popular success as America's preeminent landscape artist\" (The Olana Partnership, 2023).",
+    "url": "https://olana.org/?p=1018"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kd507cc": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The hall was in what the YMCA calls \"the first purpose-built YMCA building in the U.S.,\" designed by architect James Renwick, Jr. (YMCA of Greater New York, McBurney YMCA history).",
+  "evidence": [
+   {
+    "claim": "The hall was in what the YMCA calls \"the first purpose-built YMCA building in the U.S.,\" designed by architect James Renwick, Jr. (YMCA of Greater New York, McBurney YMCA history).",
+    "url": "https://ymcanyc.org/node/4871"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kf8aad2": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The Twenty-third Street tower was the Flatiron Building, by architect Daniel Burnham, which has \"stood free on its island since 1902\" as one of the most photogenic early skyscrapers (National Park Service landmark form, 1989).",
+  "evidence": [
+   {
+    "claim": "The Twenty-third Street tower was the Flatiron Building, by architect Daniel Burnham, which has \"stood free on its island since 1902\" as one of the most photogenic early skyscrapers (National Park Service landmark form, 1989).",
+    "url": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/79001603_text"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
  }
 }
