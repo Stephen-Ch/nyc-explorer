@@ -1,0 +1,264 @@
+{
+ "note": "Plan NYE-1 A7 round 2: BOX-2 round-2 corner stories, made by tools/party/a7/convert-r2.py.",
+ "groups": [
+  {
+   "era": "1852",
+   "id": "corner-1852-broadway-13thst",
+   "name": "Corner of Broadway and 13th Street",
+   "lat": 40.733981,
+   "lng": -73.990953,
+   "approx": false,
+   "interests": [
+    "architecture"
+   ],
+   "address": "Broadway and 13th Street",
+   "stories": [
+    {
+     "id": "B2-K04419e",
+     "hook": "A large new building was rising on the corner of Broadway and Thirteenth-street, with a Masonic lodge room announced for Kane Lodge No. 454, reported on 13 September 1859.",
+     "text": "The item announced that a large room, 40 feet wide and 65 feet long, was to be built inside the new building going up on the corner of Broadway and Thirteenth-street. It was to be fitted up in Masonic style for Kane Lodge No. 454 of Free and Accepted Masons, and finished the next spring. Kane Lodge later counted Antarctic expedition leader Richard E. Byrd as a member: he joined it in 1928 and flew the lodge's flag on his ship (Robert R Livingston Masonic Library, 2021).",
+     "source": "The New-York Times, 13 September 1859",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1859-09-13_8_2490",
+     "source_label": "The New-York Times, 13 September 1859",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "corner-1852-broadway-22ndst",
+   "name": "Corner of Broadway and 22nd Street",
+   "lat": 40.740619,
+   "lng": -73.989442,
+   "approx": false,
+   "interests": [
+    "politics-civic"
+   ],
+   "address": "Broadway and 22nd Street",
+   "stories": [
+    {
+     "id": "B2-K5e01f4",
+     "hook": "On 3 March 1863 former district attorney John McKeon spoke against the Civil War at the Democratic Club, corner of Broadway and 22nd Street.",
+     "text": "Speaking at the Democratic Club at the corner of Broadway and 22nd Street, John McKeon denounced the war and called for a ceasefire and a convention to make peace at once. When President Lincoln's name came up, the paper said, the crowd met it with \"blasphemous disrespect.\" McKeon had been New York County's district attorney; a court history calls his prosecution of \"the notorious Madame Restell\" one of his most remarkable cases (History of the Bench and Bar of New York, 1897, via NY Courts Historical Society). Madame Restell (Anna Trow Lohman, an English immigrant) \"became notorious and financially successful by performing abortions\" (Duke University Libraries).",
+     "source": "The New-York Times, 4 March 1863",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1863-03-04_12_3570",
+     "source_label": "The New-York Times, 4 March 1863",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "corner-1852-universitypl-13thst",
+   "name": "Corner of University Place and 13th Street",
+   "lat": 40.734529,
+   "lng": -73.992255,
+   "approx": false,
+   "interests": [
+    "politics-civic"
+   ],
+   "address": "University Place and 13th Street",
+   "stories": [
+    {
+     "id": "B2-Kd195e6",
+     "hook": "In September 1861 Bunting's Battery, a Civil War artillery unit, kept its recruiting office at the corner of 13th Street and University Place.",
+     "text": "The battery had been permanently split off from the Ninth Regiment and enlarged to six cannons, which meant recruiting about 40 more men. Volunteers could sign up every day from 9 a.m. to 4 p.m. at the office, and recruits were to be sent that week to join the battery on the Potomac. Renamed the 6th New York Independent Battery that December, it went on to take part in the Chancellorsville and Gettysburg campaigns (New York State Military Museum, quoting The Union Army, 1908).",
+     "source": "The New-York Times, 8 September 1861",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1861-09-08_10_3108",
+     "source_label": "The New-York Times, 8 September 1861",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-3rdave-11thst",
+   "name": "Corner of Third Avenue and 11th Street",
+   "lat": 40.731328,
+   "lng": -73.988621,
+   "approx": false,
+   "interests": [
+    "politics-civic",
+    "charity-welfare"
+   ],
+   "address": "Third Avenue and 11th Street",
+   "stories": [
+    {
+     "id": "B2-Kf53a22",
+     "hook": "On 1 January 1896 the city's incoming prison and charity commissioners held a two-hour reception in their department building at Third Avenue and 11th Street.",
+     "text": "Robert J. Wright, Commissioner of Correction (in charge of the city's jails), and Gen. James O'Beirne, Silas C. Croft and John P. Faure, Commissioners of Charities, took office that day. About fifty friends called to congratulate them, and flowers poured in, including a large basket of red roses from the staff of the Tombs, the city jail. Gen. O'Beirne had been awarded the Medal of Honor for \"extraordinary heroism\" as a captain in the 37th New York Infantry at Fair Oaks, Virginia, in 1862 (Military Times Hall of Valor).",
+     "source": "The New York Times, 2 January 1896",
+     "link": "https://archive.org/details/sim_new-york-times_1896-01-02_45_13843",
+     "source_label": "The New York Times, 2 January 1896",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-5thave-12thst",
+   "name": "Corner of Fifth Avenue and 12th Street",
+   "lat": 40.734681,
+   "lng": -73.994601,
+   "approx": false,
+   "interests": [
+    "music-nightlife",
+    "arts-bohemia"
+   ],
+   "address": "Fifth Avenue and 12th Street",
+   "stories": [
+    {
+     "id": "B2-K7a0979",
+     "hook": "In 1910 the Institute of Musical Art, founded in 1905, was based at Fifth Avenue and 12th Street.",
+     "text": "The Institute of Musical Art, directed by Frank Damrosch, was based at Fifth Avenue and 12th Street. The paper announced that the cornerstone of its new building, at 122nd Street and Claremont Avenue, was to be laid that afternoon by Mrs. Paul M. Warburg. In 1926 the Institute joined with another school to form the Juilliard School of Music, and its Claremont Avenue building is now home to the Manhattan School of Music (Manhattan School of Music architectural history).",
+     "source": "The New York Times, 26 March 1910",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1910-03-26_59_19054",
+     "source_label": "The New York Times, 26 March 1910",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-5thave-22ndst",
+   "name": "Corner of Fifth Avenue and 22nd Street",
+   "lat": 40.740886,
+   "lng": -73.990083,
+   "approx": false,
+   "interests": [
+    "public-art",
+    "architecture"
+   ],
+   "address": "Fifth Avenue and 22nd Street",
+   "stories": [
+    {
+     "id": "B2-K2bc79f",
+     "hook": "For the 1892 Columbus celebration, a decorated arch on columns was planned for 22nd Street and Fifth Avenue, reported on 3 October 1892.",
+     "text": "The decorations committee for the Columbus celebration announced that a lattice arch on columns would be built at 22nd Street and Fifth Avenue, decked with greenery, bunting, flags and lanterns. Stanford White was to be in charge of the Fifth Avenue decorations, which were to run from Madison Square to 34th Street. Stanford White was the architect who designed the second of the four buildings named Madison Square Garden (PBS American Experience, \"Stanford White's Manhattan\").",
+     "source": "The New-York Times, 3 October 1892",
+     "link": "https://archive.org/details/sim_new-york-times_1892-10-03_42_12826",
+     "source_label": "The New-York Times, 3 October 1892",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-broadway-12thst",
+   "name": "Corner of Broadway and 12th Street",
+   "lat": 40.733214,
+   "lng": -73.991114,
+   "approx": false,
+   "interests": [
+    "architecture",
+    "commerce-industry"
+   ],
+   "address": "Broadway and 12th Street",
+   "stories": [
+    {
+     "id": "B2-K048487",
+     "hook": "On 19 February 1908 ownership of the 11-story building at the northeast corner of Broadway and 12th Street passed to James C. Ewing of Pittsburgh.",
+     "text": "The Belfrank Realty Company passed ownership of the 11-story building at the northeast corner of Broadway and 12th Street to James C. Ewing of Pittsburgh, the real estate column reported (no price given). That 11-story building, 826 Broadway, is now the Strand Building, home of the Strand Bookstore for more than 60 years (NYC Landmarks Preservation Commission, 2019).",
+     "source": "The New York Times, 20 February 1908",
+     "link": "https://archive.org/details/sim_new-york-times_1908-02-20_57_18289",
+     "source_label": "The New York Times, 20 February 1908",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-broadway-17thst",
+   "name": "Corner of Broadway and 17th Street",
+   "lat": 40.737127,
+   "lng": -73.990337,
+   "approx": false,
+   "interests": [
+    "commerce-industry"
+   ],
+   "address": "Broadway and 17th Street",
+   "stories": [
+    {
+     "id": "B2-K85a8a0",
+     "hook": "On 18 December 1905 a policeman found a lost doll at Broadway and 17th Street, and the Traffic Squad jokingly put out an alert for her \"mother.\"",
+     "text": "Policeman Lubcker found the doll at Broadway and 17th Street at 4 o'clock, in a paper box with a bill for $1.25. He named her Nellie Kidbody because her body was made of kid leather. The squad joked about which child she was meant to be a Christmas present for, and for fun sent out a general alarm from its 27th Street station for her owner. This corner lay in Ladies' Mile: \"From the 1860s until just before World War I, Ladies' Mile was the city's most popular and fashionable shopping district\" (Historic Districts Council).",
+     "source": "The New York Times, 19 December 1905",
+     "link": "https://archive.org/details/sim_new-york-times_1905-12-19_54_17496",
+     "source_label": "The New York Times, 19 December 1905",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-broadway-22ndst",
+   "name": "Corner of Broadway and 22nd Street",
+   "lat": 40.740619,
+   "lng": -73.989442,
+   "approx": false,
+   "interests": [
+    "theater-entertainment"
+   ],
+   "address": "Broadway and 22nd Street",
+   "stories": [
+    {
+     "id": "B2-Ka5f448",
+     "hook": "On 15 January 1892 billiards player George F. Slosson made a run of 324 points, called unprecedented, in his own billiard rooms at Broadway and 22nd Street.",
+     "text": "Slosson was practicing for a match with Jacob Schaefer set for the next Friday evening. Playing an amateur, he made a run of 324 points in a single turn, which the paper called unprecedented for that form of the game, and a large crowd of spectators cheered him.",
+     "source": "The New-York Times, 16 January 1892",
+     "link": "https://archive.org/details/sim_new-york-times_1892-01-16_41_12603",
+     "source_label": "The New-York Times, 16 January 1892",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-parkaves-17thst",
+   "name": "Corner of Park Avenue South and 17th Street",
+   "lat": 40.736556500000006,
+   "lng": -73.9890225,
+   "approx": false,
+   "interests": [
+    "architecture",
+    "commerce-industry"
+   ],
+   "address": "Park Avenue South (then Fourth Avenue) and 17th Street",
+   "stories": [
+    {
+     "id": "B2-K7a2f2c",
+     "hook": "Plans were filed for a new twenty-story Germania Life Insurance Company office building on the northeast corner of Fourth Avenue and Seventeenth Street, reported on 17 March 1910.",
+     "text": "Architects D'Oench & Yost filed plans with Building Superintendent Miller for the company's new twenty-story office building. The item describes a French Renaissance design with a tall mansard roof containing the top four floors, of brick and granite, 281 feet high. On completion the Germania Life Insurance Company was to occupy the lower floors. The Germania Life Insurance Company later changed its name to The Guardian Life Insurance Company of America (Guardian Life company history).",
+     "source": "The New York Times, 17 March 1910",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1910-03-17_59_19045",
+     "source_label": "The New York Times, 17 March 1910",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-parkaves-18thst",
+   "name": "Corner of Park Avenue South and 18th Street",
+   "lat": 40.7371545,
+   "lng": -73.988585,
+   "approx": false,
+   "interests": [
+    "politics-civic",
+    "architecture"
+   ],
+   "address": "Park Avenue South (then Fourth Avenue) and 18th Street",
+   "stories": [
+    {
+     "id": "B2-Ka7cacc",
+     "hook": "On 28 April 1892 city officials agreed to rent three floors of the new Bradley Building, at Fourth Avenue (now Park Avenue South) and 18th Street, for the new Building Department.",
+     "text": "The Sinking Fund Commissioners, the city board that handled city property, told the city's lawyer to draw up a lease for the fourth, fifth and sixth floors of the new Bradley Building, on the southwest corner of Fourth Avenue and 18th Street, as a home for the new Building Department. The lease was to start on May 1, with an option to renew.",
+     "source": "The New-York Times, 29 April 1892",
+     "link": "https://archive.org/details/sim_new-york-times_1892-04-29_41_12692",
+     "source_label": "The New-York Times, 29 April 1892",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  }
+ ]
+}

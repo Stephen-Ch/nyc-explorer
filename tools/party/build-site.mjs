@@ -56,7 +56,7 @@ function applyFiveWs(d) {
 }
 // Sizzle: approved extra stories on existing pins (tools/party/sizzle/stories-add.json). Each place must exist once.
 const SZ = JSON.parse(fs.readFileSync(path.join(here, 'sizzle', 'stories-add.json'), 'utf8')).stories;
-const A7 = JSON.parse(fs.readFileSync(path.join(here, 'a7', 'box2-add.json'), 'utf8')).groups;
+const A7 = ['box2-add.json', 'box2r2-add.json'].flatMap((f) => JSON.parse(fs.readFileSync(path.join(here, 'a7', f), 'utf8')).groups); // round 2 added Dec 22
 function withTags(era) {
   const raw = fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8');
   const d = JSON.parse(raw);
