@@ -242,14 +242,17 @@ def export(sub, fname):
 def magenta_fraction():
     """Whole-image share of magenta pixels in the render target (same rule as check.ps1)."""
     px = unreal.RenderingLibrary.read_render_target(OBJ['world'], OBJ['rt'], True)
-    n = len(px)
-    if n == 0:
+    if not px:
         return 1.0
+    n = len(px)
     m = 0
-    for c in px:
+    k = 0
+    for i in range(0, n, 16):  # every 16th pixel: plenty for a 1% limit, and quick inside one tick
+        c = px[i]
+        k += 1
         if c.r >= 247 and c.g <= 8 and c.b >= 247:
             m += 1
-    return m / float(n)
+    return m / float(k)
 
 
 def wait(ticks, seconds):
@@ -271,9 +274,11 @@ def run_method(method):
         if not baseline(role):
             log('NOTE baseline or change did not read back for %s' % role)
         cap.set_editor_property('capture_every_frame', False)
-        unreal.RenderingLibrary.clear_render_target2d(OBJ['world'], OBJ['rt'], unreal.LinearColor(1.0, 0.0, 1.0, 1.0))
-        for _ in wait(2, 0.0):
+        # Property changes can queue a deferred capture (component re-register): let those finish first,
+        # then clear and export the proof in the same tick, so nothing can draw between the two.
+        for _ in wait(10, 0.5):
             yield
+        unreal.RenderingLibrary.clear_render_target2d(OBJ['world'], OBJ['rt'], unreal.LinearColor(1.0, 0.0, 1.0, 1.0))
         rel, path = export(sub, 'clear_%s.png' % role)
         if rel:
             log('CLEARFILE %s %s role=%s method=%s' % (rel, sha256(path), role, method))

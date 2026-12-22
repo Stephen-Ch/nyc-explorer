@@ -15,6 +15,7 @@ param(
     [switch]$NoOpen
 )
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = 'Tls12'  # a new powershell.exe does not inherit this; internet time needs it
 . (Join-Path $PSScriptRoot 'check.ps1')
 $WaitMinutes = 8
 
@@ -57,8 +58,8 @@ if (-not $Worker) {
     if ($Kind -eq 'run1' -and (Test-Path -LiteralPath $view)) {
         Write-Host ('PICTURE ' + $view + ' sha256 ' + (Get-FileHash -Algorithm SHA256 -LiteralPath $view).Hash.ToLowerInvariant())
         if (-not $NoOpen) {
-            try { Start-Process -FilePath $view -ErrorAction Stop }
-            catch { try { Start-Process -FilePath 'mspaint.exe' -ArgumentList ('"' + $view + '"') -ErrorAction Stop } catch { Write-Host 'Could not open the picture; that is fine.' } }
+            try { Start-Process -FilePath 'mspaint.exe' -ArgumentList ('"' + $view + '"') -ErrorAction Stop }
+            catch { try { Start-Process -FilePath $view -ErrorAction Stop } catch { Write-Host 'Could not open the picture; that is fine.' } }
         }
     }
     if ($endLine -match 'RUN END PASS') {
@@ -184,7 +185,9 @@ try {
                 }
                 $oeng = Join-Path $oa 'engine.log'
                 if (Test-Path -LiteralPath $oeng) {
-                    foreach ($x in @(Select-String -LiteralPath $oeng -Pattern 'SceneCapture|Exposure|LogPython: Error' | Select-Object -First 10)) { L ('OLD engine.log ' + $x.Line.Trim()) }
+                    foreach ($pat in @('SceneCapture', 'Exposure', 'LogPython: Error')) {
+                        foreach ($x in @(Select-String -LiteralPath $oeng -Pattern $pat | Select-Object -First 5)) { L ('OLD engine.log ' + $x.Line.Trim()) }
+                    }
                 }
                 foreach ($nm in @('out_0.png', 'cap\main.png')) {
                     $op = Join-Path $oa $nm

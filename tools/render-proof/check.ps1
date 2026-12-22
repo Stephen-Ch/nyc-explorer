@@ -109,8 +109,10 @@ function Test-Attempt([string]$Dir, [string]$Nonce, [string]$Gpu = 'A10G') {
                 $d = Test-File $py $Dir 'FILE' $role $method
                 $dc = Test-File $py $Dir 'CLEARFILE' $role $method
                 $state = 'unreadable'
-                if ($d.Ok) {
-                    if ($d.Stats.Magenta -gt 0.5) { $state = 'magenta' }
+                $bl = @($py | Where-Object { $_.Msg -like ('BASELINE OK ' + $role + ' *') }).Count -gt 0
+                if (-not $bl) { $state = 'baseline BAD' }
+                elseif ($d.Ok) {
+                    if ($d.Stats.Magenta -gt 0.01) { $state = 'magenta' }
                     elseif ($m.Ok -and $d.Stats.RgbHash -eq $m.Stats.RgbHash) { $state = 'same RGB as main' }
                     else { $state = 'changed' }
                 }
@@ -133,7 +135,7 @@ function Get-Diagnosis($Res) {
     if (-not $m -or -not $m.Stats) { return @('DIAGNOSIS INCONCLUSIVE: no readable main picture') }
     if ($m.Stats.Magenta -gt 0.01) { $out += 'DIAGNOSIS main still magenta: the capture did not draw' }
     foreach ($d in $Res.Diags) {
-        if (-not $d.Stats) { continue }
+        if (-not $d.Stats -or $d.State -eq 'baseline BAD') { $out += ('DIAGNOSIS ' + $d.Role + ' INCONCLUSIVE (' + $d.State + ')'); continue }
         if ($d.Role -eq 'diag_exp') {
             if ($d.State -eq 'same RGB as main') { $out += 'DIAGNOSIS exposure change had no effect: exposure ignored or capture not redrawn' }
             elseif ($d.Stats.Mean -lt $m.Stats.Mean - 5) { $out += 'DIAGNOSIS exposure works (bias -2 is darker)' }
