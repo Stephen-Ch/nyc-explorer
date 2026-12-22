@@ -134,7 +134,7 @@ const FILES = [
 const clipRefs = new Set();
 for (const e of ['1852', '1877', '1902']) {
   for (const g of JSON.parse(fs.readFileSync(path.join(work, 'out-a2', `stories.${e}.v1.json`), 'utf8')).groups) {
-    for (const s of g.stories) if (s.clip) clipRefs.add(s.clip);
+    for (const s of g.stories) if (s.clip && !FW.drop.includes(s.id)) clipRefs.add(s.clip); // dropped stories (Five Ws) ship no clip
   }
 }
 for (const rel of [...clipRefs].sort()) FILES.push([rel, () => fs.readFileSync(path.join(work, 'out-a2', rel))]);

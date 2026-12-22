@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const root = path.resolve(process.argv[2]);
 const port = Number(process.argv[3] || 8787);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css; charset=utf-8',
+const TYPES = { '.jpg': 'image/jpeg', '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 const headers = {};
 let inAll = false;
