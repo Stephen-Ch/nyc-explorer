@@ -1,13 +1,17 @@
-# Plan 80 amendment A1 (render proof). Runs inside UnrealEditor-Cmd through -ExecutePythonScript.
-# Opens the plan 78 level, adds lights, a sky and a ground in memory only, and saves three pictures
-# of the blocks through a SceneCapture2D. Never saves the level.
+# Plan 80 amendment A1 (render proof), fix 1. Runs inside UnrealEditor-Cmd through -ExecutePythonScript.
+# Opens the plan 78 level, adds lights, a sky and a ground in memory only, and saves four pictures
+# (one main picture that is judged, three one-change diagnostics) through a SceneCapture2D.
+# Before every capture the render target is cleared to magenta and that clear is exported as proof.
+# Never saves the level.
 #
 # Everything it reports goes to <dir>/py.log, written and flushed here, because Python print and
 # unreal.log do not reach UnrealEditor-Cmd's -stdout log (seen in the plan 78 logs).
 # py.log lines: "<ISO time> <MESSAGE>". The checks in check.ps1 read these messages:
-#   KEEPALIVE OK, BLOCKS <n>, SETTINGS OK, FILE <name> <sha256>, RENDER DONE <nonce>
+#   KEEPALIVE OK, BLOCKS <n>, SETTINGS OK, BASELINE OK <role>,
+#   CLEARFILE <rel path> <sha256> role=<role> method=<m>, FILE <rel path> <sha256> role=<role> method=<m>,
+#   METHOD USED <m>, RENDER DONE <nonce>
 #
-# Args: --dir <attempt folder, forward slashes> --name <file prefix> --nonce <hex>
+# Args: --dir <attempt folder, forward slashes> --name <unused prefix> --nonce <hex> [--method auto|capture|every]
 import datetime
 import hashlib
 import os
@@ -18,14 +22,22 @@ import unreal
 
 LEVEL = '/Game/Plan78/L_Union1854'
 WIDTH, HEIGHT = 1280, 720
-BIASES = ((-2.0, 'm2'), (0.0, '0'), (2.0, 'p2'), (4.0, 'p4'))
+MAIN_BIAS = 0.0
+DIAG_BIAS = -2.0
+PLANE_MAIN = 4.0      # ground plane size as a multiple of the blocks' size (fix 1: was 1.6)
+PLANE_DIAG = 1.6      # the Dec 21 size, for the diag_plane control
+FILL_INTENSITY = 3.0  # 0.3 of the sun
 WARM_SECONDS = 30.0
 WARM_TICKS = 60
-TICKS_AFTER_CAPTURE = 3
+CAPTURE_TICKS = 15
+CAPTURE_SECONDS = 1.5
+EVERY_TICKS = 30
+MAGENTA_LIMIT = 0.01
+ROLES = ('main', 'diag_exp', 'diag_plane', 'diag_nofill')
 
-A = {'dir': None, 'name': 'out', 'nonce': None}
+A = {'dir': None, 'name': 'out', 'nonce': None, 'method': 'auto'}
 LOG = None
-STATE = {'handle': None, 'phase': 'warm', 't0': None, 'ticks': 0, 'i': 0, 'wait': 0, 'done': False}
+STATE = {'handle': None, 'gen': None, 'done': False}
 OBJ = {}
 
 
@@ -60,13 +72,15 @@ def parse_args():
     i = 0
     while i < len(argv):
         k = argv[i]
-        if k in ('--dir', '--name', '--nonce') and i + 1 < len(argv):
+        if k in ('--dir', '--name', '--nonce', '--method') and i + 1 < len(argv):
             A[k[2:]] = argv[i + 1]
             i += 2
         else:
             raise SystemExit('unknown argument: %s' % k)
     if not A['dir'] or not A['nonce']:
         raise SystemExit('need --dir and --nonce')
+    if A['method'] not in ('auto', 'capture', 'every'):
+        raise SystemExit('bad --method: %s' % A['method'])
 
 
 def sha256(path):
@@ -128,6 +142,7 @@ def setup():
     size = max(hi[0] - lo[0], hi[1] - lo[1], 1000.0)
     log('BOUNDS lo=%s hi=%s' % ([round(v) for v in lo], [round(v) for v in hi]))
 
+    OBJ['size'] = size
     sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(cx, cy, hi[2] + 1000), unreal.Rotator(roll=0.0, pitch=-50.0, yaw=-20.0))
     sun_c = comp_of(sun, unreal.DirectionalLightComponent)
     sun_c.set_editor_property('intensity', 10.0)
@@ -135,6 +150,15 @@ def setup():
         sun_c.set_editor_property('atmosphere_sun_light', True)
     except Exception as e:  # noqa: BLE001
         log('NOTE atmosphere_sun_light: %r' % (e,))
+    fill = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(cx, cy, hi[2] + 1000), unreal.Rotator(roll=0.0, pitch=-50.0, yaw=160.0))
+    fill_c = comp_of(fill, unreal.DirectionalLightComponent)
+    fill_c.set_editor_property('intensity', FILL_INTENSITY)
+    fill_c.set_editor_property('cast_shadows', False)
+    try:
+        fill_c.set_editor_property('atmosphere_sun_light', False)
+    except Exception as e:  # noqa: BLE001
+        log('NOTE fill atmosphere_sun_light: %r' % (e,))
+    OBJ['fill'] = fill_c
     eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(cx, cy, 0), unreal.Rotator(0, 0, 0))
     sky = eas.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(cx, cy, hi[2] + 500), unreal.Rotator(0, 0, 0))
     sky_c = comp_of(sky, unreal.SkyLightComponent)
@@ -147,8 +171,9 @@ def setup():
     ground = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, lo[2] - 5.0), unreal.Rotator(0, 0, 0))
     plane = unreal.load_asset('/Engine/BasicShapes/Plane')
     ground.static_mesh_component.set_static_mesh(plane)
-    ground.set_actor_scale3d(unreal.Vector(size * 1.6 / 100.0, size * 1.6 / 100.0, 1.0))
-    log('LIGHTS sun sky atmosphere ground added (not saved)')
+    OBJ['ground'] = ground
+    set_plane(PLANE_MAIN)
+    log('LIGHTS sun fill sky atmosphere ground added (not saved)')
 
     dist = size * 0.75
     cam_loc = unreal.Vector(cx, cy + dist * 0.55, hi[2] + dist)
@@ -159,60 +184,152 @@ def setup():
     cap.set_editor_property('texture_target', rt)
     cap.set_editor_property('capture_source', unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
     cap.set_editor_property('capture_every_frame', True)
+    try:
+        cap.set_editor_property('composite_mode', unreal.SceneCaptureCompositeMode.SCCM_OVERWRITE)
+    except Exception as e:  # noqa: BLE001
+        log('NOTE composite_mode: %r' % (e,))
     log('CAMERA at %s looking %s' % ([round(cam_loc.x), round(cam_loc.y), round(cam_loc.z)], cam_rot))
-    ok = set_exposure(cap, BIASES[0][0])
+    ok = set_exposure(cap, MAIN_BIAS)
     if not ok:
         raise RuntimeError('exposure settings did not read back')
     log('SETTINGS OK')
     OBJ.update(world=world, cap=cap, rt=rt)
 
 
+def set_plane(mult):
+    k = OBJ['size'] * mult / 100.0
+    OBJ['ground'].set_actor_scale3d(unreal.Vector(k, k, 1.0))
+
+
+def plane_mult():
+    return round(OBJ['ground'].get_actor_scale3d().x * 100.0 / OBJ['size'], 2)
+
+
+def baseline(role):
+    """Restore the full main scene, read it back, then apply this role's one change."""
+    ok = set_exposure(OBJ['cap'], MAIN_BIAS)
+    set_plane(PLANE_MAIN)
+    OBJ['fill'].set_editor_property('intensity', FILL_INTENSITY)
+    ok = ok and plane_mult() == PLANE_MAIN and abs(OBJ['fill'].get_editor_property('intensity') - FILL_INTENSITY) < 1e-3
+    log('BASELINE %s %s plane=%s fill=%s' % ('OK' if ok else 'BAD', role, plane_mult(), OBJ['fill'].get_editor_property('intensity')))
+    if role == 'diag_exp':
+        ok = set_exposure(OBJ['cap'], DIAG_BIAS) and ok
+    elif role == 'diag_plane':
+        set_plane(PLANE_DIAG)
+        log('CHANGE plane=%s' % plane_mult())
+    elif role == 'diag_nofill':
+        OBJ['fill'].set_editor_property('intensity', 0.0)
+        log('CHANGE fill=%s' % OBJ['fill'].get_editor_property('intensity'))
+    return ok
+
+
+def export(sub, fname):
+    """Export the render target to <dir>/<sub>/<fname>; return (relative path, full path) or (None, None)."""
+    folder = os.path.join(A['dir'], sub)
+    unreal.RenderingLibrary.export_render_target(OBJ['world'], OBJ['rt'], folder, fname)
+    path = os.path.join(folder, fname)
+    if not os.path.exists(path):
+        # some engine versions add their own extension: take the newest file that starts with the name
+        cands = sorted((f for f in os.listdir(folder) if f.startswith(fname)),
+                       key=lambda f: os.path.getmtime(os.path.join(folder, f)))
+        if not cands:
+            return None, None
+        fname = cands[-1]
+        path = os.path.join(folder, fname)
+    return sub + '/' + fname, path
+
+
+def magenta_fraction():
+    """Whole-image share of magenta pixels in the render target (same rule as check.ps1)."""
+    px = unreal.RenderingLibrary.read_render_target(OBJ['world'], OBJ['rt'], True)
+    n = len(px)
+    if n == 0:
+        return 1.0
+    m = 0
+    for c in px:
+        if c.r >= 247 and c.g <= 8 and c.b >= 247:
+            m += 1
+    return m / float(n)
+
+
+def wait(ticks, seconds):
+    t = time.time()
+    k = 0
+    while k < ticks or time.time() - t < seconds:
+        k += 1
+        yield
+
+
+def run_method(method):
+    """Clear, prove the clear, capture, export: for every role, with one method. Returns main's magenta share."""
+    sub = 'cap' if method == 'capture' else 'every'
+    os.makedirs(os.path.join(A['dir'], sub), exist_ok=True)
+    log('METHOD TRY %s' % method)
+    main_mag = 1.0
+    for role in ROLES:
+        cap = OBJ['cap']
+        if not baseline(role):
+            log('NOTE baseline or change did not read back for %s' % role)
+        cap.set_editor_property('capture_every_frame', False)
+        unreal.RenderingLibrary.clear_render_target2d(OBJ['world'], OBJ['rt'], unreal.LinearColor(1.0, 0.0, 1.0, 1.0))
+        for _ in wait(2, 0.0):
+            yield
+        rel, path = export(sub, 'clear_%s.png' % role)
+        if rel:
+            log('CLEARFILE %s %s role=%s method=%s' % (rel, sha256(path), role, method))
+        else:
+            log('NOTE clear export wrote no file for %s' % role)
+        if method == 'capture':
+            cap.capture_scene()
+            for _ in wait(CAPTURE_TICKS, CAPTURE_SECONDS):
+                yield
+        else:
+            cap.set_editor_property('capture_every_frame', True)
+            for _ in wait(EVERY_TICKS, CAPTURE_SECONDS):
+                yield
+            cap.set_editor_property('capture_every_frame', False)
+            for _ in wait(2, 0.0):
+                yield
+        if role == 'main':
+            main_mag = magenta_fraction()
+            log('MAGENTA main %.4f method=%s' % (main_mag, method))
+        rel, path = export(sub, '%s.png' % role)
+        if rel:
+            log('FILE %s %s role=%s method=%s bytes=%d' % (rel, sha256(path), role, method, os.path.getsize(path)))
+        else:
+            log('NOTE export wrote no file for %s' % role)
+    OBJ['main_mag'] = main_mag
+
+
+def sequence():
+    """One generator step per editor tick."""
+    t0 = time.time()
+    ticks = 0
+    while time.time() - t0 < WARM_SECONDS or ticks < WARM_TICKS:
+        ticks += 1
+        yield
+    log('WARM done after %d ticks (shader state: not readable from Python; waited %.0f s)' % (ticks, time.time() - t0))
+    first = 'every' if A['method'] == 'every' else 'capture'
+    for _ in run_method(first):
+        yield
+    used = first
+    if A['method'] == 'auto' and OBJ['main_mag'] > MAGENTA_LIMIT:
+        log('METHOD SWITCH main was %.4f magenta with capture_scene; retrying all captures with every_frame' % OBJ['main_mag'])
+        for _ in run_method('every'):
+            yield
+        used = 'every'
+    log('METHOD USED %s' % used)
+    log('LISTDIR %s' % sorted(os.listdir(A['dir'])))
+    log('RENDER DONE %s' % A['nonce'])
+
+
 def tick(delta):
     try:
         if STATE['done']:
             return
-        STATE['ticks'] += 1
-        if STATE['phase'] == 'warm':
-            if time.time() - STATE['t0'] >= WARM_SECONDS and STATE['ticks'] >= WARM_TICKS:
-                log('WARM done after %d ticks (shader state: not readable from Python; waited %.0f s)'
-                    % (STATE['ticks'], time.time() - STATE['t0']))
-                OBJ['cap'].set_editor_property('capture_every_frame', False)
-                STATE['phase'] = 'capture'
-            return
-        if STATE['phase'] == 'capture':
-            bias, tag = BIASES[STATE['i']]
-            if not set_exposure(OBJ['cap'], bias):
-                finish(False, 'exposure did not read back for bias %s' % bias)
-                return
-            OBJ['cap'].capture_scene()
-            STATE['wait'] = TICKS_AFTER_CAPTURE
-            STATE['phase'] = 'export'
-            return
-        if STATE['phase'] == 'export':
-            if STATE['wait'] > 0:
-                STATE['wait'] -= 1
-                return
-            bias, tag = BIASES[STATE['i']]
-            fname = '%s_%s.png' % (A['name'], tag)
-            unreal.RenderingLibrary.export_render_target(OBJ['world'], OBJ['rt'], A['dir'], fname)
-            path = os.path.join(A['dir'], fname)
-            if not os.path.exists(path):
-                # some engine versions add their own extension: take the newest file that starts with the name
-                cands = sorted((f for f in os.listdir(A['dir']) if f.startswith(fname)),
-                               key=lambda f: os.path.getmtime(os.path.join(A['dir'], f)))
-                if cands:
-                    fname = cands[-1]
-                    path = os.path.join(A['dir'], fname)
-            if os.path.exists(path):
-                log('FILE %s %s bias=%s bytes=%d' % (fname, sha256(path), bias, os.path.getsize(path)))
-            else:
-                log('NOTE export wrote no file for %s' % fname)
-            STATE['i'] += 1
-            if STATE['i'] < len(BIASES):
-                STATE['phase'] = 'capture'
-                return
-            log('LISTDIR %s' % sorted(os.listdir(A['dir'])))
-            log('RENDER DONE %s' % A['nonce'])
+        try:
+            next(STATE['gen'])
+        except StopIteration:
             finish(True)
     except Exception as e:  # noqa: BLE001
         finish(False, 'tick error: %r' % (e,))
@@ -242,7 +359,7 @@ def main():
     except Exception as e:  # noqa: BLE001
         finish(False, 'setup error: %r' % (e,))
         return
-    STATE['t0'] = time.time()
+    STATE['gen'] = sequence()
     STATE['handle'] = unreal.register_slate_post_tick_callback(tick)
     log('TICK registered; warming %.0f s and %d ticks' % (WARM_SECONDS, WARM_TICKS))
 

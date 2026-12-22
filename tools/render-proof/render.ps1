@@ -11,7 +11,8 @@ param(
     [int]$KillMinutes = 10,
     [string]$Gpu = 'A10G',
     [string]$Worker = '',
-    [string]$RunDir = ''
+    [string]$RunDir = '',
+    [switch]$NoOpen
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'check.ps1')
@@ -51,6 +52,15 @@ if (-not $Worker) {
             if ($exitSeen -ge 3) { Write-Host 'RUN END FAIL: the worker stopped without finishing.' -ForegroundColor Red; exit 1 }
         }
     }
+    # Fix 1, P3: after run 1, show the main picture so the screenshot Stephen sends includes it.
+    $view = Join-Path $run 'view.png'
+    if ($Kind -eq 'run1' -and (Test-Path -LiteralPath $view)) {
+        Write-Host ('PICTURE ' + $view + ' sha256 ' + (Get-FileHash -Algorithm SHA256 -LiteralPath $view).Hash.ToLowerInvariant())
+        if (-not $NoOpen) {
+            try { Start-Process -FilePath $view -ErrorAction Stop }
+            catch { try { Start-Process -FilePath 'mspaint.exe' -ArgumentList ('"' + $view + '"') -ErrorAction Stop } catch { Write-Host 'Could not open the picture; that is fine.' } }
+        }
+    }
     if ($endLine -match 'RUN END PASS') {
         Write-Host ('RENDER PASS (' + $Kind + ')') -ForegroundColor Green
         if ($Kind -eq 'run1') { Write-Host 'Send Claude a screenshot of this window.' }
@@ -71,12 +81,13 @@ function L([string]$m) {
     }
 }
 # Internet time (Date header), so a paused machine whose clock did not move cannot fake run 2 timing.
+# The fetching rules live in check.ps1 (Get-NetTime) so the tests can reach them.
+$script:lastNet = $null
 function L-NetTime([string]$Tag) {
-    try {
-        $h = Invoke-WebRequest -UseBasicParsing -Method Head -Uri 'https://github.com/' -TimeoutSec 20 -ErrorAction Stop
-        $t = [DateTimeOffset]::Parse($h.Headers['Date'], [Globalization.CultureInfo]::InvariantCulture)
-        L ('NETTIME ' + $Tag + ' ' + $t.ToUniversalTime().ToString('o'))
-    } catch { L ('NETTIME ' + $Tag + ' not available') }
+    $r = Get-NetTime -Urls @('https://github.com/', 'https://www.microsoft.com/', 'https://github.com/') -Last $script:lastNet
+    foreach ($x in $r.Notes) { L ('NETTIME ' + $x) }
+    if ($r.Time) { $script:lastNet = $r.Time; L ('NETTIME ' + $Tag + ' ' + $r.Time.ToUniversalTime().ToString('o')) }
+    else { L ('NETTIME ' + $Tag + ' not available') }
 }
 # Bytes this machine has sent: the Vagon video stream should drop a lot once the tab is closed (shown, not judged).
 function L-NetSent([string]$Tag) {
@@ -96,12 +107,12 @@ function New-Nonce {
     -join ($b | ForEach-Object { $_.ToString('x2') })
 }
 
-function Invoke-Attempt([string]$Dir, [string]$Mode, [string]$Nonce, [int]$N) {
+function Invoke-Attempt([string]$Dir, [string]$Mode, [string]$Method, [string]$Nonce, [int]$N) {
     New-Item -ItemType Directory -Path $Dir | Out-Null
     $py = (Join-Path $PSScriptRoot 'render.py') -replace '\\', '/'
     $d = $Dir -replace '\\', '/'
     $up = $UProject -replace '\\', '/'
-    $a = ('"{0}" -ExecutePythonScript="{1} --dir {2} --name out --nonce {3}" -unattended -nosplash -stdout -ABSLOG="{2}/engine.log"' -f $up, $py, $d, $Nonce)
+    $a = ('"{0}" -ExecutePythonScript="{1} --dir {2} --name out --nonce {3} --method {4}" -unattended -nosplash -stdout -ABSLOG="{2}/engine.log"' -f $up, $py, $d, $Nonce, $Method)
     if ($Mode -eq 'offscreen') { $a += ' -RenderOffscreen' }
     L ('ATTEMPT ' + $N + ' ' + $Mode + ' START')
     L ('COMMAND "' + $Editor + '" ' + $a)
@@ -143,27 +154,56 @@ function Invoke-Attempt([string]$Dir, [string]$Mode, [string]$Nonce, [int]$N) {
     if ($proc.HasExited) { $code = $proc.ExitCode }
     L ('EDITOR EXIT ' + $code + $(if ($killed) { ' (killed)' } else { '' }))
     $r = Test-Attempt -Dir $Dir -Nonce $Nonce -Gpu $Gpu
-    foreach ($img in $r.Images) { L ('IMAGE ' + $img.Name + ' ' + $img.Note) }
+    L ('METHOD ' + $(if ($r.Method) { $r.Method } else { 'unknown' }))
+    foreach ($img in $r.Images) { L ('IMAGE ' + $img.Role + ' ' + $img.Name + ' ' + $img.Note) }
+    foreach ($dg in $r.Diags) { L ('DIAG ' + $dg.Role + ' ' + $dg.State + '; ' + $dg.ClearNote + '; ' + $dg.Note) }
+    foreach ($x in (Get-Diagnosis $r)) { L $x }
     foreach ($x in $r.Reasons) { L ('CHECK ' + $x) }
     L ('ATTEMPT ' + $N + ' ' + $Mode + ' ' + $(if ($r.Pass) { 'PASS' } else { 'FAIL' }))
-    return [bool]$r.Pass
+    return $r
 }
 
 try {
+    Import-PixelCheck
     $nonce = New-Nonce
     Set-Content -LiteralPath (Join-Path $RunDir 'nonce.txt') -Value $nonce -Encoding ASCII
     L ('RUN ' + $Kind + ' nonce ' + $nonce)
     L ('MINUTE ' + $MinuteSeconds + ' s')
     $modes = @('offscreen', 'onscreen')
+    $method = 'auto'
+    if ($Kind -eq 'run1') {
+        # Fix 1, C5: print the evidence of the newest earlier run 1 still on disk (free, about a second).
+        try {
+            $old = Get-ChildItem -LiteralPath $Root -Directory -Filter 'run-*-run1' | Where-Object { $_.FullName -ne $RunDir } | Sort-Object Name -Descending | Select-Object -First 1
+            if ($old) {
+                $oa = Join-Path $old.FullName 'a1'
+                $opy = Join-Path $oa 'py.log'
+                if (Test-Path -LiteralPath $opy) {
+                    $hs = @(Get-Content -LiteralPath $opy | Where-Object { $_ -match ' FILE \S+ ([0-9a-f]{64})' } | ForEach-Object { $Matches[1] })
+                    L ('OLD ' + $old.Name + ' FILE lines ' + $hs.Count + ', distinct hashes ' + @($hs | Sort-Object -Unique).Count)
+                }
+                $oeng = Join-Path $oa 'engine.log'
+                if (Test-Path -LiteralPath $oeng) {
+                    foreach ($x in @(Select-String -LiteralPath $oeng -Pattern 'SceneCapture|Exposure|LogPython: Error' | Select-Object -First 10)) { L ('OLD engine.log ' + $x.Line.Trim()) }
+                }
+                foreach ($nm in @('out_0.png', 'cap\main.png')) {
+                    $op = Join-Path $oa $nm
+                    if (Test-Path -LiteralPath $op) { L ('OLD ' + $nm + ' ' + ([RenderProof.PixelCheck]::Check($op)).ToString()); break }
+                }
+            }
+        } catch { L ('OLD evidence not readable: ' + $_.Exception.Message) }
+    }
     if ($Kind -eq 'run2') {
         $since = (Get-Date).AddHours(-3)
         $r1 = Get-ChildItem -LiteralPath $Root -Directory -Filter 'run-*-run1' | Where-Object { $_.CreationTime -ge $since } | Sort-Object Name -Descending | Select-Object -First 1
         if (-not $r1) { L 'NO RUN 1 FOLDER FROM THE LAST 3 HOURS'; L 'RUN END FAIL'; exit 1 }
         $mf = Join-Path $r1.FullName 'mode.txt'
         if (-not (Test-Path -LiteralPath $mf)) { L ('NEWEST RUN 1 HAS NO mode.txt (it did not pass): ' + $r1.Name); L 'RUN END FAIL'; exit 1 }
-        $mode = ((Get-Content -LiteralPath $mf) | Where-Object { $_ -like 'mode=*' } | Select-Object -First 1) -replace '^mode=', ''
-        if ($mode -notin @('offscreen', 'onscreen')) { L ('BAD mode.txt in ' + $r1.Name); L 'RUN END FAIL'; exit 1 }
-        L ('MODE ' + $mode + ' from ' + $r1.Name)
+        $mt = Get-Content -LiteralPath $mf
+        $mode = ($mt | Where-Object { $_ -like 'mode=*' } | Select-Object -First 1) -replace '^mode=', ''
+        $method = ($mt | Where-Object { $_ -like 'method=*' } | Select-Object -First 1) -replace '^method=', ''
+        if ($mode -notin @('offscreen', 'onscreen') -or $method -notin @('capture', 'every')) { L ('BAD mode.txt in ' + $r1.Name); L 'RUN END FAIL'; exit 1 }
+        L ('MODE ' + $mode + ' method ' + $method + ' from ' + $r1.Name)
         $modes = @($mode)
         L-NetSent 'before waiting'
         L ('WAITING ' + $WaitMinutes + ' minutes. Close the Vagon tab now.')
@@ -188,13 +228,19 @@ try {
     if (-not (Test-Path -LiteralPath $Editor)) { L ('NO EDITOR ' + $Editor); L 'RUN END FAIL'; exit 1 }
     $n = 0
     $passed = $null
+    $last = $null
     foreach ($m in $modes) {
         $n++
-        if (Invoke-Attempt -Dir (Join-Path $RunDir ('a' + $n)) -Mode $m -Nonce $nonce -N $n) { $passed = $m; break }
+        $last = Invoke-Attempt -Dir (Join-Path $RunDir ('a' + $n)) -Mode $m -Method $method -Nonce $nonce -N $n
+        if ($last.Pass) { $passed = $m; break }
+    }
+    if ($last -and $last.Best -and (Test-Path -LiteralPath $last.Best.Path)) {
+        try { [RenderProof.PixelCheck]::SaveOpaque($last.Best.Path, (Join-Path $RunDir 'view.png')); L ('VIEW ' + $last.Best.Name + ' -> view.png') }
+        catch { L ('VIEW not saved: ' + $_.Exception.Message) }
     }
     if ($passed -and $Kind -eq 'run1') {
-        Set-Content -LiteralPath (Join-Path $RunDir 'mode.txt') -Value @(('nonce=' + $nonce), ('mode=' + $passed)) -Encoding ASCII
-        L ('MODE SAVED ' + $passed)
+        Set-Content -LiteralPath (Join-Path $RunDir 'mode.txt') -Value @(('nonce=' + $nonce), ('mode=' + $passed), ('method=' + $last.Method)) -Encoding ASCII
+        L ('MODE SAVED ' + $passed + ' method ' + $last.Method)
     }
     if ($Kind -eq 'run2') { L-NetTime 'end' }
     if ($passed) { L 'RUN END PASS' } else { L 'RUN END FAIL' }

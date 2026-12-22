@@ -27,7 +27,7 @@ foreach ($kind in @('run1', 'run2')) {
     Out-Line ($kind.ToUpper() + ' folder ' + $dir.Name)
     if ($hb) { Out-Line ('  last heartbeat ' + $hb.Time.ToString('o') + ' ' + $hb.Msg) } else { Out-Line '  no heartbeat lines' }
     if ($end) { Out-Line ('  render.log says ' + $end.Msg) } else { Out-Line '  render.log has no RUN END (the run did not finish)' }
-    foreach ($m in ($rl | Where-Object { $_.Msg -match '^(NVIDIA-SMI|DISPLAY|SESSIONS|MODE|NETTIME|NETSENT) ' })) { Out-Line ('  ' + $m.Msg) }
+    foreach ($m in ($rl | Where-Object { $_.Msg -match '^(NVIDIA-SMI|DISPLAY|SESSIONS|MODE|NETTIME|NETSENT|OLD) ' })) { Out-Line ('  ' + $m.Msg) }
     $attempts = @(Get-ChildItem -LiteralPath $dir.FullName -Directory -Filter 'a*' | Sort-Object Name)
     if ($attempts.Count -eq 0 -or -not $nonce) { Out-Line '  no attempts'; $verdict[$kind] = 'FAIL'; continue }
     $chosen = $null
@@ -38,7 +38,10 @@ foreach ($kind in @('run1', 'run2')) {
         if ($r.Pass) { break }
     }
     Out-Line ('  attempt ' + $chosen.Name + ': ' + $(if ($res.Pass) { 'pictures and logs PASS' } else { 'FAIL' }))
-    foreach ($img in $res.Images) { Out-Line ('    ' + $img.Name + ' ' + $img.Note) }
+    Out-Line ('    capture method ' + $(if ($res.Method) { $res.Method } else { 'unknown' }))
+    foreach ($img in $res.Images) { Out-Line ('    main ' + $img.Name + ' ' + $img.Note) }
+    foreach ($dg in $res.Diags) { Out-Line ('    ' + $dg.Role + ': ' + $dg.State + '; ' + $dg.ClearNote + '; ' + $dg.Note) }
+    foreach ($x in (Get-Diagnosis $res)) { Out-Line ('    ' + $x) }
     foreach ($x in $res.Reasons) { Out-Line ('    problem: ' + $x) }
     $ok = $res.Pass
     if ($kind -eq 'run2') {

@@ -55,6 +55,7 @@ if ($Action -eq 'summary') {
 } else {
     $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $get 'render.ps1'), '-Root', $Root, '-Kind', $Action,
         '-Editor', $Editor, '-UProject', $UProject, '-Gpu', $Gpu, '-MinuteSeconds', $MinuteSeconds, '-KillMinutes', $KillMinutes)
+    if ($NoWindow) { $a += '-NoOpen' }
 }
 & $ps @a
 exit $LASTEXITCODE

@@ -18,13 +18,17 @@ namespace RenderProof
         public double Mean;
         public double StdDev;
         public double TileSpread;
+        public double Magenta;      // share of pixels within 8 of (255,0,255)
+        public double BlackTop;     // pure-black share in the top quarter of rows
+        public double BlackRest;    // pure-black share in the other rows
+        public string RgbHash = ""; // SHA-256 of the RGB bytes only (first 16 hex), for "same picture" checks
         public bool Pass;
         public string Note = "";
         public override string ToString()
         {
-            return string.Format("{0}x{1} black={2:P1} mean={3:F1} std={4:F1} tiles={5:F1} {6}{7}",
+            return string.Format("{0}x{1} black={2:P1} (top {8:P1}, rest {9:P1}) magenta={10:P1} mean={3:F1} std={4:F1} tiles={5:F1} {6}{7}",
                 Width, Height, BlackFraction, Mean, StdDev, TileSpread, Pass ? "PASS" : "FAIL",
-                Note.Length > 0 ? " (" + Note + ")" : "");
+                Note.Length > 0 ? " (" + Note + ")" : "", BlackTop, BlackRest, Magenta);
         }
     }
 
@@ -230,7 +234,10 @@ namespace RenderProof
                 s.Height = h;
                 stride = w * 4;
                 long n = (long)s.Width * s.Height;
-                long black = 0;
+                long black = 0, blackTop = 0, magenta = 0, nTop = 0;
+                int topRows = s.Height / 4;
+                byte[] rgb = new byte[n * 3];
+                long q = 0;
                 double sum = 0, sumsq = 0;
                 double[] tile = new double[16];
                 long[] tileN = new long[16];
@@ -242,7 +249,11 @@ namespace RenderProof
                     {
                         int i = row + x * 4;
                         byte b = px[i], g = px[i + 1], r = px[i + 2];
-                        if (r == 0 && g == 0 && b == 0) black++;
+                        bool isBlack = r == 0 && g == 0 && b == 0;
+                        if (isBlack) black++;
+                        if (y < topRows) { nTop++; if (isBlack) blackTop++; }
+                        if (r >= 247 && g <= 8 && b >= 247) magenta++;
+                        rgb[q++] = r; rgb[q++] = g; rgb[q++] = b;
                         double lum = 0.299 * r + 0.587 * g + 0.114 * b;
                         sum += lum;
                         sumsq += lum * lum;
@@ -252,6 +263,11 @@ namespace RenderProof
                     }
                 }
                 s.BlackFraction = n > 0 ? (double)black / n : 1.0;
+                s.BlackTop = nTop > 0 ? (double)blackTop / nTop : 0;
+                s.BlackRest = n - nTop > 0 ? (double)(black - blackTop) / (n - nTop) : 0;
+                s.Magenta = n > 0 ? (double)magenta / n : 0;
+                using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create())
+                    s.RgbHash = BitConverter.ToString(h.ComputeHash(rgb)).Replace("-", "").Substring(0, 16).ToLowerInvariant();
                 s.Mean = n > 0 ? sum / n : 0;
                 s.StdDev = n > 0 ? Math.Sqrt(Math.Max(0, sumsq / n - s.Mean * s.Mean)) : 0;
                 double lo = double.MaxValue, hi = double.MinValue;

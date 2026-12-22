@@ -1,5 +1,7 @@
 // Plan 80 A1 R0 test: stands in for UnrealEditor-Cmd.exe. Records its RAW command line, then behaves as
-// FAKE_MODE says: good | black_offscreen | black | hang | linger | noadapter | nullrhi | wrongnonce.
+// FAKE_MODE says: good | black_offscreen | black | hang | linger | noadapter | nullrhi | wrongnonce |
+// magentamain (capture_scene main stays magenta, every_frame works) | allmagenta | partialmagenta | noclear | badclear.
+// Writes the fix 1 layout: <dir>/<cap|every>/clear_<role>.png, <role>.png, with CLEARFILE/FILE lines in py.log.
 // linger = finishes the pictures and RENDER DONE, starts a child process, then never exits (like an editor stuck at quit).
 using System;
 using System.Drawing;
@@ -20,25 +22,64 @@ public static class FakeEditor
             return BitConverter.ToString(s.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
     }
 
-    static void Picture(string path, bool black)
+    // kind: good | black | magenta | partial (30% magenta) | grey | topblack (good with a 15% black top band)
+    static void Picture(string path, string kind, double factor)
     {
         using (var b = new Bitmap(1280, 720, PixelFormat.Format32bppArgb))
         {
             using (var g = Graphics.FromImage(b))
             {
-                g.Clear(black ? Color.Black : Color.FromArgb(255, 120, 150, 190));
-                if (!black)
+                if (kind == "black") g.Clear(Color.Black);
+                else if (kind == "magenta") g.Clear(Color.FromArgb(255, 255, 0, 255));
+                else if (kind == "grey") g.Clear(Color.FromArgb(255, 128, 128, 128));
+                else
                 {
+                    g.Clear(Color.FromArgb(255, (int)(120 * factor), (int)(150 * factor), (int)(190 * factor)));
                     var rnd = new Random(7);
                     for (int i = 0; i < 300; i++)
                     {
-                        int v = rnd.Next(60, 230);
+                        int v = (int)(rnd.Next(60, 230) * factor);
                         using (var br = new SolidBrush(Color.FromArgb(255, v, v, v)))
                             g.FillRectangle(br, rnd.Next(0, 1240), rnd.Next(0, 690), rnd.Next(10, 60), rnd.Next(10, 40));
                     }
+                    if (kind == "partial")
+                        using (var br = new SolidBrush(Color.FromArgb(255, 255, 0, 255))) g.FillRectangle(br, 0, 0, 1280, 216);
+                    if (kind == "topblack")
+                        using (var br = new SolidBrush(Color.Black)) g.FillRectangle(br, 0, 0, 1280, 108);
                 }
             }
             b.Save(path, ImageFormat.Png);
+        }
+    }
+
+    static void WriteSet(StreamWriter w, string dir, string method, string mode, bool black, bool mainMagenta)
+    {
+        string sub = method == "capture" ? "cap" : "every";
+        Directory.CreateDirectory(Path.Combine(dir, sub));
+        foreach (var role in new[] { "main", "diag_exp", "diag_plane", "diag_nofill" })
+        {
+            w.WriteLine(Now() + " BASELINE OK " + role + " plane=4.0 fill=3.0");
+            string cf = sub + "/clear_" + role + ".png";
+            string cp = Path.Combine(dir, sub, "clear_" + role + ".png");
+            if (!(mode == "noclear" && role == "main"))
+            {
+                Picture(cp, (mode == "badclear" && role == "main") ? "grey" : "magenta", 1.0);
+                w.WriteLine(Now() + " CLEARFILE " + cf + " " + Sha(cp) + " role=" + role + " method=" + method);
+            }
+            string kind = "good"; double f = 1.0;
+            if (role == "main")
+            {
+                if (black) kind = "black";
+                else if (mainMagenta) kind = "magenta";
+                else if (mode == "partialmagenta") kind = "partial";
+            }
+            else if (role == "diag_exp") f = 0.5;
+            else if (role == "diag_plane") kind = "topblack";
+            if (role == "main") w.WriteLine(Now() + " MAGENTA main " + (kind == "magenta" ? "1.0000" : "0.0000") + " method=" + method);
+            string ff = sub + "/" + role + ".png";
+            string fp = Path.Combine(dir, sub, role + ".png");
+            Picture(fp, kind, f);
+            w.WriteLine(Now() + " FILE " + ff + " " + Sha(fp) + " role=" + role + " method=" + method + " bytes=" + new FileInfo(fp).Length);
         }
     }
 
@@ -52,6 +93,8 @@ public static class FakeEditor
         var inner = m.Groups[1].Value;
         var d = Regex.Match(inner, "--dir (\\S+)");
         var n = Regex.Match(inner, "--nonce (\\S+)");
+        var mt = Regex.Match(inner, "--method (\\S+)");
+        string method = mt.Success ? mt.Groups[1].Value : "auto";
         if (!d.Success || !n.Success) { Console.Error.WriteLine("dir or nonce missing: " + inner); return 6; }
         string dir = d.Groups[1].Value.Replace('/', '\\');
         Directory.CreateDirectory(dir);
@@ -73,12 +116,22 @@ public static class FakeEditor
             w.WriteLine(Now() + " KEEPALIVE OK");
             w.WriteLine(Now() + " BLOCKS 610");
             w.WriteLine(Now() + " SETTINGS OK");
-            foreach (var tag in new[] { "m2", "0", "p2" })
+            if (method == "every")
             {
-                string f = "out_" + tag + ".png";
-                string p = Path.Combine(dir, f);
-                Picture(p, black);
-                w.WriteLine(Now() + " FILE " + f + " " + Sha(p) + " bias=0 bytes=" + new FileInfo(p).Length);
+                WriteSet(w, dir, "every", mode, black, mode == "allmagenta");
+                w.WriteLine(Now() + " METHOD USED every");
+            }
+            else
+            {
+                bool capMag = mode == "magentamain" || mode == "allmagenta";
+                WriteSet(w, dir, "capture", mode, black, capMag);
+                if (capMag && method == "auto")
+                {
+                    w.WriteLine(Now() + " METHOD SWITCH");
+                    WriteSet(w, dir, "every", mode, black, mode == "allmagenta");
+                    w.WriteLine(Now() + " METHOD USED every");
+                }
+                else w.WriteLine(Now() + " METHOD USED capture");
             }
             string nonce = mode == "wrongnonce" ? "0000" : n.Groups[1].Value;
             w.WriteLine(Now() + " RENDER DONE " + nonce);
