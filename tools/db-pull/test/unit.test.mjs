@@ -193,8 +193,27 @@ test('launchers: three double-click files call _launch.cmd with real, dry, selft
   assert.ok(core.indexOf('set "NYC_READER_PW="') < core.indexOf('Read-Host -AsSecureString'), 'cleared before asking');
   assert.ok(core.indexOf('npm ci') < core.indexOf('Read-Host'), 'install before the prompt');
   assert.match(core, /choice \/c G \/n/);
-  assert.match(core, /if not errorlevel 1 goto :nogo/);
+  assert.ok(core.includes('if not "%ERRORLEVEL%"=="1" goto :nogo'), 'only G (errorlevel exactly 1) goes on');
+  assert.ok(core.includes('if not defined NODEMAJOR goto :nonode'));
   assert.ok(!/echo[^\r\n]*%NYC_READER_PW%/i.test(core), 'never echoes the password');
   assert.ok(!/set \/p/i.test(core), 'no visible prompt');
   assert.match(core, /node pull\.mjs try --dry/);
+});
+
+import { spawnSync } from 'node:child_process';
+test('rule W: --selftest prints only the line, exits 0, never loads pg (a stub that throws on load), and removes the variable', () => {
+  const dir = fs.mkdtempSync(new URL('../', import.meta.url).pathname + '.st-');
+  try {
+    fs.mkdirSync(dir + '/node_modules/pg', { recursive: true });
+    fs.writeFileSync(dir + '/node_modules/pg/package.json', '{"name":"pg","main":"i.js"}');
+    fs.writeFileSync(dir + '/node_modules/pg/i.js', 'throw new Error("pg loaded")');
+    for (const f of ['pull.mjs', 'lib.mjs', 'config.json']) fs.copyFileSync(new URL('../' + f, import.meta.url), dir + '/' + f);
+    fs.appendFileSync(dir + '/pull.mjs', '\nif (process.env.NYC_READER_PW !== undefined) console.log("LEAK");\n');
+    const r = spawnSync(process.execPath, ['pull.mjs', '--selftest'], { cwd: dir, env: { ...process.env, NYC_READER_PW: 'TEST_abc!' }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^ {2}password received: 9 chars, does NOT start with npg_, test sha256 [0-9a-f]{8}\n$/);
+    assert.ok(!r.stdout.includes('abc!'));
+    const d = spawnSync(process.execPath, ['pull.mjs', 'try', '--dry'], { cwd: dir, env: { ...process.env, NYC_READER_PW: '' }, encoding: 'utf8' });
+    assert.equal(d.status, 1); assert.match(d.stdout.trim().split('\n').pop().trim(), /^STOP /, 'last line is STOP even before pg');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

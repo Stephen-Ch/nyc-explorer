@@ -10,7 +10,9 @@ title NYC pull - rehearsal - %TITLE%
 echo.
 echo  NYC Explorer pull: rehearsal (nyc-rehearsal project) - %TITLE%
 where node >nul 2>&1 || goto :nonode
+set "NODEMAJOR="
 for /f "tokens=1 delims=." %%v in ('node -p "process.versions.node"') do set "NODEMAJOR=%%v"
+if not defined NODEMAJOR goto :nonode
 if %NODEMAJOR% LSS 20 goto :oldnode
 if exist "node_modules\pg\package.json" goto :ask
 echo  First run: installing the helper package...
@@ -28,7 +30,7 @@ node pull.mjs --check
 if errorlevel 1 goto :nopw
 echo.
 choice /c G /n /m " Tell Claude READY. Press G only when Claude says GO: "
-if not errorlevel 1 goto :nogo
+if not "%ERRORLEVEL%"=="1" goto :nogo
 if /i "%MODE%"=="dry" (node pull.mjs try --dry) else (node pull.mjs try)
 set "RC=%ERRORLEVEL%"
 set "NYC_READER_PW="

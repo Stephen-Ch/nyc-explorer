@@ -24,6 +24,8 @@
  *                      asks that database rpc/whoami with a token signed by PRIVATE_KEY. Pass = host on the pinned
  *                      rehearsal endpoint, kid nyc-rehearsal-2, HTTP 200 "rehearsal" (so the key is trusted by, and the
  *                      URL reaches, the rehearsal database). Never logs the key or a token. Writes nothing.
+ *                      Same DB_URL and PRIVATE_KEY as verifyNow (config_), but the whoami token is signed as nyc_writer
+ *                      (rhToken_), not nyc_loader (token_): whoami is granted to nyc_writer only. Same key, same kid.
  * Each logs one line per check: '<proof> PASS|FAIL <http> <code> <detail>'. Never record a token.
  */
 var RH = { KID: 'nyc-rehearsal-2', ENV: 'rehearsal', TIMEOUT_S: 30, WRITER: { role: 'nyc_writer', sub: 'nyc-writer' } };

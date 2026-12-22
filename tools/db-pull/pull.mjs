@@ -28,10 +28,10 @@ if (flag('--check') || flag('--selftest')) {
   process.exit(password ? 0 : 1);
 }
 
-const config = JSON.parse(fs.readFileSync(path.join(here, 'config.json'), 'utf8'));
-const pg = (await import('pg')).default;
 let client;
 try {
+  const config = JSON.parse(fs.readFileSync(path.join(here, 'config.json'), 'utf8'));
+  const pg = (await import('pg')).default;
   const conn = connectionFor(config, target, password);
   if (flag('--dry')) {
     client = new pg.Client(conn);
