@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { A2_EDITS } from './a2-card-patch.mjs';
+import { PANEL_EDITS } from './stories-panel-patch.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, '..', '..');
@@ -47,6 +48,15 @@ function applyStoryfix(d) {
     storyfixSeen.add(s.id);
   }
 }
+// Place names with a leftover research note (code health panel, Dec 22). Each must be found exactly once.
+const NAMEFIX = JSON.parse(fs.readFileSync(path.join(here, 'storyfix', 'name-fixes.json'), 'utf8'));
+function applyNamefix(d, era) {
+  for (const f of NAMEFIX.filter((x) => x.era === era)) {
+    const hits = d.groups.filter((g) => g.id === f.id && g.name === f.from);
+    if (hits.length !== 1) die(`Name fix: ${era} ${f.id} found ${hits.length} times`);
+    hits[0].name = f.to;
+  }
+}
 function applyFiveWs(d) {
   for (const g of d.groups) {
     g.stories = g.stories.filter((st) => { if (FW.drop.includes(st.id)) { fwSeen.set(st.id, (fwSeen.get(st.id) || 0) + 1); return false; } return true; });
@@ -81,6 +91,7 @@ function withTags(era) {
   }
   applyFiveWs(d);
   applyStoryfix(d);
+  applyNamefix(d, era);
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
 
@@ -103,6 +114,7 @@ const FILES = [
     ['keptIds = Array.isArray(ids) ? new Set(ids) : null;', 'keptIds = new Set(Array.isArray(ids) ? ids : []);'],
     ["walkScript.src = '/js/walk.js';", "walkScript.src = '/js/party-walk.js'; // party: amendment A1 route maker"],
     ...A2_EDITS,
+    ...PANEL_EDITS,
   ], 'stories.js')],
   ['vendor/leaflet/leaflet.js', () => patch(fs.readFileSync(path.join(leaflet, 'dist', 'leaflet.js'), 'utf8'),
     [['//# sourceMappingURL=leaflet.js.map', '']], 'leaflet.js')],
