@@ -1,5 +1,5 @@
 {
- "note": "Best 12 of the Dec 23 story hunts, approved by Stephen. Same format as a7/box2r2-add.json. | Party build: BV-01 and BV-06 links removed (hosts outside the NYE-1 publication allowlist); source line kept.",
+ "note": "Best 12 of the Dec 23 story hunts, approved by Stephen. Same format as a7/box2r2-add.json. | Party build: BV-01 link removed (host outside the NYE-1 publication allowlist); source line kept.",
  "groups": [
   {
    "era": "1902",
@@ -255,8 +255,8 @@
    "stories": [
     {
      "id": "BV-12",
-     "hook": "On 20 August 1883 some Union Square Theatre playgoers tittered at \"Vera,\" Irish writer Oscar Wilde's first staged play, about a Russian peasant who swears to kill the Czar.",
-     "text": "In the play, Vera falls in love with a student who proves to be the Czar's heir. When he becomes Czar she is chosen to kill him, but kills herself to save him. The New York Clipper said the two lovers sighed so often in the last act that people in the audience tittered or smirked, and that this hurt the play. Wilde declined to appear when called for after the first act, but came out after the third and again at the end. It had suddenly turned hot, and the paper joked that people who had expected a literary treat \"were at least given a Russian bath.\"",
+     "hook": "On 20 August 1883 some Union Square Theatre playgoers giggled at \"Vera,\" Irish writer Oscar Wilde's first staged play, about a Russian peasant who swears to kill the Czar.",
+     "text": "In the play, Vera falls in love with a student who proves to be the Czar's heir. When he becomes Czar she is chosen to kill him, but kills herself to save him. The New York Clipper said the two lovers sighed so often in the last act that people in the audience giggled or smirked, and that this hurt the play. Wilde declined to appear when called for after the first act, but came out after the third and again at the end. It had suddenly turned hot, and the paper joked that people who had expected a literary treat \"were at least given a Russian bath.\"",
      "source": "New York Clipper, 25 August 1883, p. 372",
      "link": "https://archive.org/details/per_new-york-clipper_new-york-clipper_1883-08-25_31_23",
      "source_label": "New York Clipper, 25 August 1883, p. 372",
