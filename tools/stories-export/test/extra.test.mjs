@@ -149,7 +149,7 @@ const cli = (w, withExtra) => execFileSync(process.execPath, [path.join(ROOT, 'e
   '--story-list', w.storyList, '--stories', w.storiesCsv, '--story-text', w.storyTextCsv, '--points', w.pointsCsv,
   '--latlon', w.latlonCsv, '--era-names', w.eraNamesCsv, '--index', w.indexCsv,
   ...(withExtra ? ['--extra-interests', w.extraInterestsCsv] : []),
-  '--out', path.join(w.dir, 'stories.v1.json')], { encoding: 'utf8', stdio: 'pipe' });
+  '--out', path.join(w.dir, 'stories.v1.json'), '--no-previous'], { encoding: 'utf8', stdio: 'pipe' });
 
 test('P2 CLI: --extra-interests is required', () => {
   assert.throws(() => cli(world(BASE, []), false), /missing --extra-interests/);

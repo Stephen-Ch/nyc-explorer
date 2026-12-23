@@ -128,7 +128,7 @@ const cli = (w, withIndex) => execFileSync(process.execPath, [path.join(HERE, '.
   '--story-list', w.storyList, '--stories', w.storiesCsv, '--story-text', w.storyTextCsv, '--points', w.pointsCsv,
   '--latlon', w.latlonCsv, '--era-names', w.eraNamesCsv, ...(withIndex ? ['--index', w.indexCsv] : []),
   '--extra-interests', extraFile(w),
-  '--out', path.join(w.dir, 'stories.v1.json')], { encoding: 'utf8', stdio: 'pipe' });
+  '--out', path.join(w.dir, 'stories.v1.json'), '--no-previous'], { encoding: 'utf8', stdio: 'pipe' });
 
 test('CLI: --index is required', () => {
   assert.throws(() => cli(world([ix('academy', '1877', 'religion')]), false), /missing --index/);
