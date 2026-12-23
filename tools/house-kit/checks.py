@@ -43,6 +43,15 @@ def sizes(h, fl):
             stop.append('%s must be a whole number' % f)
     if h.get('cornice') == 'brackets' and h['cornice_brackets'] < 2:
         stop.append('a bracket cornice needs 2 brackets or more')
+    at = h.get('cornice_bracket_x')
+    if at and (h.get('cornice') != 'brackets' or len(at) != h['cornice_brackets'] or not all(0 <= x <= 1 for x in at) or any(b <= a for a, b in zip(at, at[1:]))):
+        stop.append('bracket places must be rising parts of the width, from 0 to 1, one for each bracket')
+    if h.get('cornice_dentils') and (h['cornice_dentils'] != 'y' or h.get('cornice') != 'brackets'):
+        stop.append('cornice_dentils is y or empty, and only for a bracket cornice')
+    if h.get('window_frames', 'none') != 'none':
+        stop.append('window_frames is none or empty')
+    if ';' in h.get('cornice_simplified', ''):
+        stop.append('a cornice note may not contain ;')
     return stop
 
 

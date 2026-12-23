@@ -143,7 +143,7 @@ def lintel(L, h, f, i, w, flags):
         if kind == 'pedimented':
             L.prism([(m - half, d + total), (m + half, d + total), (m, top)], -.02, .06)
             L.band([(m - half, d + total), (m, top - .06), (m + half, d + total)], [(m - half - .03, d + total + .04), (m, top), (m + half + .03, d + total + .04)], -.02, .11)
-        if h['front_material'] == 'brownstone':
+        if h['front_material'] == 'brownstone' and h.get('window_frames') != 'none':
             for x0, x1 in ((a - .16, a - .02), (b + .02, b + .16)):
                 L.box(x0, x1, -.05, .045, c, d)
     else:   # arched, hood
@@ -205,17 +205,25 @@ def cornice(P, h, W, H, fz, flags):
         wd = .11 if n > 8 else .19
         if n <= 8:
             flags.append('simplified: carved cornice brackets are plain')
-        for i in range(n):
-            x = wd / 2 + .04 + (W - wd - .08) * i / (n - 1)
+        at = h.get('cornice_bracket_x')      # places read from a photo, as parts of the width; otherwise evenly spaced
+        xs = [min(W - wd / 2 - .04, max(wd / 2 + .04, q * W)) for q in at] if at else [wd / 2 + .04 + (W - wd - .08) * i / (n - 1) for i in range(n)]
+        teeth = h.get('cornice_dentils') == 'y'
+        if teeth:
+            for xa, xb in zip(xs, xs[1:]):
+                m = max(1, round((xb - xa - wd) / .17))
+                for i in range(m):
+                    x = xa + wd / 2 + (xb - xa - wd) * (i + .5) / m
+                    fr.box(x - .045, x + .045, 0, .11, bed - .15, bed - .03)
+            fr.box(0, W, 0, .075, bed - .19, bed - .15)
+        for x in xs:
             z1 = bed + .113 * s
             z0 = z1 - hgt
             fr.extr([(.03, z0), (.09, z0), (.12, z0 + .12 * hgt), (.12, z0 + .35 * hgt), (.55 * pr, z0 + .68 * hgt), (.8 * pr, z0 + .8 * hgt), (.8 * pr, z1), (.03, z1)], x - wd / 2, x + wd / 2)
         if n <= 8 and bed - fz > .5:   # plain panels between
             for i in range(n - 1):
-                xa = wd + .04 + (W - wd - .08) * i / (n - 1) + .12
-                xb = .04 + (W - wd - .08) * (i + 1) / (n - 1) - .12
+                xa, xb = xs[i] + wd / 2 + .12, xs[i + 1] - wd / 2 - .12
                 if xb - xa > .3:
-                    fr.box(xa, xb, .02, .055, fz + .2, bed - .14)
+                    fr.box(xa, xb, .02, .055, fz + .2, bed - (.25 if teeth else .14))
 
 
 # -------------------------------------------------------------------- windows
