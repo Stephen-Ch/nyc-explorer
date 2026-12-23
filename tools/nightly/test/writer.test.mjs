@@ -1071,3 +1071,11 @@ test('panel plan 2: a big change warning on DELIGHTS in the last night row reach
   const m = morning(s);
   assert.equal(m.stuck, line); assert.equal(m.good, 'no'); assert.ok(m.mail.includes(line));
 });
+
+test('waiting 15: the exact edges: 12:24am is named and 12:25am is not; a stray of 61 minutes is named and one of 59 is not', () => {
+  const s = evening(); run(s, LAST_RUN);
+  for (const [t, name] of [['05:24:59', 'result__A1.json'], ['05:25:00', 'result__A2.json'], ['10:29:00', 'stray 61.json'], ['10:31:00', 'stray 59.json']]) {
+    at(s, `2026-12-10T${t}Z`); s.drop(name, '{}');
+  }
+  assert.equal(morning(s).stuck, 'results: 2 files still waiting: result__A1.json, stray 61.json (name not recognized)');
+});

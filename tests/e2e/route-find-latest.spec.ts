@@ -116,6 +116,52 @@ test.describe('Panel plan 3 — Find Route uses the newest From and To', () => {
     await expect(page.getByTestId('route-from')).toHaveValue('Fl');
   });
 
+  test('typing in From and To drops a suggestion search that is still on its way', async ({ page }) => {
+    await open(page);
+    for (const box of ['from', 'to'] as const) {
+      // typed together, inside the search box's wait, and again with a slow answer
+      for (const slow of [false, true]) {
+        await page.evaluate((isSlow) => {
+          const geo = (window as any).App.adapters.geo;
+          (window as any).__fast = (window as any).__fast || geo.search;
+          (window as any).__searches = 0;
+          geo.search = async (q: string) => {
+            (window as any).__searches += 1;
+            if (isSlow) await new Promise((r) => setTimeout(r, 500));
+            return (window as any).__fast(q);
+          };
+        }, slow);
+        await page.getByTestId(`geo-${box}`).fill('Penn');
+        if (slow) await page.waitForFunction(() => (window as any).__searches === 1);
+        await page.getByTestId(`route-${box}`).fill('Flatiron Building');
+        await page.waitForTimeout(900);
+        await expect(page.getByTestId('ta-option')).toHaveCount(0);
+        await expect(page.getByTestId('geo-status')).toHaveText('');
+        await expect(page.getByTestId(`geo-${box}`)).toHaveValue('');
+      }
+    }
+  });
+
+  test('Back to the empty page drops an answer that is still on its way', async ({ page }) => {
+    await open(page);
+    await pickTrip(page);
+    await find(page);
+    await expect(line(page)).toHaveCount(1);
+    await page.evaluate(() => { (window as any).__hold = true; });
+    await find(page);
+    await page.waitForFunction(() => (window as any).__held.length === 1);
+    await page.goBack();
+    await expect(page.getByTestId('route-msg')).toHaveText(PROMPT);
+    const url = page.url();
+    await page.evaluate(async () => {
+      (window as any).__held.forEach((go: () => void) => go());
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await expect(page.getByTestId('route-msg')).toHaveText(PROMPT);
+    await expect(line(page)).toHaveCount(0);
+    expect(page.url()).toBe(url);
+  });
+
   test('a slow answer to an older Find is dropped', async ({ page }) => {
     await open(page);
     await pickTrip(page);

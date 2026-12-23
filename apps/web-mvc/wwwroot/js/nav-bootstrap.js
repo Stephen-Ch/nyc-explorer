@@ -683,6 +683,7 @@
       findButton.dispatchEvent(new Event('click', { bubbles: true }));
       isPopState = false;
     } else {
+      findNumber += 1; // an answer still on its way belongs to the page we left
       clearRouteUI('Select both From and To to see steps.');
     }
   });

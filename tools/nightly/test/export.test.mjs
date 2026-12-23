@@ -507,3 +507,23 @@ test('big change: the status row is flushed after it is added and before the loc
   const rel = s.w.releases.at(-1);
   assert.equal(rel.flushedAt, rel.t); assert.ok(rel.flushedAt >= Date.parse(lastRow(s)[0]) + 700);
 });
+
+test('big change: the day turns at 7:00am: a run at 6:59am goes with that morning, one at 7:01am with the next', () => {
+  for (const [first, sameMorning] of [['2026-11-19T11:59:00Z', true], ['2026-11-19T12:01:00Z', false]]) {
+    const s = setup({ now: first }); s.db.replies.STORIES = pass(30);
+    s.ctx.verifyNow();
+    clock(s, '2026-11-19T11:59:30Z'); s.ctx.verifyNow();
+    assert.equal(/big change in STORIES/.test(lastRow(s)[4]), sameMorning, `${first}, a row at 6:59:30am`);
+    clock(s, '2026-11-19T12:02:00Z'); s.ctx.verifyNow();
+    assert.equal(/big change in STORIES/.test(lastRow(s)[4]), !sameMorning, `${first}, a row at 7:02am`);
+  }
+});
+
+test('big change: a long status sheet costs no date work for old rows', () => {
+  const s = setup(); s.db.replies.STORIES = pass(30);
+  for (let i = 0; i < 2000; i++) s.status.sheets.status.push([new Date(Date.parse('2026-11-17T00:00:00Z') - i * 1000).toISOString(), 'g', 'yes', '{}', 'big change old', '[]', '', '', ''].map(v => cell(v)));
+  let n = 0; const real = s.ctx.Utilities.formatDate;
+  s.ctx.Utilities = { ...s.ctx.Utilities, formatDate: (...a) => { n++; return real(...a); } };
+  s.ctx.nightly();
+  assert.ok(n < 50, `${n} date calls`); assert.match(lastRow(s)[4], /^big change in STORIES/); assert.ok(!lastRow(s)[4].includes('old'));
+});

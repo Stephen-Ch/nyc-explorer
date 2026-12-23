@@ -550,7 +550,8 @@ function carryBig_(sheet, st) {
     var day = alarmDay_(new Date());
     sheet.getDataRange().getDisplayValues().forEach(function (v) {
       var t = new Date(v[0]);
-      if (isNaN(t.getTime()) || alarmDay_(t) !== day) return;
+      // rows over 26 hours old can't belong to this alarm; skipping them first keeps a long sheet fast
+      if (isNaN(t.getTime()) || Math.abs(Date.now() - t.getTime()) > 26 * 3600000 || alarmDay_(t) !== day) return;
       lines = lines.concat(String(v[4] || '').split('; ').filter(function (x) { return x.indexOf('big change') === 0; }));
     });
   } catch (e) { lines.push('big change check failed (earlier rows)'); }
