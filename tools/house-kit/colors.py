@@ -25,7 +25,7 @@ def shade(r):
     if hid in BY_GUIDE:
         return BY_GUIDE[hid], 'color guide', 'guess'
     twin = r.get('twin_of') or ''
-    x = draw(min(hid, twin) if twin not in ('', 'none') else hid, 'shade')
+    x = draw(r.get('row_with') or (min(hid, twin) if twin not in ('', 'none') else hid), 'shade')
     for name, part in SHADES.items():
         x -= part
         if x < 0:

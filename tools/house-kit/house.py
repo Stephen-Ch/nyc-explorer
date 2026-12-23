@@ -17,7 +17,7 @@ PAINTED = {'white': 'paint_white', 'drab': 'paint_drab'}      # painted brick wi
 STONE = {'brownstone': 'brownstone', 'marble': 'marble', 'granite': 'bluestone', 'brick': 'brick', 'wood': 'paint_stone'}
 
 
-STAY = ('areaway', 'areaway_fence', 'stoop_steps', 'stoop_railings', 'entrance_surround', 'doorway_lining', 'front_door', 'door_knob_and_plate', 'transom_glass', 'transom_bars', 'hall_behind')      # not bent with a curved front
+STAY = ('rain_pipe', 'areaway', 'areaway_fence', 'stoop_steps', 'stoop_railings', 'entrance_surround', 'doorway_lining', 'front_door', 'door_knob_and_plate', 'transom_glass', 'transom_bars', 'hall_behind')      # not bent with a curved front
 WHOLE = ('window_glass', 'window_frames_and_sash', 'window_shutters', 'curtains')      # moved with the curve, but not cut
 
 
@@ -75,7 +75,11 @@ def build(h, mats):
     d = 12.2
     p.poly((0, 0, AREA), (0, 0, H - .4), (0, -d, H - .9), (0, -d, AREA))
     p.poly((W, 0, AREA), (W, -d, AREA), (W, -d, H - .9), (W, 0, H - .4))
-    P('roof', 'roof').box(0, W, -d, -.02, H - .62, H - .55)
+    late = h.get('shutter_fit') == 'true'      # houses with the changes of Dec 23 2026; the others stay exactly as they were drawn
+    if late:      # the roof follows the slope of the side walls, so no dark edge shows above them
+        P('roof', 'roof').extr([(-.02, H - .46), (-.02, H - .53), (-d, H - 1.03), (-d, H - .96)], 0, W)
+    else:
+        P('roof', 'roof').box(0, W, -d, -.02, H - .62, H - .55)
     if int(h.get('chimneys') or 0):
         p = P('chimney', 'brick_plain')
         x = W - 1.0 if h['chimney_side'] == 'right' else 1.0
@@ -107,7 +111,9 @@ def build(h, mats):
     for f, ws in win.items():
         for w in ws:
             one_window(h, f, w, SA, G, CU, rnd)
-        if h.get(f + '_shutters') == 'exterior':
+        if h.get(f + '_shutters') == 'exterior' and late:
+            true_shutters(SH, h, f, ws, door, W)
+        elif h.get(f + '_shutters') == 'exterior':
             solid = sorted(ws + ([door] if door and f == 'f1' else []))
             for w in ws:
                 left = max([q[1] for q in solid if q[1] <= w[0]], default=None)
@@ -115,6 +121,8 @@ def build(h, mats):
                 shutters(SH, w, w[0] - .02 if left is None else (w[0] - left) / 2 - .015, W - w[1] - .02 if right is None else (right - w[1]) / 2 - .015)
     rooms(RM, h, win, W, door)
     irons(P, h, win, W, flags)
+    if h.get('rain_pipe', 'none') != 'none':
+        rain_pipe(P, h, W)
     if door:
         entrance(P, h, door, trim, flags)
         yard(P, h, W, stoop(P, h, door, trim, flags), rnd)
@@ -330,22 +338,75 @@ def one_window(h, f, w, SA, G, CU, rnd):
         CU.poly((a + .04, o - .13, d - s), (b - .04, o - .13, d - s), (b - .04, o - .13, d), (a + .04, o - .13, d))
 
 
+def leaf(SH, x0, x1, c, d, o0, o1):
+    """One shutter with slats, front and back at o0 and o1"""
+    for q in ((x0, x0 + .06, c, d), (x1 - .06, x1, c, d), (x0 + .06, x1 - .06, c, c + .10), (x0 + .06, x1 - .06, d - .08, d), (x0 + .06, x1 - .06, (c + d) / 2 - .055, (c + d) / 2 + .055)):
+        SH.box(q[0], q[1], o0, o1, q[2], q[3])
+    n = int((d - c - .2) / .055)
+    for i in range(n):
+        z = c + .10 + (d - c - .18) * (i + .5) / n
+        if abs(z - (c + d) / 2) < .045:
+            continue
+        SH.extr([(o0 + .004, z + .018), (o0 + .010, z + .024), (o1 - .004, z - .018), (o1 - .010, z - .024)], x0 + .06, x1 - .06)
+
+
 def shutters(SH, w, room_left, room_right):
     """Open shutters, half the window wide each, narrower where the wall has no room for that."""
     a, b, c, d, _ = w
     lw = (b - a) / 2
     for x0, x1 in ((a - min(lw, room_left) - .01, a - .01), (b + .01, b + min(lw, room_right) + .01)):
-        if x1 - x0 < .15:
+        if x1 - x0 >= .15:
+            leaf(SH, x0, x1, c, d, .035, .07)
+
+
+HINGE = .045     # a shutter hangs on the window frame, so the pair covers the opening less this much at each side
+
+
+def true_shutters(SH, h, f, ws, door, W):
+    """Every shutter is half its window wide. Open ones may lie over a neighbour's or cross the house line, as on Irving Place in 1909; closed ones fill the opening.
+    <floor>_closed lists the windows, from the left, whose shutters are closed."""
+    shut = {int(q) for q in (h.get(f + '_closed') or '').split('+') if q}
+    lw = (ws[0][1] - ws[0][0]) / 2 - HINGE
+    block = None      # the door frame stands out from the wall: a shutter stops there
+    if door and f == 'f1':
+        e = h['door_surround_x'], max(h['door_surround_width'], h['door_width']) / 2 + .05
+        block = (e[0] - e[1], e[0] + e[1])
+    last = -1e9
+    pipe = {'left': PIPE_X, 'right': W - PIPE_X}.get(h.get('rain_pipe'))
+    for i, (a, b, c, d, _) in enumerate(ws, 1):
+        if i in shut:
+            m = (a + b) / 2
+            leaf(SH, a + HINGE, m - .002, c + .01, d - .01, -.075, -.045)
+            leaf(SH, m + .002, b - HINGE, c + .01, d - .01, -.075, -.045)
             continue
-        o0, o1 = .035, .07
-        for q in ((x0, x0 + .06, c, d), (x1 - .06, x1, c, d), (x0 + .06, x1 - .06, c, c + .10), (x0 + .06, x1 - .06, d - .08, d), (x0 + .06, x1 - .06, (c + d) / 2 - .055, (c + d) / 2 + .055)):
-            SH.box(q[0], q[1], o0, o1, q[2], q[3])
-        n = int((d - c - .2) / .055)
-        for i in range(n):
-            z = c + .10 + (d - c - .18) * (i + .5) / n
-            if abs(z - (c + d) / 2) < .045:
+        for x0, x1 in ((a - .01 - lw, a - .01), (b + .01, b + .01 + lw)):
+            if block and x0 < block[1] and x1 > block[0]:
+                x0, x1 = (max(x0, block[1]), x1) if x0 > block[0] else (x0, min(x1, block[0]))
+            if x1 - x0 < .15:
                 continue
-            SH.extr([(o0 + .004, z + .018), (o0 + .010, z + .024), (o1 - .004, z - .018), (o1 - .010, z - .024)], x0 + .06, x1 - .06)
+            o = .035
+            if x0 < last or x0 < 0:      # lies over the one beside it; the neighbour house leaves its right-hand one flat
+                o = .073
+            if pipe is not None and x0 - .05 < pipe < x1 + .05:      # rests on the rain pipe
+                o = PIPE_O + PIPE_R + .004
+            leaf(SH, x0, x1, c, d, o, o + .035)
+            last = x1
+
+
+PIPE_X, PIPE_O, PIPE_R = .10, .075, .038
+
+
+def rain_pipe(P, h, W):
+    """Tin pipe with a small head under the cornice, at one edge of the front, as in Hatfield 1844 and on Irving Place in 1909"""
+    x = PIPE_X if h['rain_pipe'] == 'left' else W - PIPE_X
+    top = h['cornice_bottom'] - .03
+    p = P('rain_pipe', 'paint_stone')
+    p.tube([(x, PIPE_O, AREA + .01), (x, PIPE_O, top - .16)], PIPE_R, 10)
+    p.tube([(x, PIPE_O, top - .17), (x, PIPE_O, top - .10), (x, PIPE_O, top)], [PIPE_R + .003, .066, .070], 10)
+    z = 1.2
+    while z < top - .6:
+        p.box(x - PIPE_R - .012, x + PIPE_R + .012, 0, PIPE_O + PIPE_R + .004, z, z + .035)
+        z += 2.1
 
 
 def rooms(RM, h, win, W, door):
@@ -532,8 +593,9 @@ def entrance(P, h, dh, trim, flags):
         E.prism([(m - .10, oh - .03), (m + .10, oh - .03), (m + .15, min(ct, oh + t + .25)), (m - .15, min(ct, oh + t + .25))], -.02, PO + .20)
         if big:   # an arched hood with two large scrolls in place of carved leaves
             E.band(arc(a, b, oh, rise, t + .04), arc(a, b, oh, rise, t + .15), -.02, PO + .28)
+            half = .076 if h.get('shutter_fit') == 'true' else .08      # .08 lies in one plane with the pier and draws a black mark
             for x in (a - t - .05, b + t + .05):
-                E.extr([(-.02, s - .50), (.08, s - .50), (.14, s - .28), (PO + .26, s - .02), (PO + .26, s + .06), (-.02, s + .06)], x - .08, x + .08)
+                E.extr([(-.02, s - .50), (.08, s - .50), (.14, s - .28), (PO + .26, s - .02), (PO + .26, s + .06), (-.02, s + .06)], x - half, x + half)
             for sg in (-1, 1):
                 pts = []
                 for i in range(19):
@@ -765,7 +827,8 @@ def yard(P, h, W, steps, rnd):
         fence(f, fa, fb, FENCE_O, .10, .98, spear)
         for x, g in ((fa, ga), (fb, gb)):
             if g > .2 or (steps is None or not g) and fb - fa > 1.:
-                f.box(x - .02, x + .02, FENCE_O - .02, FENCE_O + .02, 0, 1.15)
+                k = {fa: .024, fb: -.024}[x] if h.get('shutter_fit') == 'true' and x in (0., W) else 0      # two houses' end posts must not stand in one place
+                f.box(x + k - .02, x + k + .02, FENCE_O - .02, FENCE_O + .02, 0, 1.15)
     if steps is not None:
         x0, x1 = steps
         if W - x1 > 1.6:

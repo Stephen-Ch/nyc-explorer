@@ -7,6 +7,7 @@ WORDS = {
     'front_material': 'red_brick brownstone painted_brick stucco', 'base_material': 'brownstone brick marble granite', 'trim_material': 'brownstone marble wood brick',
     'door_surround': 'pilasters columns pediment arched plain none', 'door_transom': 'none flat fan', 'door_leaf': 'single double', 'entry': 'high_stoop low_stoop street_level none_this_front',
     'stoop_rail': 'iron_straight iron_scroll stone none other', 'stoop_side': 'straight', 'cornice': 'simple dentils brackets parapet none', 'fence': 'iron_spear iron_plain none', 'chimney_side': 'left right', 'balcony_kind': 'stone iron_porch',
+    'shutter_fit': 'true', 'rain_pipe': 'left right none',
 }
 PER_FLOOR = {'_win_type': 'sash sash_centre_bar casement none', '_head_shape': 'flat segmental arched', '_lintel': 'flat cap_moulded pedimented arched hood frame none', '_sill_type': 'plain moulded bracketed none',
              '_shutters': 'none exterior', '_ironwork': 'none balcony guard bars'}
@@ -64,6 +65,10 @@ def sizes(h, fl):
     for f in h.get('sill_bands', '').split('+'):
         if f and (f not in fl or f == 'base' or h.get(f + '_win_type', 'none') == 'none' or not h.get(f + '_sill_height')):
             stop.append('sill_bands names %r, which has no window sills' % f)
+    for f in fl:
+        shut = [q for q in (h.get(f + '_closed') or '').split('+') if q]
+        if shut and (h.get('shutter_fit') != 'true' or h.get(f + '_shutters') != 'exterior' or not all(q.isdigit() and 1 <= int(q) <= len(h.get(f + '_win_x', [])) for q in shut)):
+            stop.append('%s_closed names a window without shutters' % f)
     if ';' in h.get('cornice_simplified', ''):
         stop.append('a cornice note may not contain ;')
     return stop
@@ -400,6 +405,8 @@ def model(h, ext, parts):
         want.add('parlour_window_guards')
     if any(h.get('f%d_shutters' % i) == 'exterior' for i in range(1, 6)):
         want.add('window_shutters')
+    if h.get('rain_pipe', 'none') != 'none':
+        want.add('rain_pipe')
     gone = want - set(ext)
     extra = set(ext) - want - (MAYBE - {'chimney', 'balcony_floor', 'balcony_railing', 'parlour_window_guards', 'window_shutters'}) - ({'entrance_surround'} if door else set())
     if gone:
@@ -414,7 +421,8 @@ def model(h, ext, parts):
             if x0 < -.36 or x1 > W + .36 or o1 > 5.5:
                 stop.append('%s reaches outside the plot' % n)
             continue
-        if x0 < -.12 or x1 > W + .12 or z1 > H + .05 or o1 > 1.05:
+        side = .27 if n == 'window_shutters' and h.get('shutter_fit') == 'true' else .12      # a shutter may cross the house line, as on Irving Place in 1909
+        if x0 < -side or x1 > W + side or z1 > H + .05 or o1 > 1.05:
             stop.append('%s is outside the house' % n)
     b = ext['front_brick']
     if not (near(b[0], 0) and near(b[3], W) and near(b[2], h['base_height']) and near(b[5], h['cornice_bottom'])):

@@ -23,7 +23,7 @@ MATERIALS = {
     'ashlar': dict(tex='ashlar_warm', base='ashlar', tile=2.4, rough=.85, nor=.8),
     'marble': dict(tex='marble', tile=2.2, rough=.6, nor=.4),
     'bluestone': dict(tex='bluestone', tile=2.4, rough=.8, nor=.7),
-    'street': dict(tex='street', tile=2., rough=.88),
+    'street': dict(tex='cobble', tile=2., rough=.9),
     'plaster': dict(tex='plaster', tile=2., rough=.95),
     'paint_stone': dict(col=(0.1895, 0.1029, 0.0595), rough=.6),
     'paint_sash': dict(col=(0.6240, 0.5647, 0.4342), rough=.5),

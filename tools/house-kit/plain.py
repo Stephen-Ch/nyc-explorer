@@ -1,5 +1,6 @@
 """Plain cornices where the photo shows one that is, or looks, later than 1854. The 1854 cornice of these houses is not known.
-python plain.py <houses.csv>      run after combine.py and before colors.py, so that no other house's typical sizes can move. Copies of these fronts follow."""
+python plain.py <houses.csv>      run after combine.py and before colors.py, so that no other house's typical sizes can move. Copies of these fronts follow.
+python plain.py <houses.csv> new  for tables of new copies: two more fronts, whose own cornices were guessed from later ones, are not copied either"""
 import csv
 import sys
 
@@ -7,6 +8,7 @@ LATER = {'none-116e17': 'replaced in the late 1800s (LP-1976)', '51402055': 'loo
          '51402943': 'looks later than 1854 in the 1940 tax photo', '51402945': 'looks later than 1854 in the 1940 tax photo'}
 TALL, OUT = .75, .4       # middle of the plain cornices measured from photos, 25 to 31 Irving Place counted once; how far the kit's plain cornices stand out
 WHY = 'guess: plain cornice, the 1854 one is not known; the one seen '
+COPIES = {'51400309': 'guessed from 108 East 17th Street, whose cornice is later work', '51402073': 'guessed from 108 and 110 East 17th Street; the first one was replaced in 1917 (LP-1976)'}     # only houses that copy these fronts
 ENDS = ('', '_low', '_high', '_source', '_grade', '_proof')
 
 
@@ -38,8 +40,9 @@ def main():
     done = []
     for r in rows:
         front = r['house_id'] if r['house_id'] in LATER else r['cornice_source'].replace('typical: from ', '')
-        if front in LATER:
-            plain(r, WHY + LATER[front] + ('' if front == r['house_id'] else '; front copied from ' + front))
+        why = LATER.get(front) or (len(sys.argv) > 2 and COPIES.get(front))
+        if why:
+            plain(r, WHY + why + ('' if front == r['house_id'] else '; front copied from ' + front))
             done.append(r['house_id'])
     with open(path, 'w', newline='', encoding='utf-8') as fh:
         w = csv.DictWriter(fh, cols, lineterminator='\n')

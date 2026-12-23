@@ -65,6 +65,8 @@ for what in ('moved', 'queuefail', 'nopicture'):
     say(what + ': flagged without stopping Unreal', drawn(r) == [a, c, d] and 'ATTEMPT' not in t, t + str(r))
 s, _, r, t, _ = session(bad='nosurface:street')
 say('a surface without its picture stops everything', not drawn(r) and 'batch ends here' in t, t)
+s, root, r, t, z = session(bad='colorset:all')
+say('a render setting that could change the light draws nothing', not drawn(r), t)
 s, _, r, t, _ = session(extra=[])
 p = s.run + '/' + a + '/picture/'
 open(p + os.listdir(p)[0], 'ab').write(b'x')

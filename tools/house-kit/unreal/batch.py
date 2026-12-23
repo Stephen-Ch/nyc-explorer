@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -240,6 +241,9 @@ def job(level, name, seq, folder):
     aa.set_editor_property('engine_warm_up_count', WARM)
     aa.set_editor_property('render_warm_up_count', WARM)
     aa.set_editor_property('render_warm_up_frames', True)
+    S['queue_settings'] = found = sorted({type(x).__name__ for x in cfg.get_user_settings()})
+    if [n for n in found if re.search('Color|ConsoleVariable|GameOverride|GamePass', n)]:      # these could change the light behind the camera's back
+        raise RuntimeError('render settings that could change the light: %s' % found)
 
 
 def on_finished(executor, success):
@@ -331,7 +335,7 @@ def one(line, level, street, right, right_at, surface, first):
         p, took = S['shot']
         if os.path.getmtime(p) < t0 - 2:
             raise RuntimeError('picture is older than its start')
-        write(folder + '/done.txt', json.dumps(dict(house_id=hid, light=used, picture=os.path.basename(p), sha256=sha(p), model=sha(glb), started=round(t0), seconds=round(time.time() - t0, 1), queue_seconds=round(took, 1))))
+        write(folder + '/done.txt', json.dumps(dict(house_id=hid, light=used, queue_settings=S['queue_settings'], picture=os.path.basename(p), sha256=sha(p), model=sha(glb), started=round(t0), seconds=round(time.time() - t0, 1), queue_seconds=round(took, 1))))
         log('PICTURE %s %.0f s' % (key, time.time() - t0))
     finally:
         eas = sub(unreal.EditorActorSubsystem)
@@ -365,6 +369,9 @@ def work():
     right_at = {n: want[n] for n in right}
     light()
     unreal.SystemLibrary.execute_console_command(sub(unreal.UnrealEditorSubsystem).get_editor_world(), 'r.ScreenPercentage 100')
+    others = [a.get_name() for a in sub(unreal.EditorActorSubsystem).get_all_level_actors() if isinstance(a, unreal.PostProcessVolume)]
+    if others:                     # each picture's own camera is the only thing that sets its light
+        raise RuntimeError('other light settings in the level: %s' % others)
     first = True
     for line in lines:
         key = split(line)[3]
@@ -378,11 +385,15 @@ def work():
         try:
             for _ in one(line, level, street, right, right_at, surface, first):
                 yield
+            if line.startswith('test-wrong'):
+                write(d + '/flag.txt', 'ACCEPTED')
+                log('A WRONG MODEL WAS ACCEPTED, nothing more is drawn')
+                break
         except Exception as e:  # noqa: BLE001 - one bad house must not stop the batch
             log('FLAG %s: %r' % (key, e))
             os.makedirs(d, exist_ok=True)
             write(d + '/flag.txt', '%r' % (e,))
-        first = False
+        first = first and line.startswith('test-wrong')
     beat('finished')
     log('BATCH FINISHED')
 

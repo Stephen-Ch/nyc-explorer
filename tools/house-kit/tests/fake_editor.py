@@ -1,9 +1,11 @@
 """A pretend Unreal for practice runs: only knows the calls batch.py may use, keeps no memory of engines it can't have, and misbehaves on request.
 FAKE_BAD=<what>:<house>[;...]  what: hang, crash (first time only with hang1/crash1), moved, nosurface, queuefail, nopicture; light:<setting name> is a camera setting that ignores what it is told"""
+import hashlib
 import importlib.util
 import json
 import math
 import os
+import struct
 import sys
 import time
 import types
@@ -44,7 +46,7 @@ class Rot(V):
 
 
 u.Rotator = Rot
-for n in 'LevelSequence LevelSequenceFactoryNew CineCameraActor DirectionalLight DirectionalLightComponent SkyAtmosphere SkyLight SkyLightComponent MovieSceneCameraCutTrack MoviePipelineDeferredPassBase MoviePipelineImageSequenceOutput_PNG MoviePipelineOutputSetting MoviePipelineAntiAliasingSetting MoviePipelineExecutorJob EditorActorSubsystem LevelEditorSubsystem UnrealEditorSubsystem MoviePipelineQueueSubsystem'.split():
+for n in 'PostProcessVolume LevelSequence LevelSequenceFactoryNew CineCameraActor DirectionalLight DirectionalLightComponent SkyAtmosphere SkyLight SkyLightComponent MovieSceneCameraCutTrack MoviePipelineDeferredPassBase MoviePipelineImageSequenceOutput_PNG MoviePipelineOutputSetting MoviePipelineAntiAliasingSetting MoviePipelineExecutorJob EditorActorSubsystem LevelEditorSubsystem UnrealEditorSubsystem MoviePipelineQueueSubsystem'.split():
     setattr(u, n, type(n, (Obj,), {}))
 u.DirectoryPath = u.SoftObjectPath = lambda p: p
 u.FrameRate = u.IntPoint = lambda a, b: (a, b)
@@ -71,6 +73,21 @@ class Mesh:
 u.MaterialInstanceConstant, u.StaticMesh = MI, Mesh
 
 
+def real_sizes(path):
+    """Every part's box from the model file itself, as an engine would see it: right, out, up"""
+    b = open(path, 'rb').read()
+    n = struct.unpack('<I', b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    out = {}
+    for q in j['nodes']:
+        if 'mesh' in q:
+            t = q.get('translation', [0, 0, 0])
+            box = [j['accessors'][p['attributes']['POSITION']] for p in j['meshes'][q['mesh']]['primitives']]
+            lo, hi = ([f(a[k][i] for a in box) + t[i] for i in range(3)] for f, k in ((min, 'min'), (max, 'max')))
+            out[q['name']] = [lo[0], lo[2], lo[1], hi[0], hi[2], hi[1]]
+    return out
+
+
 def house_of(path):
     return os.path.basename(os.path.dirname(path))
 
@@ -87,7 +104,7 @@ class Manager:
                 st['assets'][folder + '/' + n] = Mesh(n, b, m)
             return True
         hid = house_of(path)
-        for n, b in json.load(open(d + '/expected.json'))['parts'].items():
+        for n, b in real_sizes(path).items():
             if BAD.get(hid) == 'moved' and n == 'cornice':
                 b = [q + .05 for q in b]
             st['assets'][folder + '/' + n] = Mesh(n, b, MI('plain', []))
@@ -157,6 +174,9 @@ class Actors(Obj):
 
     spawn_actor_from_object = spawn_actor_from_class
 
+    def get_all_level_actors(s):
+        return list(st['actors'])
+
     def destroy_actor(s, a):
         st['actors'].remove(a)
         return True
@@ -179,7 +199,12 @@ class Job(Obj):
         return s
 
     def find_or_add_setting_by_class(s, c):
-        return s.x.setdefault(c, Obj())
+        if 'extra' not in s.x and 'colorset' in os.environ.get('FAKE_BAD', ''):
+            s.x['extra'] = type('MoviePipelineColorSetting', (Obj,), {})()
+        return s.x.setdefault(c, c())
+
+    def get_user_settings(s):
+        return list(s.x.values())
 
 
 class Queue:
@@ -239,6 +264,8 @@ class Render(Obj):
             im.putpixel((sum(map(ord, key)) % 1900, len(key)), 255)
             im.putpixel(((hash(key) + ('warm-up' in folder)) % 1900, 60), 255)
             im.putpixel((hash(key) % 1900, 50), 255)
+            for i, b in enumerate(hashlib.sha256(key.encode()).digest()):       # one dot alone made two of 131 pictures equal
+                im.putpixel((i, 40), b)
             im.save(folder + '/' + name + '_0000.png')
         ex.on_executor_finished_delegate.f[0](ex, bad != 'queuefail')
 
