@@ -69,6 +69,18 @@ function applyPolish(d) {
     polishSeen.add(s.id);
   }
 }
+// Fact re-check fixes (16; Stephen "Yes, all 16" Dec 23 6:00am ET; plans/fact-recheck/fixes-approved.json md5 f966ed7e): applied after polish,
+// old values must equal the b15 wording.
+const FACTFIX = JSON.parse(fs.readFileSync(new URL('./polish/factfix.json', import.meta.url), 'utf8'));
+const factSeen = new Set();
+function applyFactfix(d) {
+  for (const g of d.groups) for (const s of g.stories) {
+    const f = FACTFIX[s.id]; if (!f) continue;
+    if (f.hook !== null) { if (s.hook !== f.old_hook) die(`Factfix: ${s.id} hook drifted`); s.hook = f.hook; delete s.short_hook; }
+    if (f.text !== null) { if ((s.text || '') !== (f.old_text || '')) die(`Factfix: ${s.id} text drifted`); s.text = f.text; }
+    factSeen.add(s.id);
+  }
+}
 function applyFiveWs(d) {
   for (const g of d.groups) {
     g.stories = g.stories.filter((st) => { if (FW.drop.includes(st.id)) { fwSeen.set(st.id, (fwSeen.get(st.id) || 0) + 1); return false; } return true; });
@@ -104,6 +116,7 @@ function withTags(era) {
   applyFiveWs(d);
   applyStoryfix(d);
   applyPolish(d);
+  applyFactfix(d);
   applyNamefix(d, era);
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
@@ -161,6 +174,7 @@ for (const [rel, make] of FILES) {
   list.push(`${crypto.createHash('sha256').update(data).digest('hex')}  ${rel}`);
 }
 for (const id of [...Object.keys(FW.replace), ...FW.drop]) if (fwSeen.get(id) !== 1) die(`Five Ws: ${id} found ${fwSeen.get(id) || 0} times`);
+for (const id of Object.keys(FACTFIX)) if (!factSeen.has(id)) die(`Factfix: ${id} not found`);
 for (const id of Object.keys(POLISH)) if (!polishSeen.has(id)) die(`Polish: ${id} not found`);
 for (const id of Object.keys(STORYFIX)) if (!storyfixSeen.has(id)) die(`Story fix: ${id} not found`);
 fs.writeFileSync(path.join(work, 'site-files.txt'), list.join('\n') + '\n');

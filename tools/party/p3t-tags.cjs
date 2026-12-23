@@ -23,6 +23,8 @@ for (const [era, f] of Object.entries(files)) {
   for (const b of before.values()) b.stories.forEach((st) => { const f = SF[st.id]; if (!f) return; if (f.hook) { st.hook = f.hook; delete st.short_hook; } if (f.text) st.text = f.text; if (f.append) st.text = `${st.text} ${f.append}`; if (f.source_label) { st.source_label = f.source_label; st.source = f.source_label; } });
   const PO = Object.assign({}, ...['round1.json', 'round2.json'].map((f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'polish', f), 'utf8')))); // story polish rounds 1-2
   for (const b of before.values()) b.stories.forEach((st) => { const f = PO[st.id]; if (!f) return; if (f.hook !== null) { st.hook = f.hook; delete st.short_hook; } if (f.text !== null) st.text = f.text; });
+  const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'polish', 'factfix.json'), 'utf8')); // fact re-check
+  for (const b of before.values()) b.stories.forEach((st) => { const f = FX[st.id]; if (!f) return; if (f.hook !== null) { st.hook = f.hook; delete st.short_hook; } if (f.text !== null) st.text = f.text; });
   // Name fixes: the same approved place-name corrections
   for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, 'storyfix', 'name-fixes.json'), 'utf8')).filter((x) => x.era === era)) { const b = before.get(f.id); if (b && b.name === f.from) b.name = f.to; }
   let inside = 0;
