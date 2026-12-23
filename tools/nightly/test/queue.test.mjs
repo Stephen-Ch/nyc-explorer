@@ -577,7 +577,7 @@ test('review 2 P3: record cap: a RETRY file is retried inside its 30-minute back
   assert.equal(early.length, 0);
 });
 
-test('review 2 P3b: not paused, idle, 3 edit wakes used: a 4th edit (cap raise, S10) has no nextDueUtc and waits for tomorrow silently', () => {
+test('review 2 P3b: not paused, idle, 3 edit wakes used: a 4th edit (cap raise, S10) gets a nextDueUtc for tomorrow', () => {
   const s = world({ idle: true }); s.prime({ 'q47.idle': 'true', 'q47.slots': JSON.stringify(SLOTS) });
   s.at('2026-12-10T19:00:00Z');
   for (let i = 0; i < 4; i++) { s.drop(`qedit__20261210-140${i}__stephen.json`, qedit()); s.tick(); s.later(15); }
@@ -592,4 +592,59 @@ test('review 2 m4: a copied pause file ("Copy of qpause__...") is not sent but b
   const r = s.tick();
   assert.equal(s.calls().length, 0);
   assert.match(r.alarmText, /hand-outs blocked: Copy of qpause__/);
+});
+
+// ---- fresh review 3 (PR B): each test failed on the third queue.gs ----
+test('review 3 P1: queue-edits listing fails while the search lags: a waiting pause file does not stop the hand-out', () => {
+  const s = world(); s.prime();
+  s.F['queue-edits'].searchFiles = () => ({ hasNext: () => false, next: () => null });   // search lag (review 1 M2)
+  s.F['queue-edits'].getFiles = () => { throw new Error('Drive listing failed'); };
+  s.drop('qpause__20261210-1905__stephen.json', qpause(true));
+  s.at('2026-12-11T00:10:00Z');
+  s.awake = true;
+  const r = s.tick();
+  assert.deepEqual(s.names('assignments'), [], 'handed out while a pause waits: ' + r.statusText);
+});
+
+test('review 3 P2: pause applied, then next_assignment transport error: cancelled file left in assignments though time remains', () => {
+  const s = world(); s.prime();
+  s.at('2026-12-11T00:05:00Z'); s.tick();
+  assert.deepEqual(s.names('assignments'), ['assignment__A1.json']);
+  s.drop('qpause__20261210-1910__stephen.json', qpause(true));
+  s.d.override.next_assignment = () => ({ transport: 'HTTP 502' });
+  s.later(5);
+  const r = s.tick();
+  assert.equal(r.capHit, false);
+  assert.deepEqual(s.names('assignments'), [], 'cancelled file still readable by the 7:45 night run: ' + r.statusText);
+});
+
+test('review 3 P2b: pause applied, then a second edit transport error: cancelled file left', () => {
+  const s = world(); s.prime();
+  s.at('2026-12-11T00:05:00Z'); s.tick();
+  s.drop('qpause__20261210-1910__stephen.json', qpause(true));
+  s.drop('qedit__20261210-1911__stephen.json', qedit());
+  const real = s.d.handle;
+  s.d.override.put_queue_edit = (a) => a.file_name.startsWith('qedit') ? { transport: 'HTTP 502' } : undefined;
+  s.later(5);
+  const r = s.tick();
+  assert.deepEqual(s.names('assignments'), [], 'cancelled file left: ' + r.statusText);
+});
+
+test('review 3 P3: a slow first pause search hits the cap: the refused-pause alarm vanishes for that run', () => {
+  const s = world(); s.prime();
+  s.drop('qpause__20261210-1300__stephen.json', qpause(true), 'queue-edits/stopped');
+  let r = s.tick(); assert.match(r.alarmText, /pause request refused/);
+  s.later(10);
+  s.w.listMs = 5200;
+  r = s.tick();
+  s.w.listMs = 0;
+  assert.match(r.alarmText, /pause request refused/, 'alarm lost: ' + JSON.stringify(r) );
+});
+
+test('review 3 P4: next_assignment RETRY inside a slot window: rule b re-calls every run', () => {
+  const s = world(); s.prime();
+  s.d.override.next_assignment = () => ({ status: 'RETRY', reason: 'lock timeout' });
+  s.at('2026-12-11T00:05:00Z');
+  for (let i = 0; i < 5; i++) { s.tick(); s.later(10); }
+  assert.ok(s.d.wakes <= 2, 'wakes for one slot: ' + s.d.wakes);
 });

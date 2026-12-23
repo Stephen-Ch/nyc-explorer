@@ -60,6 +60,12 @@ function queueTick_(ctx) {
     if (e.qCap) q.capHit = true;
     else if (!e.qStop) q.notes.push('tick stopped: ' + e.message);
   }
+  // a run that stopped with time left still moves cancelled assignments' files out, so no night run reads one (review 3 M1)
+  if (!q.capHit && q.cache.cancel.length) {
+    try { qSweep_(q); } catch (e) { if (e.qCap) q.capHit = true; else q.notes.push('sweep failed: ' + e.message); }
+  }
+  // a run that stopped before the pause searches finished keeps the last alarm lines (review 3 m1)
+  if (!q.pauseFilesDone) q.alarmPartial = true;
   // the stop-note scan runs even after a stopped run, so an alarm never vanishes with it (review 2 M1)
   if (q.cache.paused) {
     try { qStopNotes_(q, true); } catch (e) { q.alarmPartial = true; q.notes.push('stop-note scan failed: ' + e.message); }
@@ -86,6 +92,7 @@ function qLoad_(props) {
     idle: j('q47.idle', false),
     idleReason: props.getProperty('q47.idleReason') || '',
     staleSeenUtc: props.getProperty('q47.staleSeenUtc') || null,
+    slotTry: j('q47.slotTry', null),           // { slot, n }: calls for a slot that got no PASS answer (review 3 m2)
     decided: j('q47.decided', []),             // slots this tick saw decided (assigned, a nothing answer, or summary)
     files: qLoadFiles_(j),                     // queue edit files seen: { driveId: { next: ms, t: tries } }
     editWakes: j('q47.editWakes', { day: '', n: 0 }),
@@ -125,6 +132,7 @@ function qSave_(props, c) {
   set('q47.editWakes', c.editWakes);
   set('q47.ruleDDay', c.ruleDDay);
   set('q47.lastAnswer', c.lastAnswer);
+  set('q47.slotTry', c.slotTry);
   set('q47.cancel', c.cancel.length ? c.cancel.slice(-20) : null);
   set('q47.alarm', c.alarm.length ? c.alarm.map(function (l) { return l.slice(0, 200); }).slice(0, 8) : null);
 }
@@ -198,6 +206,8 @@ function qPauseFiles_(q) {
     listed = true;
   } catch (e) {
     if (e.qCap) throw e;
+    // a listing that could not be read means a pause may be waiting: the gate stays shut (review 3 M2)
+    q.pauseSearchFailed = true; q.alarmPartial = true;
     q.notes.push('queue-edits listing failed: ' + e.message);
   }
   q.editQueue = pauses.concat(edits);
@@ -208,6 +218,7 @@ function qPauseFiles_(q) {
     Object.keys(q.cache.files).forEach(function (id) { if (!live[id]) delete q.cache.files[id]; });
   }
   qPauseRecount_(q);
+  q.pauseFilesDone = true;
 }
 // a pause file still in queue-edits, a refused one in stopped, or a failed search keeps the handout gate shut
 function qPauseRecount_(q) {
@@ -220,6 +231,7 @@ function qPauseRecount_(q) {
 function qRewriteOpen_(q) {
   var open = q.cache.open;
   if (!open) return;
+  if (q.cache.cancel.indexOf(open.assignment_id) >= 0) return;                        // cancelled, file on its way out (review 3 m3)
   if (q.now >= Date.parse(open.expires_utc) + QUEUE.EXPIRY_GRACE_MS) return;          // expired: the next answer settles it
   if (q.cache.paused && Date.parse(open.slot_utc) > q.now) return;                     // a pause cancels it (rule 7)
   qCheck_(q);
@@ -242,9 +254,10 @@ function qNeon_(q) {
   var fresh = ctx.copyFresh === true && (!c.staleSeenUtc || (!!ctx.copyFreshUtc && Date.parse(ctx.copyFreshUtc) > Date.parse(c.staleSeenUtc)));
   var rule = '';
   if (ctx.awake) rule = 'a';
-  else if (slot && !c.paused && !c.idle && fresh && openGone && !gate) rule = 'b';
+  var tried = !!slot && !!c.slotTry && c.slotTry.slot === slot && c.slotTry.n >= 2;   // at most 2 wakes a slot on non-PASS answers
+  if (!rule && slot && !c.paused && !c.idle && fresh && openGone && !gate && !tried) rule = 'b';
   if (slot && !c.paused && !c.idle && rule !== 'b') {
-    q.slotHeld = !fresh ? 'copy not fresh' : !openGone ? 'assignment ' + c.open.assignment_id + ' still open' : gate;
+    q.slotHeld = tried ? 'two calls for this slot got no answer' : !fresh ? 'copy not fresh' : !openGone ? 'assignment ' + c.open.assignment_id + ' still open' : gate;
   }
   // rule c: an edit file due for its own wake (first run that sees it, or its retry time has come)
   var due = q.editQueue.filter(function (f) { var r = c.files[f.id]; return !r || (r.next && r.next <= now); });
@@ -393,8 +406,12 @@ function qAnswer_(q, a) {
   var c = q.cache;
   if (!a || a.transport) { q.notes.push('next_assignment: transport error: ' + (a && a.transport)); throw qStop_(); }
   if (a.budget) { q.notes.push('queue wake budget used up: no hand-out call'); throw qStop_(); }
-  if (a.status !== 'PASS') { c.lastAnswer = a.status + ': ' + (a.reason || ''); q.notes.push('next_assignment ' + c.lastAnswer); return; }
   var win = qWindowSlot_(q);
+  if (a.status !== 'PASS') {
+    c.lastAnswer = a.status + ': ' + (a.reason || ''); q.notes.push('next_assignment ' + c.lastAnswer);
+    if (win) c.slotTry = { slot: win, n: (c.slotTry && c.slotTry.slot === win ? c.slotTry.n : 0) + 1 };
+    return;
+  }
   c.lastAnswer = a.answer;
   c.slots = a.slots || [];
   c.paused = a.paused === true;
