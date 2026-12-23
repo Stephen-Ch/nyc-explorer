@@ -5,8 +5,8 @@ param([string]$Root, [string]$Gpu, [switch]$NoWindow, [string]$Kit = 'C:\kit')
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$commit = '949a8584aea69ae7a52cc7be6788103eae8c3b23'
-$listHash = '6e02674f3d09370db643f693fc7fbd76b5fa2d1637796622fc21fc1dbfbd065c'
+$commit = '8dffb02f196867225ee5c481927aea92e86c5c76'
+$listHash = 'c09bb2e9da0207c835c3c3259999d244a1fb03bac5d30e4fc88fd806f6320230'
 try {
     if ($commit -notmatch '^[0-9a-f]{40}$') { throw 'no pinned commit' }
     $base = 'https://raw.githubusercontent.com/stephen-ch/nyc-explorer/' + $commit + '/tools/house-kit/'
