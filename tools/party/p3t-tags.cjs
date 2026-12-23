@@ -30,6 +30,8 @@ for (const [era, f] of Object.entries(files)) {
   for (const b of before.values()) b.stories.forEach((st) => { for (const f of B18) if (f.id === st.id) { st[f.where] = (st[f.where] || '').replace(f.old, () => f.new); if (f.where === 'hook') delete st.short_hook; } });
   // Name fixes: the same approved place-name corrections
   for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, 'storyfix', 'name-fixes.json'), 'utf8')).filter((x) => x.era === era)) { const b = before.get(f.id); if (b && b.name === f.from) b.name = f.to; }
+  // Place dates (tools/party/dates/place-dates.json): years/label fields added after the name fixes, as in the build.
+  for (const pd of JSON.parse(fs.readFileSync(path.join(__dirname, 'dates', 'place-dates.json'), 'utf8')).places) for (const id of pd.ids) { const b = before.get(id); if (b) { b.years = pd.years; if (pd.label) b.label = pd.label; } }
   let inside = 0;
   for (const g of built) {
     (g.interests || []).forEach((t) => { if (!W.INTEREST_LABELS[t]) fails.push(`${era} ${g.id}: unknown tag ${t}`); });
