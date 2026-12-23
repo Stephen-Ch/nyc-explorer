@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import { requireIsolated, cleanup } from '../0006/helpers.mjs';
 import { freshDb10, seedQueue, owner, qa, nyUtc, plusMin, runIdAt, DAY, dec3Units, dec3Stories, PENDING, q, assignments, events,
-  unit, state, storyResult, sendResult, HOST, SUPER } from './helpers10.mjs';
+  unit, state, storyResult, sendResult, HOST, SUPER, wr, nextAssignment } from './helpers10.mjs';
 
 before(requireIsolated);
 after(cleanup);
@@ -92,7 +92,7 @@ test('Q10 fixtures: only the free row is ever a prescreen candidate (held pendin
   assert.deepEqual(real, ['ST1306']);
 });
 
-test('Q: a cap-reached slot whose only pending rows are held decides nothing and changes nothing else', async () => {
+test('A2: a cap-reached slot whose only pending rows are held hands out nothing and changes no unit; once the hold is gone the next slot hands them out', async () => {
   const stories = [{ story_id: 'ST1320', zone: 'MN12', notes: 'lead b | pending hand-read' }];
   const db = await setup({ stories, seed: { base: 88, holds: ['ST1320'] } });
   const before = { st: await state(db), u: await unit(db, 'ST-MN12-1852') };
@@ -134,6 +134,24 @@ test('M: one lock: a hold change waits for a hand-out being built, and the next 
   await h.query('COMMIT'); await h.end();
   const r2 = await qa(db, plusMin(S, -9));
   assert.equal(r2.assignment.unit.left_to_do, '');
+});
+
+test('M with the real door: a hold change waits while next_assignment is uncommitted, then is refused (outstanding)', async () => {
+  const db = await setup();
+  const S = await nyUtc(db, DAY, '19:45');
+  const a = await wr(db, plusMin(S, -10));
+  await a.query('BEGIN');
+  const r = await nextAssignment(a);
+  assert.equal(r.answer, 'assigned', JSON.stringify(r));
+  const b = new pg.Client({ host: HOST, user: SUPER, database: db }); await b.connect();
+  await b.query(`SELECT set_config('nyc.queue_source','owner',false), set_config('nyc.queue_editor','t',false), set_config('lock_timeout','1s',false)`);
+  await assert.rejects(b.query(`INSERT INTO research.story_hold (story_id, reason, source) VALUES ('ST1408','x','y')`), /lock/);
+  const waiting = assert.rejects(b.query(`SELECT set_config('lock_timeout','0',false); INSERT INTO research.story_hold (story_id, reason, source) VALUES ('ST1408','x','y')`), /outstanding/);
+  await new Promise(res => setTimeout(res, 300));
+  await a.query('COMMIT'); await a.end();
+  await waiting;
+  await b.end();
+  assert.equal((await q(db, `SELECT count(*)::int n FROM research.story_hold`)).rows[0].n, 0);
 });
 
 test('O, m2: story_hold rights: nyc_wdoor SELECT only; every other role and PUBLIC refused every write (throwaway role too)', async () => {

@@ -211,3 +211,11 @@ test('a story assignment carries the left_to_do (notes left: part, 300 character
   assert.equal(r.assignment.unit.focus, 'reopened: Pfaff cellar');
   assert.deepEqual(Object.keys(r.assignment.unit).sort(), ['focus', 'left_to_do', 'runs', 'status', 'unit_id', 'year', 'zone']);
 });
+
+test('left_to_do is the notes left: part only; later note parts stay in the database', async () => {
+  const units = dec3Units();
+  units.find(x => x.unit_id === 'ST-MN12-1852').notes = 'blocked:0 | left: Pfaff cellar; Niblo | P5 ST1408 | runs cap';
+  const db = await dec3({ units });
+  const r = await qa(db, plusMin(await nyUtc(db, DAY, '19:45'), -5));
+  assert.equal(r.assignment.unit.left_to_do, 'Pfaff cellar; Niblo');
+});

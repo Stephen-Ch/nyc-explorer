@@ -38,7 +38,8 @@ DO $$BEGIN
       coalesce(research.env_now(), 'unmarked');
   END IF;
   IF to_regprocedure('research.queue_hook(bigint, text, text, jsonb)') IS NULL OR to_regprocedure('research.queue_alarm()') IS NULL
-     OR (SELECT proowner::regrole::text FROM pg_proc WHERE oid = 'research.queue_hook(bigint, text, text, jsonb)'::regprocedure) <> 'nyc_wdoor' THEN
+     OR (SELECT proowner::regrole::text FROM pg_proc WHERE oid = 'research.queue_hook(bigint, text, text, jsonb)'::regprocedure) <> 'nyc_wdoor'
+     OR (SELECT proowner::regrole::text FROM pg_proc WHERE oid = 'research.queue_alarm()'::regprocedure) <> 'nyc_wdoor' THEN
     RAISE EXCEPTION '0010: the 0009 hook stubs are missing or not owned by nyc_wdoor; nothing changed';
   END IF;
 END$$;
@@ -55,9 +56,10 @@ $$ SELECT (substring(coalesce(d, '') FROM '^\s*([0-9]{4})'))::integer $$;
 -- STORIES notes are parts joined with ' | ' (STORY-PLAN v1.12): does one part equal p?
 CREATE FUNCTION research.notes_has_part(notes text, p text) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS
 $$ SELECT EXISTS (SELECT 1 FROM unnest(string_to_array(coalesce(notes, ''), '|')) x WHERE btrim(x) = p) $$;
--- a unit's "left to do": the notes' left: part, cut to 300 characters (draft 11 section 3; amendment 1 M2)
+-- a unit's "left to do": the notes' left: part only (up to the next ' | '), cut to 300 characters (draft 11 section 3;
+-- amendment 1 M2; code review: later note parts never ride along)
 CREATE FUNCTION research.unit_left(notes text) RETURNS text LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, pg_temp AS
-$$ SELECT left(btrim(coalesce(substring(coalesce(notes, '') FROM '(?:^|\|)\s*left:\s*(.*)$'), '')), 300) $$;
+$$ SELECT left(btrim(coalesce(substring(coalesce(notes, '') FROM '(?:^|\|)\s*left:\s*([^|]*)'), '')), 300) $$;
 
 -- ---------- 2. tables ----------
 -- the queue's one lock: every part 2 write locks this row first (FOR UPDATE), then checks the fence
@@ -163,6 +165,7 @@ CREATE TABLE research.queue_file (
   file_id       bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   drive_file_id text NOT NULL CHECK (char_length(drive_file_id) <= 200),
   file_name     text CHECK (char_length(file_name) <= 300),
+  drive_modified_utc timestamptz,
   md5           text CHECK (char_length(md5) <= 64),
   sha256        text CHECK (char_length(sha256) <= 64),
   outcome       text NOT NULL CHECK (outcome IN ('PASS','STOPPED')),
@@ -177,7 +180,7 @@ CREATE TABLE research.story_hold (
   story_id  text PRIMARY KEY CHECK (story_id ~ '^ST[0-9]{3,}$'),
   reason    text NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 500),
   source    text NOT NULL CHECK (char_length(source) BETWEEN 1 AND 500),
-  added_utc timestamptz NOT NULL DEFAULT now()
+  added_utc timestamptz NOT NULL DEFAULT research.q_now()
 );
 
 -- ---------- 3. guards on slots and holds ----------
@@ -751,7 +754,7 @@ BEGIN
         v_n := v_n + 1;
       END LOOP;
       UPDATE research.queue_state SET version = version + 1 WHERE id = 1;
-      INSERT INTO research.queue_file (drive_file_id, file_name, md5, sha256, outcome, utc) VALUES (v_id, v_name, v_md5, v_sha, 'PASS', v_now);
+      INSERT INTO research.queue_file (drive_file_id, file_name, drive_modified_utc, md5, sha256, outcome, utc) VALUES (v_id, v_name, v_mod, v_md5, v_sha, 'PASS', v_now);
       v_status := 'PASS';
     END IF;
   EXCEPTION WHEN OTHERS THEN
@@ -759,9 +762,18 @@ BEGIN
     v_o := research.writer_outcome(v_state, v_msg);
     v_status := v_o[1]; v_reason := v_o[2];
   END;
+  -- the refused file's row: the rollback above let go of the queue lock, so take it again and check the fence again
+  -- (contract C8: nothing in part 2 commits after the fence; code review m3)
   IF v_status = 'STOPPED' AND v_reason IS DISTINCT FROM 'fenced' AND v_id ~ '^[A-Za-z0-9_-]{1,200}$' THEN
-    INSERT INTO research.queue_file (drive_file_id, file_name, md5, sha256, outcome, reason, utc)
-    VALUES (v_id, left(v_name, 300), left(v_md5, 64), left(v_sha, 64), 'STOPPED', v_reason, research.q_now());
+    BEGIN
+      PERFORM research.q_lock();
+      INSERT INTO research.queue_file (drive_file_id, file_name, drive_modified_utc, md5, sha256, outcome, reason, utc)
+      VALUES (v_id, left(v_name, 300), v_mod, left(v_md5, 64), left(v_sha, 64), 'STOPPED', v_reason, research.q_now());
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+      v_o := research.writer_outcome(v_state, v_msg);
+      v_status := v_o[1]; v_reason := v_o[2];
+    END;
   END IF;
   SELECT * INTO s FROM research.queue_state WHERE id = 1;
   RETURN jsonb_build_object('status', v_status, 'reason', v_reason, 'applied', v_n, 'paused', s.paused);

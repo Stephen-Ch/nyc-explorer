@@ -183,6 +183,34 @@ test('5, S6b, C9 13: superseded: A1 expired and a newer assignment exists (open,
   }
 });
 
+test('5, S6b (v2.0 choice 3): superseded also when the newer assignment is another unit or a prescreen', async () => {
+  for (const other of ['unit', 'prescreen']) {
+    const db = await setup();
+    await handOut(db, '19:45');
+    // before the 8:45 hand-out: ST-MN12-1852 closed by hand (another unit is next) or the round cap reached (a prescreen is next)
+    if (other === 'unit') await q(db, `UPDATE research.story_unit SET status = 'done' WHERE unit_id = 'ST-MN12-1852'`);
+    else await q(db, `UPDATE research.queue_state SET round_base = 88`);
+    const a2 = await handOut(db, '20:45', -14);
+    if (other === 'unit') assert.equal(a2.unit.unit_id, 'ST-MN12-1902'); else assert.equal(a2.kind, 'prescreen');
+    const rows = await liveCount(db);
+    const r = await sendResult(db, storyResult({ a: 1, unit: 'ST-MN12-1852', run: runIdAt(S['19:45']),
+      stories: [{ lead: 's1', zone: 'MN12', story_date: '1856-01-01', notes: 'lead s1 | pending hand-read' }] }), plusMin(S['20:45'], 5));
+    stoppedWith(r, /superseded/);
+    assert.equal(await liveCount(db), rows, other);
+  }
+});
+
+test('S15: a superseded prescreen result adds no skip and no done', async () => {
+  const db = await setup({ seed: { base: 88 } });
+  await handOut(db, '22:45');
+  const a2 = await handOut(db, '23:45', -14);   // A1 expires, A2 (same ids) handed out
+  assert.equal(a2.kind, 'prescreen');
+  const r = await sendResult(db, prescreenResult({ a: 1, run: runIdAt(S['22:45']), done: ['ST945'], skipped: ['ST943'] }), plusMin(S['23:45'], 5));
+  stoppedWith(r, /superseded/);
+  assert.equal((await q(db, `SELECT count(*)::int n FROM research.prescreen_skip`)).rows[0].n, 0);
+  assert.equal((await q(db, `SELECT count(*)::int n FROM research.prescreen_seen`)).rows[0].n, 0);
+});
+
 test('C9 13: with the newer assignment cancelled, the older expired result applies whole', async () => {
   const db = await setup();
   await handOut(db, '19:45');
@@ -192,7 +220,7 @@ test('C9 13: with the newer assignment cancelled, the older expired result appli
   assert.equal(r.status, 'PASS', JSON.stringify(r));
 });
 
-test('S15: skips count once per (story, evening date) in any arrival order; two evenings finish an id; a superseded prescreen adds no skip', async () => {
+test('S15: skips count once per (story, evening date), a result after midnight keeps its evening date; two evenings finish an id', async () => {
   const db = await setup({ seed: { base: 88 } });
   await handOut(db, '22:45');
   await sendResult(db, prescreenResult({ a: 1, run: runIdAt(S['22:45']), done: ['ST945'], skipped: ['ST943'] }), plusMin(S['22:45'], 15));
