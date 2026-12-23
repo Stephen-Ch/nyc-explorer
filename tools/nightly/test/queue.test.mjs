@@ -648,3 +648,29 @@ test('review 3 P4: next_assignment RETRY inside a slot window: rule b re-calls e
   for (let i = 0; i < 5; i++) { s.tick(); s.later(10); }
   assert.ok(s.d.wakes <= 2, 'wakes for one slot: ' + s.d.wakes);
 });
+
+// ---- Copilot review of PR 53 ----
+test('Copilot 1: a queue edit file changed while its answer was on the way stays in queue-edits for the next run', () => {
+  const s = world(); s.prime();
+  const n = s.drop('qedit__20261210-1400__stephen.json', qedit());
+  const real = s.d.handle;
+  s.d.handle = (fn, args) => {
+    const r = real(fn, args);
+    if (fn === 'put_queue_edit') { n.bytes = Buffer.from(JSON.stringify(qedit(2)), 'utf8'); n.updated = s.w.clock.t + 1; }
+    return r;
+  };
+  const r = s.tick();
+  assert.deepEqual(s.names('queue-edits'), ['qedit__20261210-1400__stephen.json'], r.statusText);
+  s.d.handle = real;
+  s.later(10); s.tick();
+  assert.equal(s.calls('put_queue_edit').length, 2);
+  assert.deepEqual(s.names('queue-edits'), []);
+});
+
+test('Copilot 3: the next-morning due time is 6:45am New York across the spring clock change', () => {
+  const s = world();
+  // Sat Mar 13 2027, 11pm EST = 04:00Z Mar 14; the next morning is Sun Mar 14 (EDT from 2am): 6:45am EDT = 10:45Z
+  assert.equal(new Date(s.ctx.qTomorrowFirstRun_(Date.parse('2027-03-13T16:00:00Z'))).toISOString(), '2027-03-14T10:45:00.000Z');
+  // and the fall change: Sat Nov 6 2027 noon EDT; Sun Nov 7 6:45am EST = 11:45Z
+  assert.equal(new Date(s.ctx.qTomorrowFirstRun_(Date.parse('2027-11-06T16:00:00Z'))).toISOString(), '2027-11-07T11:45:00.000Z');
+});

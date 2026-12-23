@@ -330,12 +330,13 @@ function qPausedValue_(f) {
 function qEdit_(q, f) {
   var c = q.cache, now = q.now;
   qCheck_(q);
+  var size0 = f.file.getSize(), mtime0 = f.file.getLastUpdated().getTime();
   var blob = f.file.getBlob(), bytes = blob.getBytes(), content = blob.getDataAsString();
   var md5 = qHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, bytes));
   var sha = qHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes));
   qCheck_(q);
   var r = q.ctx.door('put_queue_edit', { drive_file_id: f.id, file_name: f.name,
-    drive_modified_utc: new Date(f.file.getLastUpdated().getTime()).toISOString(), md5: md5, sha256: sha, content: content });
+    drive_modified_utc: new Date(mtime0).toISOString(), md5: md5, sha256: sha, content: content });
   if (r && r.transport) { q.notes.push('queue edit ' + f.name + ': transport error: ' + r.transport); throw qStop_(); }
   if (r && r.budget) { q.notes.push('queue wake budget used up: ' + f.name + ' waits'); throw qStop_(); }
   var status = r && r.status, rec = c.files[f.id] || { t: 0 };
@@ -343,6 +344,14 @@ function qEdit_(q, f) {
   var hold = function () { rec.next = now + QUEUE.BACKOFF_MS; c.files[f.id] = rec; };
   hold();
   if (r && typeof r.paused === 'boolean') qPausedFrom_(q, r.paused);
+  // a file changed while its answer was on the way stays where it is: the next run sends the new bytes (Copilot on PR 53)
+  var same = false;
+  try { same = f.file.getSize() === size0 && f.file.getLastUpdated().getTime() === mtime0; } catch (e) { same = false; }
+  if (!same && (status === 'PASS' || status === 'ALREADY' || status === 'STOPPED')) {
+    rec.next = now; c.files[f.id] = rec;
+    q.notes.push(f.name + ' changed while sent: stays for the next run');
+    return;
+  }
   if (status === 'PASS' || status === 'ALREADY') {
     q.notes.push(f.name + ' ' + status + (r.applied != null ? ' (' + r.applied + ' changes)' : ''));
     hold();
