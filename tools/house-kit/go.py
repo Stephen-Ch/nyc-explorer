@@ -1,8 +1,9 @@
 """One start line does a whole session: build, check, draw, label, pack, copy out, shut down. No Claude, nobody typing.
-python go.py s1|s2|s3 --deadline <seconds since 1970>        (go.ps1 calls it after setting the Windows deadline)
+python go.py s1|s2|s3|s4 --deadline <seconds since 1970>        (go.ps1 calls it after setting the Windows deadline)
 s1  builds the first set and compares every size with the cloud's within 1 mm; copies one small file out; does NOT shut down
 s2  builds and draws the first set, the last house twice (10 and 45 seconds of waiting), then shuts down
-s3  builds and draws the frozen second list until it is done or time runs out, then shuts down"""
+s3  builds and draws the frozen second list until it is done or time runs out, then shuts down
+s4  light test: three houses, each with the six light settings of unreal/batch.py, then shuts down"""
 import argparse
 import datetime
 import glob
@@ -22,7 +23,19 @@ EDITOR = r'C:\Users\Administrator\Epic Games\UE_5.9\Engine\Binaries\Win64\Unreal
 BUILD_LIMIT, SEND_LIMIT = 600., 180.
 START_LIMIT, HOUSE_LIMIT, POLL = 900., 300., 2.      # seconds: Unreal's own start (cold: about 8 minutes), one house, how often to look
 PACK_TIME = 300.                                      # kept free before the deadline for labels, packing, copying, shutting down
-SESSION = {'s1': 'houses-first.csv', 's2': 'houses-first.csv', 's3': 'houses-second.csv'}
+SESSION = {'s1': 'houses-first.csv', 's2': 'houses-first.csv', 's3': 'houses-second.csv', 's4': 'houses-light.csv'}
+
+
+def folder(line):
+    """Same names as unreal/batch.py: id@45 lies in id-wait45, id@C in id-lightC"""
+    hid, _, extra = line.partition('@')
+    return hid + (('-light' if extra.isalpha() else '-wait') + extra if extra else '')
+
+
+def light_lines(good):
+    if len(good) != 3:
+        raise RuntimeError('the light test needs its three houses, %d were built' % len(good))
+    return [h + '@' + c for h in good for c in 'ABCDEF']
 
 
 class Session:
@@ -158,14 +171,14 @@ class Session:
     def count(s, lines):
         out, seen = {}, {}
         for q in lines:
-            k = q.replace('@', '-wait')
+            k = folder(q)
             d = os.path.join(s.run, k)
             state = 'missing'
             if os.path.exists(os.path.join(d, 'done.txt')):
                 r = json.load(open(os.path.join(d, 'done.txt')))
                 pic = os.path.join(d, 'picture', r['picture'])
                 state = 'drawn' if os.path.exists(pic) and hashlib.sha256(open(pic, 'rb').read()).hexdigest() == r['sha256'] and s.look(pic) else 'bad picture'
-                if '@' not in q and seen.setdefault(r['sha256'], k) != k:
+                if '-wait' not in k and seen.setdefault(r['sha256'], k) != k:
                     state = 'same picture as ' + seen[r['sha256']]
                 out[k] = dict(state=state, seconds=r['seconds'], queue_seconds=r['queue_seconds'])
             else:
@@ -192,7 +205,7 @@ class Session:
         import labels
         rows = {r['house_id']: r for r in csv.DictReader(open(s.table, encoding='utf-8'))}
         for k, v in result.items():
-            hid = k.split('-wait')[0]
+            hid = k.split('-wait')[0].split('-light')[0]
             d = os.path.join(s.run, k)
             if v['state'] != 'drawn':
                 continue
@@ -285,7 +298,7 @@ def run(s):
                 f.write(out)
         s.log('SESSION 1 %s. READY FOR THE PHONE TEST' % ('PASS' if out else 'HALF: no way out found by itself'))
         return
-    lines = good + ([good[-1] + '@45'] if s.stage == 's2' else [])
+    lines = light_lines(good) if s.stage == 's4' else good + ([good[-1] + '@45'] if s.stage == 's2' else [])
     result = s.draw(lines)
     s.label(result)
     with open(os.path.join(s.run, 'result.json'), 'w') as f:

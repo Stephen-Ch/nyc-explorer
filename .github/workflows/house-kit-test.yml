@@ -72,6 +72,27 @@ jobs:
         run: |
           C:\kit\python\tools\python.exe C:\kit\v-test\tests\practice.py (Get-Item C:\kit\models-s1-*)[0].FullName
           exit $LASTEXITCODE
+      - name: Seven more houses build
+        shell: powershell
+        run: |
+          C:\kit\python\tools\python.exe C:\kit\v-test\build.py C:\kit\v-test\houses-union.csv C:\kit\union 2>&1 | Select-String 'built of|blocked'
+          $r = Get-Content C:\kit\union\build-report.json -Raw | ConvertFrom-Json
+          if (@($r | Where-Object { $_.state -eq 'built' }).Count -ne 7) { exit 1 }
+          exit 0
+      - name: Practice light session, all 18 pictures
+        shell: powershell
+        run: |
+          C:\kit\python\tools\python.exe C:\kit\v-test\tests\practice_light.py
+          exit $LASTEXITCODE
+      - name: The start line knows the light session
+        shell: powershell
+        run: |
+          Set-Location C:\
+          & powershell -executionpolicy bypass -file \kit\go.ps1 s4 -PowerOn (Get-Date).AddMinutes(-25).ToString('s') -DeadlineCommand cmd.exe -DeadlineArguments '/c exit'
+          $t = Get-Content C:\kit\go.log -Tail 1
+          $t
+          if ($LASTEXITCODE -ne 1 -or $t -notmatch 'under 10 minutes') { exit 1 }
+          exit 0
 
   start-line:
     # the real first line: the starter that is already on the rented computer fetches the bootstrap, which fetches the kit

@@ -1,6 +1,6 @@
 """Draws every house of a list in Unreal 5.9. Runs inside UnrealEditor through -ExecutePythonScript; go.py starts it and watches it.
 Args: --models <folder with one folder per house> --run <results folder> --list <text file, one house per line> --until <seconds since 1970>
-A line "id" is drawn after a short wait, "id@45" after 45 seconds into the folder id-wait45.
+A line "id" is drawn after a short wait, "id@45" after 45 seconds into the folder id-wait45, "id@C" with light setting C into the folder id-lightC.
 Street, surfaces, light and level are loaded once. Per house: own import folder, checks, own camera and shot, picture in its own empty folder, then cleared.
 Unreal axes used here: x = metres right of the left party line, y = metres OUT from the front wall, z = up (all x 100, cm)."""
 import datetime
@@ -20,9 +20,22 @@ CAMERA_AT, PAN = (-592.0, 1609.0, 165.0), 29.0
 WARM, SAMPLES = 90, 16         # frames thrown away before a picture, frames averaged into it
 QUEUE_LIMIT = 200.0            # seconds one picture may take
 FIRST_WAIT, WAIT = 45.0, 10.0  # seconds for surfaces to settle, first house and later ones
+LIGHT = {'A': (0.0, 6500.0), 'B': (-0.4, 6500.0), 'C': (-0.8, 6500.0), 'D': (-1.2, 6500.0), 'E': (-0.8, 5500.0), 'F': (-0.8, 5000.0)}      # exposure in stops, white balance in kelvin
+DEFAULT = 'A'                  # what a line without a letter gets
 SPARE = 90.0                   # a house is started only if this many seconds are left
 A = {'models': None, 'run': None, 'list': None, 'until': '0', 'wait': str(WAIT), 'first': str(FIRST_WAIT)}
 S = {'done': False, 'handle': None, 'gen': None, 'log': None, 'exec': None, 'queue': None}
+
+
+def split(line):
+    """house, seconds to wait or '', light letter or '', folder name"""
+    hid, _, extra = line.partition('@')
+    if not extra:
+        return hid, '', '', hid
+    if extra in LIGHT:
+        return hid, '', extra, hid + '-light' + extra
+    float(extra)
+    return hid, extra, '', hid + '-wait' + extra
 
 
 def log(m):
@@ -149,22 +162,27 @@ def light():
         raise RuntimeError('sun points the wrong way')
 
 
-def grade(target):
+def grade(target, letter):
+    bias, kelvin = LIGHT[letter]
     p = target.get_editor_property('post_process_settings')
     lumen = unreal.DynamicGlobalIlluminationMethod.LUMEN
     v = dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False,
-             auto_exposure_bias=0.0, vignette_intensity=0.0, bloom_intensity=0.1, motion_blur_amount=0.0,
+             auto_exposure_bias=bias, temperature_type=unreal.TemperatureMethod.TEMP_WHITE_BALANCE, white_temp=kelvin, vignette_intensity=0.0, bloom_intensity=0.1, motion_blur_amount=0.0,
              dynamic_global_illumination_method=lumen, reflection_method=unreal.ReflectionMethod.LUMEN,
              lumen_final_gather_quality=2.0, lumen_scene_lighting_quality=2.0)
     for n, x in v.items():
         p.set_editor_property('override_' + n, True)
         p.set_editor_property(n, x)
     target.set_editor_property('post_process_settings', p)
-    if target.get_editor_property('post_process_settings').get_editor_property('dynamic_global_illumination_method') != lumen:
-        raise RuntimeError('bounced light setting did not read back')
+    p = target.get_editor_property('post_process_settings')
+    for n in ('dynamic_global_illumination_method', 'auto_exposure_method', 'auto_exposure_bias', 'temperature_type', 'white_temp'):
+        x, y = v[n], p.get_editor_property(n)
+        if not p.get_editor_property('override_' + n) or (abs(y - x) > 1e-3 if isinstance(x, float) else y != x):
+            raise RuntimeError('camera setting %s did not read back: %s' % (n, y))
+    return dict(letter=letter, exposure=p.get_editor_property('auto_exposure_bias'), white_balance=p.get_editor_property('white_temp'), metering=str(p.get_editor_property('auto_exposure_method')))
 
 
-def film_camera(label, lens, shift):
+def film_camera(label, lens, shift, letter):
     a = spawn(unreal.CineCameraActor, unreal.Vector(*CAMERA_AT), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0 + PAN))
     a.set_actor_label(label)
     c = a.get_cine_camera_component()
@@ -177,9 +195,9 @@ def film_camera(label, lens, shift):
     f = c.get_editor_property('focus_settings')
     f.set_editor_property('focus_method', unreal.CameraFocusMethod.DISABLE)
     c.set_editor_property('focus_settings', f)
-    grade(c)
+    used = grade(c, letter)
     c.set_editor_property('post_process_blend_weight', 1.0)
-    return a
+    return a, used
 
 
 def sequence(name, cam):
@@ -268,8 +286,7 @@ def settle(seconds):
 
 
 def one(line, level, street, right, right_at, surface, first):
-    hid, _, special = line.partition('@')
-    key = hid + ('-wait' + special if special else '')
+    hid, special, letter, key = split(line)
     name = 'h_' + key.replace('-', '_')
     folder, t0 = A['run'] + '/' + key, time.time()
     info = json.load(open(A['models'] + '/' + hid + '/expected.json'))
@@ -297,18 +314,24 @@ def one(line, level, street, right, right_at, surface, first):
         if max(worst[0], side[0]) > 1.0:
             raise RuntimeError('a part is more than 1 cm out of place')
         k = info['camera']
-        cam = film_camera('cam_' + name, k['lens'], k['shift'])
+        cam, used = film_camera('cam_' + name, k['lens'], k['shift'], letter or DEFAULT)
         seq = sequence(name + '_' + S['stamp'], cam)
         for _ in settle(float(special) if special else float(A['first'] if first else A['wait'])):
             yield
         if not sub(unreal.LevelEditorSubsystem).save_current_level():
             raise RuntimeError('level not saved')
+        if first and letter:      # light test: the long first wait goes into a warm-up picture that isn't used, so all kept ones wait the same
+            os.makedirs(folder + '/warm-up', exist_ok=True)
+            for _ in take(level, name, seq, folder + '/warm-up'):
+                yield
+            for _ in settle(float(A['wait'])):
+                yield
         for _ in take(level, name, seq, folder + '/picture'):
             yield
         p, took = S['shot']
         if os.path.getmtime(p) < t0 - 2:
             raise RuntimeError('picture is older than its start')
-        write(folder + '/done.txt', json.dumps(dict(house_id=hid, picture=os.path.basename(p), sha256=sha(p), model=sha(glb), started=round(t0), seconds=round(time.time() - t0, 1), queue_seconds=round(took, 1))))
+        write(folder + '/done.txt', json.dumps(dict(house_id=hid, light=used, picture=os.path.basename(p), sha256=sha(p), model=sha(glb), started=round(t0), seconds=round(time.time() - t0, 1), queue_seconds=round(took, 1))))
         log('PICTURE %s %.0f s' % (key, time.time() - t0))
     finally:
         eas = sub(unreal.EditorActorSubsystem)
@@ -344,7 +367,7 @@ def work():
     unreal.SystemLibrary.execute_console_command(sub(unreal.UnrealEditorSubsystem).get_editor_world(), 'r.ScreenPercentage 100')
     first = True
     for line in lines:
-        key = line.replace('@', '-wait')
+        key = split(line)[3]
         d = A['run'] + '/' + key
         if os.path.exists(d + '/done.txt') or os.path.exists(d + '/flag.txt'):
             continue

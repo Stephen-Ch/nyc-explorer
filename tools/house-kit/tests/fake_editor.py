@@ -1,5 +1,5 @@
 """A pretend Unreal for practice runs: only knows the calls batch.py may use, keeps no memory of engines it can't have, and misbehaves on request.
-FAKE_BAD=<what>:<house>[;...]  what: hang, crash (first time only with hang1/crash1), moved, nosurface, queuefail, nopicture"""
+FAKE_BAD=<what>:<house>[;...]  what: hang, crash (first time only with hang1/crash1), moved, nosurface, queuefail, nopicture; light:<setting name> is a camera setting that ignores what it is told"""
 import importlib.util
 import json
 import math
@@ -24,15 +24,16 @@ class Obj:
         s.__dict__['p'] = {}
 
     def set_editor_property(s, k, v):
-        s.p[k] = v
+        if BAD.get(k) != 'light':
+            s.p[k] = v
 
     def get_editor_property(s, k):
         if k not in s.p:
-            s.p[k] = Obj() if k in ('filmback', 'focus_settings', 'post_process_settings') else 1.0
+            s.p[k] = Obj() if k in ('filmback', 'focus_settings', 'post_process_settings') else False if k.startswith('override_') else 1.0
         return s.p[k]
 
 
-for n, vs in dict(AntiAliasingMethod='AAM_NONE', AutoExposureMethod='AEM_MANUAL', CameraFocusMethod='DISABLE', ComponentMobility='MOVABLE', DynamicGlobalIlluminationMethod='LUMEN', ReflectionMethod='LUMEN', MoviePipelineConfigMode='PRESET').items():
+for n, vs in dict(AntiAliasingMethod='AAM_NONE', AutoExposureMethod='AEM_MANUAL', CameraFocusMethod='DISABLE', ComponentMobility='MOVABLE', DynamicGlobalIlluminationMethod='LUMEN', ReflectionMethod='LUMEN', TemperatureMethod='TEMP_WHITE_BALANCE', MoviePipelineConfigMode='PRESET').items():
     setattr(u, n, type(n, (), {vs: n + '.' + vs}))
 u.Vector = V
 
@@ -236,6 +237,7 @@ class Render(Obj):
         if bad != 'nopicture':
             im = Image.linear_gradient('L').resize((1920, 1080))
             im.putpixel((sum(map(ord, key)) % 1900, len(key)), 255)
+            im.putpixel(((hash(key) + ('warm-up' in folder)) % 1900, 60), 255)
             im.putpixel((hash(key) % 1900, 50), 255)
             im.save(folder + '/' + name + '_0000.png')
         ex.on_executor_finished_delegate.f[0](ex, bad != 'queuefail')

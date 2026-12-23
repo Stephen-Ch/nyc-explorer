@@ -1,8 +1,8 @@
-# One start line per session: powershell -executionpolicy bypass -file \kit\go.ps1 s1      (then s2, s3)
+# One start line per session: powershell -executionpolicy bypass -file \kit\go.ps1 s1      (then s2, s3; s4 is the light test)
 # First a separate Windows deadline that nothing cancels, read back; only then the typed timer is cleared; only then any work.
 # Windows PowerShell 5.1, ASCII only.
 param(
-    [Parameter(Mandatory = $true, Position = 0)][ValidateSet('s1', 's2', 's3')][string]$Stage,
+    [Parameter(Mandatory = $true, Position = 0)][ValidateSet('s1', 's2', 's3', 's4')][string]$Stage,
     [int]$Limit = 0,                                  # minutes from power-on; 0 = the plan's own limit for this session
     [string]$DeadlineCommand = 'shutdown.exe',
     [string]$DeadlineArguments = '/s /f /t 0',
@@ -16,7 +16,7 @@ $log = Join-Path $root 'go.log'
 function L($m) { $s = (Get-Date -Format 's') + ' ' + $m; Write-Host $s; Add-Content -LiteralPath $log -Value $s -Encoding ascii }
 function Stop-Here($m) { L ('STOP: ' + $m + '. Nothing was run. The typed timer still stands.'); exit 1 }
 
-if ($Limit -eq 0) { $Limit = @{ s1 = 25; s2 = 35; s3 = 75 }[$Stage] }
+if ($Limit -eq 0) { $Limit = @{ s1 = 25; s2 = 35; s3 = 75; s4 = 30 }[$Stage] }
 if ($Limit -gt 75) { Stop-Here 'the limit may not be over 75 minutes' }
 $now = Get-Date
 $boot = $PowerOn

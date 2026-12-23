@@ -12,3 +12,4 @@ Builds 3D models of row houses from a table, one row per house, and draws them i
 These are estimates of how houses looked, not records of them.
 
 Needs Python 3.13 with `bpy` 5.3.1 and Pillow. Surface pictures in `tex/` are made from CC0 pictures (Poly Haven and our own). House outlines come from the Perris atlas footprints (New York Public Library, CC0).
+- Light test: `light-table.py` writes its three houses, session `s4` draws them with the six settings in `unreal/batch.py` (`LIGHT`), `light.py` compares the pictures with the free ones on the fixed spots of `light-patches.json`. `tests/practice_light.py` and `tests/light_check.py` are its practice runs.
