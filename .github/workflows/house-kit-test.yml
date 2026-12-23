@@ -26,6 +26,7 @@ jobs:
       - name: Session 1 line (a harmless deadline command)
         shell: powershell
         run: |
+          Set-Location C:\      # the rented computer's Run box starts on C:
           & powershell -executionpolicy bypass -file \kit\go.ps1 s1 -DeadlineCommand cmd.exe -DeadlineArguments '/c echo fired > C:\kit\fired.txt' -PowerOn (Get-Date).ToString('s')
           "exit $LASTEXITCODE"
           Get-Content C:\kit\go.log
@@ -46,6 +47,7 @@ jobs:
         shell: powershell
         run: |
           $a = (Get-ScheduledTaskInfo -TaskName kit-deadline).NextRunTime
+          Set-Location C:\      # the rented computer's Run box starts on C:
           & powershell -executionpolicy bypass -file \kit\go.ps1 s1 -Limit 75 -DeadlineCommand cmd.exe -DeadlineArguments '/c exit' -PowerOn $a.AddMinutes(-25).ToString('s')
           $b = (Get-ScheduledTaskInfo -TaskName kit-deadline).NextRunTime
           "$a then $b"
@@ -54,6 +56,7 @@ jobs:
       - name: Refuses to start when the limit is nearly used up
         shell: powershell
         run: |
+          Set-Location C:\      # the rented computer's Run box starts on C:
           & powershell -executionpolicy bypass -file \kit\go.ps1 s2 -PowerOn (Get-Date).AddMinutes(-30).ToString('s') -DeadlineCommand cmd.exe -DeadlineArguments '/c exit'
           if ($LASTEXITCODE -ne 1 -or (Test-Path C:\kit\run-s2-*)) { exit 1 }
           exit 0
