@@ -7,22 +7,27 @@ import bmesh
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# name: picture set, colour, roughness, metres per picture, bump strength, roughness picture, metal, glass
+# name: picture set (base = the set its bump and roughness come from; bake.py makes the colored ones), colour, roughness, metres per picture, bump strength, roughness picture, metal, glass
 MATERIALS = {
     'brick': dict(tex='brick', tile=4., rtex=True, nor=.9),
     'brick_plain': dict(tex='brick2', tile=4., rough=.9, nor=.6),
+    'brick_dark': dict(tex='brick_dark', base='brick', tile=4., rtex=True, nor=.9),
+    'brick_red': dict(tex='brick_red', base='brick', tile=4., rtex=True, nor=.9),
+    'brick_brown': dict(tex='brick_brown', base='brick', tile=4., rtex=True, nor=.9),
+    'brick_orange': dict(tex='brick_orange', base='brick', tile=4., rtex=True, nor=.9),
+    'brick_deep': dict(tex='brick_deep', base='brick', tile=4., rtex=True, nor=.9),
     'brick_painted': dict(tex='brickpaint', tile=4., rough=.75, nor=.5),
-    'brownstone': dict(tex='brownstone', tile=2.2, rough=.85, nor=.7),
-    'ashlar': dict(tex='ashlar', tile=2.4, rough=.85, nor=.8),
+    'brownstone': dict(tex='brownstone_warm', base='brownstone', tile=2.2, rough=.85, nor=.7),
+    'ashlar': dict(tex='ashlar_warm', base='ashlar', tile=2.4, rough=.85, nor=.8),
     'marble': dict(tex='marble', tile=2.2, rough=.6, nor=.4),
     'bluestone': dict(tex='bluestone', tile=2.4, rough=.8, nor=.7),
     'street': dict(tex='street', tile=2., rough=.88),
     'plaster': dict(tex='plaster', tile=2., rough=.95),
-    'paint_stone': dict(col=(.20, .125, .085), rough=.6),
-    'paint_sash': dict(col=(.30, .265, .20), rough=.5),
-    'paint_door': dict(col=(.022, .040, .030), rough=.28),
-    'paint_shutter': dict(col=(.030, .050, .036), rough=.55),
-    'iron': dict(col=(.012, .013, .014), rough=.42),
+    'paint_stone': dict(col=(0.1895, 0.1029, 0.0595), rough=.6),
+    'paint_sash': dict(col=(0.6240, 0.5647, 0.4342), rough=.5),
+    'paint_door': dict(col=(0.2051, 0.0887, 0.0296), rough=.28),
+    'paint_shutter': dict(col=(0.0210, 0.0609, 0.0417), rough=.55),
+    'iron': dict(col=(0.0781, 0.1153, 0.0621), rough=.42),
     'brass': dict(col=(.75, .5, .18), rough=.3, metal=1),
     'linen': dict(col=(.72, .68, .58), rough=.95),
     'roof': dict(col=(.09, .085, .08), rough=.7),
@@ -57,11 +62,11 @@ def materials(textures):
         if tex:
             nt.links.new(img(tex + '_diff.jpg', 1), b.inputs['Base Color'])
         if s.get('rtex'):
-            nt.links.new(img(tex + '_rough.jpg', 0), b.inputs['Roughness'])
+            nt.links.new(img(s.get('base', tex) + '_rough.jpg', 0), b.inputs['Roughness'])
         if tex or s.get('glass'):
             nm = nt.nodes.new('ShaderNodeNormalMap')
             nm.inputs[0].default_value = s.get('nor', 1.)
-            nt.links.new(img((tex or 'glass') + '_nor.jpg', 0), nm.inputs[1])
+            nt.links.new(img((s.get('base') or tex or 'glass') + '_nor.jpg', 0), nm.inputs[1])
             nt.links.new(nm.outputs[0], b.inputs['Normal'])
         if s.get('glass'):
             b.inputs['Transmission Weight'].default_value = 1

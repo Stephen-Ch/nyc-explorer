@@ -12,6 +12,7 @@ FIXED = {'window set-back': REV, 'front yard depth': AREA, 'step depth': TREAD, 
          'moulding outlines': 'as measured on 120 East 17th St', 'railing curves': 'as measured on 120 East 17th St', 'rooms behind the windows': 'stand-ins',
          'curtains': 'stand-ins', 'glass bars': '1.8 cm', 'door panels': 'four', 'bracket and baluster shapes': 'plain versions'}
 FRONT = {'red_brick': 'brick', 'painted_brick': 'brick_painted', 'brownstone': 'ashlar', 'stucco': 'plaster'}
+SHADE = {'dark': 'brick_dark', 'plain': 'brick_red', 'brown': 'brick_brown', 'orange': 'brick_orange', 'deep': 'brick_deep'}
 STONE = {'brownstone': 'brownstone', 'marble': 'marble', 'granite': 'bluestone', 'brick': 'brick', 'wood': 'paint_stone'}
 
 
@@ -49,7 +50,7 @@ def build(h, mats):
     W, H = h['width'], h['height_cornice']
     base = h['base_height']
     trim = STONE.get(h['trim_material'], 'brownstone')
-    front = FRONT.get(h['front_material'], 'brick')
+    front = SHADE[h['front_shade']] if h.get('front_shade') else FRONT.get(h['front_material'], 'brick')
     win = openings(h)
     door = door_hole(h)
     fz = h['cornice_bottom']
@@ -321,7 +322,7 @@ def shutters(SH, w, room_left, room_right):
     a, b, c, d, _ = w
     lw = (b - a) / 2
     for x0, x1 in ((a - min(lw, room_left) - .01, a - .01), (b + .01, b + min(lw, room_right) + .01)):
-        if x1 - x0 < .2:
+        if x1 - x0 < .15:
             continue
         o0, o1 = .035, .07
         for q in ((x0, x0 + .06, c, d), (x1 - .06, x1, c, d), (x0 + .06, x1 - .06, c, c + .10), (x0 + .06, x1 - .06, d - .08, d), (x0 + .06, x1 - .06, (c + d) / 2 - .055, (c + d) / 2 + .055)):

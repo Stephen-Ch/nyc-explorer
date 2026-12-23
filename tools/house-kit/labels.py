@@ -16,12 +16,25 @@ PARTS = {'width': ['width'], 'height': ['height_cornice'], 'number of storeys': 
          'step railings': ['stoop_rail'], 'cornice': ['cornice'], 'fence': ['fence'], 'chimney': ['chimneys'], 'window ironwork': ['f1_ironwork'], 'window places': '_sill _head _win_x', 'window kinds and panes': '_win_type _panes', 'window lintels': '_lintel'}
 
 
+def blinds(r):
+    """One line on the outside blinds, from the table's own columns."""
+    on = [f for f in ('f1_shutters', 'f2_shutters', 'f3_shutters', 'f4_shutters') if r.get(f) == 'exterior']
+    if not on:
+        return ''
+    photo = lambda t: 'photo of 1909' if '1909' in t else 'photo of 1939-41'
+    seen = [r[f + '_source'] for f in on if r[f + '_grade'] in READ]
+    if seen:
+        return 'Blinds: from a %s, not proven for %s' % (photo(seen[0]), r['target_year'])
+    gone = [r[f + '_source'] for f in on if 'none in the' in r[f + '_source']]
+    return 'Blinds: usual for the time, ' + ('though none in the ' + photo(gone[0]) if gone else 'not seen on this house')
+
+
 def label(r, simplified=()):
     used = ' | '.join(r[c] for c in r if c.endswith('_source') and r[c] and r.get(c[:-7] + '_grade') in READ)
     when = [name for pat, name in DATES if re.search(pat, used)]
     simple = sorted({s.replace('simplified: ', '') for s in list(simplified) + [q for q in r['simplified'].split(';') if q]})
     return dict(house_id=r['house_id'], address=r.get('address_now') or 'house %s on the 1854 map' % r['house_id'], year=int(float(r['target_year'])), level=r['level'], start=START[r['level']],
-                evidence=when, not_proven=r['not_proven'].split(';'), simplified=simple, draft=r['level'] == 'C',
+                evidence=when, not_proven=r['not_proven'].split(';'), simplified=simple, draft=r['level'] == 'C', blinds=blinds(r),
                 test='Test house for 1855, not part of the 1854 set' if r['target_year'] != '1854' else '')
 
 
@@ -32,6 +45,7 @@ def lines(l):
         out.append('Simplified: %s.' % '; '.join(l['simplified']))
     if l['test']:
         out.append(l['test'] + '.')
+    out.append('Colors are estimates.' + (' %s.' % l['blinds'] if l['blinds'] else ''))
     out.append('The houses beside it and the street are stand-ins.')
     return out
 
@@ -88,6 +102,12 @@ def check(table, out):
         miss = {s.replace('simplified: ', '') for s in info['simplified']} - set(l['simplified'])
         if miss:
             say('simplified parts left out: %s' % sorted(miss))
+        cells = [(r.get('f%d_shutters' % i), r.get('f%d_shutters_grade' % i), r.get('f%d_shutters_source' % i)) for i in range(1, 5)]
+        cells = [c for c in cells if c[0] == 'exterior']
+        kind = 'nothing' if not cells else 'from a photo' if any(c[1] in READ for c in cells) else 'though none in the photo' if any('; none in the' in c[2] for c in cells) else 'not seen on this house'
+        said = ' '.join(lines(l))
+        if 'Colors are estimates.' not in said or ('Blinds:' in said) != (kind != 'nothing') or kind != 'nothing' and kind not in said:
+            say('blinds line should be: ' + kind)
         if any(re.search(r'as it (was|looked)', t) for t in lines(l)):
             say('claims more than it knows')
     print('P7 labels read back: %d, wrong: %d' % (n, len({b.split(':')[0] for b in bad})), *bad, sep='\n')

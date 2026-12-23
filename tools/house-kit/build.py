@@ -16,6 +16,14 @@ import table
 import view
 
 
+def shade(h):
+    """Not in checks.table: combine.py uses that on copied fronts, which have no shade yet."""
+    s, red = h.get('front_shade'), h.get('front_material') == 'red_brick'
+    if s and (s not in house.SHADE or not red):
+        return ['front_shade %r: a red brick house has one of %s, others have none' % (s, ', '.join(house.SHADE))]
+    return ['a red brick house needs a front_shade'] if red and not s else []
+
+
 def one(r, out):
     """Returns (state, reasons, warnings)"""
     hid = r['house_id']
@@ -28,7 +36,7 @@ def one(r, out):
     except ValueError as e:
         return 'blocked', ['text where a number belongs: %s' % e], [], None
     stop, warn = checks.table(h)
-    stop += checks.ranges(r, h)
+    stop += checks.ranges(r, h) + shade(h)
     if stop:
         return 'blocked', stop, warn, None
     geo.reset()
