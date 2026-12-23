@@ -2,7 +2,7 @@
 
 Builds 3D models of row houses from a table, one row per house, and draws them in Unreal Engine as a batch.
 
-- `houses-first.csv`, `houses-second.csv`: one row per house. Each field has a value, its lowest and highest likely value, its source and a grade. `_proof` = y only when the source shows that part in the year itself.
+- `houses-first.csv`, `houses-second.csv`, `houses-union.csv`, `houses-more.csv`: one row per house. Each field has a value, its lowest and highest likely value, its source and a grade. `_proof` = y only when the source shows that part in the year itself.
 - `build.py`: table to one model file per house, with checks. A house whose shape is impossible is not built, and the reason is written down.
 - `labels.py`: what each picture may claim. Most parts are read from much later photos and records, so every label lists what is not proven for the year shown.
 - `render.py`: free pictures with Blender. `unreal/batch.py`: the same view in Unreal.
@@ -13,3 +13,4 @@ These are estimates of how houses looked, not records of them.
 
 Needs Python 3.13 with `bpy` 5.3.1 and Pillow. Surface pictures in `tex/` are made from CC0 pictures (Poly Haven and our own). House outlines come from the Perris atlas footprints (New York Public Library, CC0).
 - Light test: `light-table.py` writes its three houses, session `s4` draws them with the six settings in `unreal/batch.py` (`LIGHT`), `light.py` compares the pictures with the free ones on the fixed spots of `light-patches.json`. `tests/practice_light.py` and `tests/light_check.py` are its practice runs.
+- Curved fronts: `bow_start`, `bow_end` and `bow_out` say where along the front the curve starts and ends and how far it stands out. `sill_bands` names the floors with a thin stone course under the windows.

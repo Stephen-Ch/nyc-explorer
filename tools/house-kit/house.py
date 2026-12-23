@@ -17,6 +17,10 @@ PAINTED = {'white': 'paint_white', 'drab': 'paint_drab'}      # painted brick wi
 STONE = {'brownstone': 'brownstone', 'marble': 'marble', 'granite': 'bluestone', 'brick': 'brick', 'wood': 'paint_stone'}
 
 
+STAY = ('areaway', 'areaway_fence', 'stoop_steps', 'stoop_railings', 'entrance_surround', 'doorway_lining', 'front_door', 'door_knob_and_plate', 'transom_glass', 'transom_bars', 'hall_behind')      # not bent with a curved front
+WHOLE = ('window_glass', 'window_frames_and_sash', 'window_shutters', 'curtains')      # moved with the curve, but not cut
+
+
 def floors(h):
     """Window floors from the ground up."""
     return ['base'] + ['f%d' % i for i in range(1, int(h['storeys']) + 1)]
@@ -84,6 +88,10 @@ def build(h, mats):
         for i, w in enumerate(ws):
             lintel(L, h, f, i, w, flags)
             sill(S, h, f, w)
+    for f in h.get('sill_bands', '').split('+'):      # a thin stone course across the front, carrying the sills of that floor
+        if f:
+            z = h[f + '_sill']
+            S.extr([(-.05, z - h[f + '_sill_height']), (.045, z - h[f + '_sill_height']), (.045, z - .02), (-.05, z)], 0, W)
     if h.get('band_top'):
         p = P('carved_band', trim, .01)
         p.box(.0, W, -.05, .05, h['band_bottom'], h['band_top'])
@@ -112,6 +120,10 @@ def build(h, mats):
         yard(P, h, W, stoop(P, h, door, trim, flags), rnd)
     else:
         yard(P, h, W, None, rnd)
+    if h.get('bow_out'):
+        for q in parts:
+            if q.n not in STAY:
+                q.bow, q.split = (h['bow_start'], h['bow_end'], h['bow_out']), q.n not in WHOLE
     return [o for o in (q.done(mats) for q in parts) if o], sorted(set(flags))
 
 

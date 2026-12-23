@@ -79,6 +79,13 @@ jobs:
           $r = Get-Content C:\kit\union\build-report.json -Raw | ConvertFrom-Json
           if (@($r | Where-Object { $_.state -eq 'built' }).Count -ne 7) { exit 1 }
           exit 0
+      - name: Four more houses build
+        shell: powershell
+        run: |
+          C:\kit\python\tools\python.exe C:\kit\v-test\build.py C:\kit\v-test\houses-more.csv C:\kit\more 2>&1 | Select-String 'built of|blocked'
+          $r = Get-Content C:\kit\more\build-report.json -Raw | ConvertFrom-Json
+          if (@($r | Where-Object { $_.state -eq 'built' }).Count -ne 4) { exit 1 }
+          exit 0
       - name: Practice light session, all 18 pictures
         shell: powershell
         run: |

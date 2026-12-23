@@ -1,4 +1,6 @@
-"""Writes houses-light.csv: the three houses of the light test, taken unchanged from the first and the union table and joined by column name."""
+"""Writes houses-light.csv: the three houses of the light test, taken unchanged from the first and the union table and joined by column name.
+houses-light.csv was written before 32 Union Square East got its curved front and stays as it is: the free pictures and the spots of the test were made with the flat front, and the test is about light only.
+After running this again, draw the free pictures again and check every spot in light-patches.json."""
 import csv
 import os
 

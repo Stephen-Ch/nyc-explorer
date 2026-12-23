@@ -78,7 +78,7 @@ def materials(textures):
 
 class Part:
     def __init__(s, name, mat, bevel=0, flat=False):
-        s.n, s.m, s.b, s.flat, s.v, s.f = name, mat, bevel, flat, [], []
+        s.n, s.m, s.b, s.flat, s.v, s.f, s.bow, s.split = name, mat, bevel, flat, [], [], None, True
 
     def poly(s, *p):
         i = len(s.v)
@@ -146,6 +146,8 @@ class Part:
         bpy.context.collection.objects.link(ob)
         bm = bmesh.new()
         bm.from_mesh(me)
+        if s.bow:
+            bend(bm, s.bow, s.split)
         if not s.flat:
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if s.b:
@@ -162,6 +164,28 @@ class Part:
         bm.free()
         me.materials.append(mats[s.m])
         return ob
+
+
+def bow_at(x, bow):
+    """How far a curved front stands out at x: a flat circle arc from start to end, highest in the middle."""
+    a, b, out = bow
+    w, m = (b - a) / 2, (a + b) / 2
+    if not a < x < b:
+        return 0.
+    r = (w * w + out * out) / (2 * out)
+    return math.sqrt(r * r - (x - m) ** 2) - (r - out)
+
+
+def bend(bm, bow, split, step=.2):
+    """Moves everything near the front wall out with the curve; long pieces are cut into short straight ones first."""
+    a, b, _ = bow
+    if split:
+        n = 2 * math.ceil((b - a) / step / 2)
+        for k in range(n + 1):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(a + (b - a) * k / n, 0, 0), plane_no=(1, 0, 0))
+    for v in bm.verts:
+        if v.co.y < 1.:      # rooms, roof and side walls behind stay where they are
+            v.co.y -= bow_at(v.co.x, bow)
 
 
 def arc(a, b, d, rise, out=0., n=14):

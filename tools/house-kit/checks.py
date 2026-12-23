@@ -17,6 +17,7 @@ RANGE = {
     'door_recess': (.05, 1.5), 'door_surround_width': (.8, 4), 'door_surround_x': (.3, 15), 'door_surround_top': (2, 8.5), 'door_cap_left': (0, .6), 'door_cap_right': (0, .6), 'door_block_height': (0, .5), 'stoop_steps': (1, 20), 'stoop_top': (.1, 3.2),
     'stoop_riser': (.10, .35), 'stoop_width': (.8, 4), 'stoop_x': (.3, 15), 'band_bottom': (1, 28), 'band_top': (1, 28), 'balcony_left': (0, 15), 'balcony_right': (.5, 15.5), 'balcony_floor': (.8, 5), 'balcony_top': (1.4, 6.5),
     'canopy_bottom': (2.5, 9), 'canopy_top': (2.8, 10), 'facing_deg': (0, 360), 'roof_height_city': (3, 60), 'target_year': (1600, 1940), 'door_bay': (1, 12), 'bays': (1, 12), 'cornice_bottom': (2.5, 28.5),
+    'bow_start': (0, 15), 'bow_end': (1, 16), 'bow_out': (.03, .8),
 }
 FLOOR_RANGE = {'_sill': (-.4, 27), '_head': (.2, 28.5), '_win_width': (.4, 2.6), '_lintel_top': (.2, 28.5), '_lintel_width': (.4, 3.4), '_sill_height': (.02, .4), '_sill_width': (.4, 3.4), '_panel': (0, .5)}
 LISTS = {'_win_x': (.2, 15.3), '_lintel_tops': (.2, 28.5), '_lintel_widths': (.4, 3.4)}
@@ -50,6 +51,19 @@ def sizes(h, fl):
         stop.append('cornice_dentils is y or empty, and only for a bracket cornice')
     if h.get('window_frames', 'none') != 'none':
         stop.append('window_frames is none or empty')
+    bow = [h.get(f) for f in ('bow_start', 'bow_end', 'bow_out')]
+    if any(q is not None for q in bow):
+        if None in bow or any(isinstance(q, str) for q in bow):
+            stop.append('a curved front needs bow_start, bow_end and bow_out')
+        elif not (0 <= bow[0] and bow[1] - bow[0] >= 6 * bow[2] and bow[1] <= h['width'] + 1e-6):
+            stop.append('the curve is out of order or too sharp')
+        elif h.get('entry') != 'none_this_front' and bow[0] - .02 < h['door_x'] + h['door_surround_width'] / 2 and bow[1] + .02 > h['door_x'] - h['door_surround_width'] / 2:
+            stop.append('the door stands in the curve, which this kit cannot build')
+        elif h.get('f1_ironwork') == 'balcony':
+            stop.append('a balcony on a curved front, which this kit cannot build')
+    for f in h.get('sill_bands', '').split('+'):
+        if f and (f not in fl or f == 'base' or h.get(f + '_win_type', 'none') == 'none' or not h.get(f + '_sill_height')):
+            stop.append('sill_bands names %r, which has no window sills' % f)
     if ';' in h.get('cornice_simplified', ''):
         stop.append('a cornice note may not contain ;')
     return stop
@@ -405,7 +419,7 @@ def model(h, ext, parts):
     b = ext['front_brick']
     if not (near(b[0], 0) and near(b[3], W) and near(b[2], h['base_height']) and near(b[5], h['cornice_bottom'])):
         stop.append('front wall size does not match the row')
-    if not near(ext['cornice'][5], H, .03) or not near(ext['cornice'][4], h['cornice_projection'], .02):
+    if not near(ext['cornice'][5], H, .03) or not near(ext['cornice'][4], h['cornice_projection'] + h.get('bow_out', 0), .02):
         stop.append('cornice does not match the row')
     if door:
         d = ext['front_door']
