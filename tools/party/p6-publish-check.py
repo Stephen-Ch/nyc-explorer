@@ -55,7 +55,7 @@ for rel in sorted(found & EXPECTED):
         fails.append(f'{rel}: long string {s[:60]}')
 
 KEYS_TOP = {'version', 'era', 'attribution', 'groups'}
-KEYS_GROUP = {'id', 'name', 'lat', 'lng', 'approx', 'interests', 'stories', 'address'}  # address: A2
+KEYS_GROUP = {'id', 'name', 'lat', 'lng', 'approx', 'interests', 'stories', 'address', 'years', 'label'}  # address: A2; years, label: dates/place-dates.json
 KEYS_STORY = {'id', 'hook', 'text', 'source', 'link', 'short_hook', 'source_label', 'link_label', 'clip'}  # last 4: A2
 clip_used = set()
 for rel in ['content/stories.v1.json', 'content/stories.1852.v1.json', 'content/stories.1902.v1.json']:

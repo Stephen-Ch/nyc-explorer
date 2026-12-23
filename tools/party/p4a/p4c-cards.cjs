@@ -42,7 +42,7 @@ const fail = (m) => { fails.push(m); if (fails.length < 40) console.log('FAIL', 
             controls: more && panel && more.getAttribute('aria-controls') === panel.id };
         }),
       }));
-      if (info.title !== g.name) fail(`${era} ${g.id}: title`);
+      if (info.title !== (g.years ? `${g.label || g.name}, ${g.years}` : g.name)) fail(`${era} ${g.id}: title`);
       const wantAddr = g.address ? [g.address] : [];
       if (JSON.stringify(info.addr) !== JSON.stringify(wantAddr)) fail(`${era} ${g.id}: address ${JSON.stringify(info.addr)}`);
       if (info.items.length !== g.stories.length) { fail(`${era} ${g.id}: story count`); }

@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { A2_EDITS } from './a2-card-patch.mjs';
 import { PANEL_EDITS } from './stories-panel-patch.mjs';
+import { applyPlaceDates, unusedPlaceDates, STORIES_DATE_EDITS, ROUTE_DATE_EDITS } from './dates/place-dates.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, '..', '..');
@@ -106,6 +107,7 @@ function applyFiveWs(d) {
 // Sizzle: approved extra stories on existing pins (tools/party/sizzle/stories-add.json). Each place must exist once.
 const SZ = [path.join(here, 'sizzle', 'stories-add.json'), path.join(here, 'best12', 'best12-stories-add.json')].flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).stories); // best12 added Dec 23
 const A7 = ['a7/box2-add.json', 'a7/box2r2-add.json', 'best12/best12-groups-add.json'].flatMap((f) => JSON.parse(fs.readFileSync(path.join(here, f), 'utf8')).groups); // round 2 added Dec 22
+const datesSeen = new Set();
 function withTags(era) {
   const raw = fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8');
   const d = JSON.parse(raw);
@@ -134,6 +136,7 @@ function withTags(era) {
   applyFactfix(d);
   applyB18(d);
   applyNamefix(d, era);
+  applyPlaceDates(d, datesSeen); // after the name fixes; adds fields only
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
 
@@ -147,7 +150,7 @@ const FILES = [
   ['js/party-home.js', () => fs.readFileSync(path.join(src, 'party-home.js'))],
   ['js/street-norm.js', () => fs.readFileSync(path.join(src, 'js', 'street-norm.js'))],
   ['js/lookup.js', () => fs.readFileSync(path.join(src, 'js', 'lookup.js'))],
-  ['js/party-route.js', () => fs.readFileSync(path.join(src, 'js', 'party-route.js'))],
+  ['js/party-route.js', () => patch(fs.readFileSync(path.join(src, 'js', 'party-route.js'), 'utf8'), ROUTE_DATE_EDITS, 'party-route.js')],
   ['js/party-walk.js', () => fs.readFileSync(path.join(src, 'js', 'party-walk.js'))],
   ['js/walk-core.js', () => fs.readFileSync(path.join(appJs, 'walk-core.js'))],
   ['js/stories.js', () => patch(fs.readFileSync(path.join(appJs, 'stories.js'), 'utf8'), [
@@ -157,6 +160,7 @@ const FILES = [
     ["walkScript.src = '/js/walk.js';", "walkScript.src = '/js/party-walk.js'; // party: amendment A1 route maker"],
     ...A2_EDITS,
     ...PANEL_EDITS,
+    ...STORIES_DATE_EDITS,
   ], 'stories.js')],
   ['vendor/leaflet/leaflet.js', () => patch(fs.readFileSync(path.join(leaflet, 'dist', 'leaflet.js'), 'utf8'),
     [['//# sourceMappingURL=leaflet.js.map', '']], 'leaflet.js')],
@@ -195,6 +199,7 @@ B18.forEach((f, i) => { if (b18Seen.get(i) !== 1) die(`b18: ${f.id} ${f.where} a
 for (const id of Object.keys(FACTFIX)) if (!factSeen.has(id)) die(`Factfix: ${id} not found`);
 for (const id of Object.keys(POLISH)) if (!polishSeen.has(id)) die(`Polish: ${id} not found`);
 for (const id of Object.keys(STORYFIX)) if (!storyfixSeen.has(id)) die(`Story fix: ${id} not found`);
+if (unusedPlaceDates(datesSeen).length) die(`Place dates: not on the map: ${unusedPlaceDates(datesSeen).join(', ')}`);
 fs.writeFileSync(path.join(work, 'site-files.txt'), list.join('\n') + '\n');
 const zip = path.join(work, 'site.zip');
 fs.rmSync(zip, { force: true });
