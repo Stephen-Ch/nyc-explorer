@@ -4,7 +4,7 @@ import math
 AT = (-5.92, 16.09, 1.65)
 PAN = math.radians(29)
 SHIFT = .165
-LONG, SHORT = 23.5, 17.75
+LONG, SHORT = 23.5, 17.4
 
 
 def seen(x, o, z):

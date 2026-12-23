@@ -17,6 +17,8 @@ MATERIALS = {
     'brick_orange': dict(tex='brick_orange', base='brick', tile=4., rtex=True, nor=.9),
     'brick_deep': dict(tex='brick_deep', base='brick', tile=4., rtex=True, nor=.9),
     'brick_painted': dict(tex='brickpaint', tile=4., rough=.75, nor=.5),
+    'paint_white': dict(tex='paint_white', base='brickpaint', tile=4., rough=.75, nor=.5),
+    'paint_drab': dict(tex='paint_drab', base='brickpaint', tile=4., rough=.75, nor=.5),
     'brownstone': dict(tex='brownstone_warm', base='brownstone', tile=2.2, rough=.85, nor=.7),
     'ashlar': dict(tex='ashlar_warm', base='ashlar', tile=2.4, rough=.85, nor=.8),
     'marble': dict(tex='marble', tile=2.2, rough=.6, nor=.4),

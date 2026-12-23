@@ -13,6 +13,7 @@ FIXED = {'window set-back': REV, 'front yard depth': AREA, 'step depth': TREAD, 
          'curtains': 'stand-ins', 'glass bars': '1.8 cm', 'door panels': 'four', 'bracket and baluster shapes': 'plain versions'}
 FRONT = {'red_brick': 'brick', 'painted_brick': 'brick_painted', 'brownstone': 'ashlar', 'stucco': 'plaster'}
 SHADE = {'dark': 'brick_dark', 'plain': 'brick_red', 'brown': 'brick_brown', 'orange': 'brick_orange', 'deep': 'brick_deep'}
+PAINTED = {'white': 'paint_white', 'drab': 'paint_drab'}      # painted brick with no shade is red paint
 STONE = {'brownstone': 'brownstone', 'marble': 'marble', 'granite': 'bluestone', 'brick': 'brick', 'wood': 'paint_stone'}
 
 
@@ -50,7 +51,7 @@ def build(h, mats):
     W, H = h['width'], h['height_cornice']
     base = h['base_height']
     trim = STONE.get(h['trim_material'], 'brownstone')
-    front = SHADE[h['front_shade']] if h.get('front_shade') else FRONT.get(h['front_material'], 'brick')
+    front = {**SHADE, **PAINTED}[h['front_shade']] if h.get('front_shade') else FRONT.get(h['front_material'], 'brick')
     win = openings(h)
     door = door_hole(h)
     fz = h['cornice_bottom']

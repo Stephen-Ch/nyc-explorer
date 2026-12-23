@@ -19,8 +19,9 @@ import view
 def shade(h):
     """Not in checks.table: combine.py uses that on copied fronts, which have no shade yet."""
     s, red = h.get('front_shade'), h.get('front_material') == 'red_brick'
-    if s and (s not in house.SHADE or not red):
-        return ['front_shade %r: a red brick house has one of %s, others have none' % (s, ', '.join(house.SHADE))]
+    known = house.SHADE if red else house.PAINTED if h.get('front_material') == 'painted_brick' else {}
+    if s and s not in known:
+        return ['front_shade %r: red brick has one of %s, painted brick one of %s or none, others none' % (s, ', '.join(house.SHADE), ', '.join(house.PAINTED))]
     return ['a red brick house needs a front_shade'] if red and not s else []
 
 

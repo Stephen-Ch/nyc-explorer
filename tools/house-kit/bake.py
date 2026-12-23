@@ -7,9 +7,10 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/tex/'
 # sunlight and the picture's film look make colors lighter and pinker; these factors bring them back to the guide's swatches
-BRICK, STONE, PAINT = (.79, .66, .48), (.795, .880, .761), (.8, .8, .7)
+BRICK, STONE, PAINT, LIGHT = (.79, .66, .48), (.795, .880, .761), (.8, .8, .7), (.8, .8, .75)
 BAKED = {   # name: (made from, guide color, factor)
     'brick_dark': ('brick', '74342f', BRICK), 'brick_red': ('brick', '8e4f3e', BRICK), 'brick_brown': ('brick', '825549', BRICK), 'brick_orange': ('brick', 'a85a43', BRICK), 'brick_deep': ('brick', '5f3a31', BRICK),
+    'paint_white': ('brickpaint', 'e0d8c6', LIGHT), 'paint_drab': ('brickpaint', 'b9a688', LIGHT),
     'ashlar_warm': ('ashlar', '8a5c4e', STONE), 'brownstone_warm': ('brownstone', '8a5c4e', STONE)}
 
 

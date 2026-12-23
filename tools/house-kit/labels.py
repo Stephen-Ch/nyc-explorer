@@ -11,7 +11,7 @@ import textwrap
 START = {'A': 'Rebuilt from a later photo and records of this house', 'B': 'Partly known; the rest is typical of the period', 'C': 'Typical of the period, not a record of this house'}
 READ = ('two_sources', 'best_reading', 'one_source')
 # words found in a source, and how the label dates it
-DATES = [(r'1940 (tax )?photo|tax1940|photo_1940', 'photo of 1939-41'), (r'1909', 'photo of 1909'), (r'1898', 'photo of 1898'), (r'LP-1976|LPC', 'report of 1998'), (r'1854 map', 'map of 1852-54'), (r'5zhs-2jue|64uk-42ks|city footprint', 'city records of the 2020s')]
+DATES = [(r'1940 (tax )?photo|tax1940|photo_1940', 'photo of 1939-41'), (r'1909', 'photo of 1909'), (r'photo of 1900', 'photo of 1900'), (r'photo of about 1874', 'photo of about 1874'), (r'photo of 1928', 'photo of 1928'), (r'1898', 'photo of 1898'), (r'LP-1976|LPC', 'report of 1998'), (r'1854 map', 'map of 1852-54'), (r'5zhs-2jue|64uk-42ks|city footprint', 'city records of the 2020s')]
 PARTS = {'width': ['width'], 'height': ['height_cornice'], 'number of storeys': ['storeys'], 'front material': ['front_material'], 'doorway': ['door_surround'], 'door': ['door_leaf'], 'light above the door': ['door_transom'], 'steps': ['entry'],
          'step railings': ['stoop_rail'], 'cornice': ['cornice'], 'fence': ['fence'], 'chimney': ['chimneys'], 'window ironwork': ['f1_ironwork'], 'window places': '_sill _head _win_x', 'window kinds and panes': '_win_type _panes', 'window lintels': '_lintel'}
 
@@ -21,7 +21,7 @@ def blinds(r):
     on = [f for f in ('f1_shutters', 'f2_shutters', 'f3_shutters', 'f4_shutters') if r.get(f) == 'exterior']
     if not on:
         return ''
-    photo = lambda t: 'photo of 1909' if '1909' in t else 'photo of 1939-41'
+    photo = lambda t: (re.search(r'photo of (about )?(1909|1900|1874|1928)', t) or ['photo of 1939-41'])[0]
     seen = [r[f + '_source'] for f in on if r[f + '_grade'] in READ]
     if seen:
         return 'Blinds: from a %s, not proven for %s' % (photo(seen[0]), r['target_year'])
@@ -32,7 +32,7 @@ def blinds(r):
 def label(r, simplified=()):
     used = ' | '.join(r[c] for c in r if c.endswith('_source') and r[c] and r.get(c[:-7] + '_grade') in READ)
     when = [name for pat, name in DATES if re.search(pat, used)]
-    simple = sorted({s.replace('simplified: ', '') for s in list(simplified) + [q for q in r['simplified'].split(';') if q]})
+    simple = sorted({s.replace('simplified: ', '') for s in list(simplified) + [q for q in (r.get('simplified') or '').split(';') if q]})
     return dict(house_id=r['house_id'], address=r.get('address_now') or 'house %s on the 1854 map' % r['house_id'], year=int(float(r['target_year'])), level=r['level'], start=START[r['level']],
                 evidence=when, not_proven=r['not_proven'].split(';'), simplified=simple, draft=r['level'] == 'C', blinds=blinds(r),
                 test='Test house for 1855, not part of the 1854 set' if r['target_year'] != '1854' else '')

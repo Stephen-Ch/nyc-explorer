@@ -6,6 +6,7 @@ import sys
 
 SHADES = {'dark': 35, 'plain': 35, 'brown': 15, 'orange': 10, 'deep': 5}       # guide: shares in 100, all guesses
 BY_GUIDE = {'51402073': 'dark', '51402071': 'plain', '51402091': 'plain', '51402467': 'plain', '51402469': 'plain'}
+LIGHT_PAINT = {'51402595': 'white', '51399965': 'drab'}      # painted light in photos of 1900 and about 1874; undated paint
 BLINDS_BY_GUIDE, NO_BLINDS, BLINDS = {'51402071', '51402091', '51402467'}, {'51402073'}, 80     # 51402073 was built in 1852-53
 READ = {'two_sources', 'best_reading', 'one_source'}
 
@@ -16,6 +17,8 @@ def draw(hid, what):
 
 
 def shade(r):
+    if r['house_id'] in LIGHT_PAINT:
+        return LIGHT_PAINT[r['house_id']], 'light paint in the ' + r['front_material_source'], 'guess'
     if r['front_material'] != 'red_brick':
         return '', '', ''
     hid = r['house_id']
