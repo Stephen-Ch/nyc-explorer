@@ -1,0 +1,91 @@
+name: House kit test
+
+# Free check on a real Windows machine: installs exactly what the rented computer will install, builds the first houses,
+# compares every size with the cloud's, and practises the drawing session with a pretend Unreal.
+on:
+  push:
+    branches: [ 'claude/project-thread-vu6930' ]
+    paths: [ 'tools/house-kit/**', '.github/workflows/house-kit-test.yml', 'tools/render-proof/**' ]
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the kit where the rented computer has it
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path C:\kit | Out-Null
+          Copy-Item -Recurse tools\house-kit C:\kit\v-test
+          Copy-Item C:\kit\v-test\go.ps1 C:\kit\go.ps1
+          Set-Content C:\kit\version.txt 'v-test' -Encoding ascii
+      - name: Session 1 line (a harmless deadline command)
+        shell: powershell
+        run: |
+          & powershell -executionpolicy bypass -file \kit\go.ps1 s1 -DeadlineCommand cmd.exe -DeadlineArguments '/c echo fired > C:\kit\fired.txt' -PowerOn (Get-Date).ToString('s')
+          "exit $LASTEXITCODE"
+          Get-Content C:\kit\go.log
+          Get-Content C:\kit\run-s1-*\session.log
+          $t = Get-Content C:\kit\run-s1-*\session.log -Raw
+          if ($t -notmatch 'SIZES PASS' -or $t -notmatch 'MODELS 8 built of 8' -or $t -notmatch 'READY FOR THE PHONE TEST') { exit 1 }
+          exit 0
+      - name: The deadline is there and runs by itself as the system
+        shell: powershell
+        run: |
+          Get-ScheduledTaskInfo -TaskName kit-deadline | Format-List
+          if ((Get-Content C:\kit\go.log -Raw) -notmatch 'DEADLINE OK') { exit 1 }
+          Start-ScheduledTask -TaskName kit-deadline
+          Start-Sleep 5
+          if (-not (Test-Path C:\kit\fired.txt)) { 'did not run'; exit 1 }
+          'ran'
+      - name: A second line in the same power-on cannot push the deadline back
+        shell: powershell
+        run: |
+          $a = (Get-ScheduledTaskInfo -TaskName kit-deadline).NextRunTime
+          & powershell -executionpolicy bypass -file \kit\go.ps1 s1 -Limit 75 -DeadlineCommand cmd.exe -DeadlineArguments '/c exit' -PowerOn $a.AddMinutes(-25).ToString('s')
+          $b = (Get-ScheduledTaskInfo -TaskName kit-deadline).NextRunTime
+          "$a then $b"
+          if ([math]::Abs(($b - $a).TotalSeconds) -gt 2) { exit 1 }
+          exit 0
+      - name: Refuses to start when the limit is nearly used up
+        shell: powershell
+        run: |
+          & powershell -executionpolicy bypass -file \kit\go.ps1 s2 -PowerOn (Get-Date).AddMinutes(-30).ToString('s') -DeadlineCommand cmd.exe -DeadlineArguments '/c exit'
+          if ($LASTEXITCODE -ne 1 -or (Test-Path C:\kit\run-s2-*)) { exit 1 }
+          exit 0
+      - name: Second set builds
+        shell: powershell
+        run: |
+          C:\kit\python\tools\python.exe C:\kit\v-test\build.py C:\kit\v-test\houses-second.csv C:\kit\second 2>&1 | Select-String 'built of|blocked'
+          $r = Get-Content C:\kit\second\build-report.json -Raw | ConvertFrom-Json
+          if (@($r | Where-Object { $_.state -eq 'built' }).Count -lt 40) { exit 1 }
+          exit 0
+      - name: Practice drawing session
+        shell: powershell
+        run: |
+          C:\kit\python\tools\python.exe C:\kit\v-test\tests\practice.py (Get-Item C:\kit\models-s1-*)[0].FullName
+          exit $LASTEXITCODE
+
+  start-line:
+    # the real first line: the starter that is already on the rented computer fetches the bootstrap, which fetches the kit
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Starter, bootstrap, kit
+        shell: powershell
+        run: |
+          if (-not (Test-Path tools\render-proof\summary.ps1)) { 'no bootstrap in this commit'; exit 0 }
+          Copy-Item tools\render-proof\start.ps1 C:\start.ps1
+          & powershell -executionpolicy bypass -file C:\start.ps1 -commit ${{ github.sha }} -action summary -NoShutdown
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $v = (Get-Content C:\kit\version.txt -TotalCount 1).Trim()
+          $a = @(Get-Content C:\kit\$v\manifest.txt).Count
+          $b = @(Get-ChildItem C:\kit\$v -Recurse -File).Count
+          "$v holds $b files, the list has $a"
+          if ($b -ne $a + 1 -or -not (Test-Path C:\kit\go.ps1)) { exit 1 }
+          exit 0

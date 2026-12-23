@@ -6,3 +6,6 @@ db/migrations/*.sql text eol=lf
 
 # Plan 64: the tags file keeps LF on every checkout, so its manifest hash is the same on Windows and Linux.
 tools/stories-export/extra-interests.csv text eol=lf
+
+# House kit: its file list holds fingerprints, so line endings never change
+tools/house-kit/** -text
