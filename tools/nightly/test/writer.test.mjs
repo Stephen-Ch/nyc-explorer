@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { makeWorld, loadAll, tracker, cell, testKeys } from './shim.mjs';
+import { makeWorld, load, loadAll, tracker, cell, testKeys } from './shim.mjs';
 
 const KEYS = testKeys();
 export const FOLDERS = ['results', 'results/done', 'results/stopped', 'results/stopped/seen', 'edits', 'edits/done', 'edits/stopped',
@@ -903,4 +903,163 @@ test('ChatGPT r3: replaced during log reconcile (before the move): stays in resu
   t.door.override.put_edit = () => { t.later(1); e.setContent('{"x":2}'); return null; };
   t.ctx.writer();
   assert.deepEqual(t.inFolder('edits'), ['edit__20261210-0100__claude-2026-12-10.json']);
+});
+
+// ---------------------------------------------------------------- files still waiting (panel plan 1, A32)
+// The real 7:00am alarm.gs reads the row; its email goes to the fake mail service.
+
+const at = (s, iso) => { s.w.clock.t = Date.parse(iso); };
+const EVENING = '2026-12-09T22:00:00Z', LAST_SLOT = '2026-12-10T05:16:00Z', LAST_RUN = '2026-12-10T05:40:00Z';   // 5pm, 12:16am, 12:40am
+const MORNING = '2026-12-10T11:30:00Z';                                                                        // 6:30am
+// one row of the status sheet, and the email the real 7:00am dailyCheck() sends from it
+function morning(s, iso = MORNING) {
+  at(s, iso); s.door.group = iso.slice(0, 10); s.ctx.mirrorCheck();
+  const row = s.statusRows().at(-1);
+  s.w.props.EXPECTED_TABS = Object.keys(JSON.parse(row[3])).join(',');
+  const before = s.w.mail.length;
+  at(s, iso.replace(/T(\d\d):30/, 'T$1:59'));
+  load(s.w, 'alarm.gs').dailyCheck();
+  return { good: row[2], stuck: row[4], mail: s.w.mail.slice(before).map(m => m.body).join('\n') };
+}
+const evening = () => writerWorld({ now: EVENING });
+const run = (s, iso) => { at(s, iso); s.ctx.writer(); };
+const stray = s => s.drop('old stray.json', '{}');      // the guards hold one file that must be named, so they prove the block ran
+
+test('waiting 1: six slightly wrong names from 5pm are named in the row and in the email', () => {
+  const s = evening();
+  const results = ['result_A9.json', 'Result__A9.json', 'result__A9 (1).json', 'result__A9.json.txt', 'result__A9.JSON'];
+  results.forEach(n => s.drop(n, resultText(9)));
+  s.drop('edit__20261209__x.json', '{}', 'edits');
+  run(s, EVENING); run(s, LAST_RUN);
+  const m = morning(s);
+  assert.equal(m.good, 'no');
+  assert.match(m.stuck, /results: 5 files still waiting: /); assert.match(m.stuck, /edits: 1 file still waiting: /);
+  for (const n of [...results, 'edit__20261209__x.json']) assert.ok(m.mail.includes(`${n} (name not recognized)`), n);
+});
+
+test('waiting 2: a result whose database call always fails, and the good files held up behind it, are all named', () => {
+  const s = evening();
+  s.door.override.put_result = () => ({ code: 500, text: 'boom' });
+  for (const a of [1, 2, 3]) s.drop(`result__A${a}.json`, resultText(a));
+  run(s, EVENING); run(s, '2026-12-10T00:00:00Z'); run(s, LAST_RUN);
+  const left = s.inFolder('results');
+  assert.ok(left.length > 0);
+  const m = morning(s);
+  assert.equal(m.good, 'no');
+  for (const n of left) assert.ok(m.mail.includes(n), n);
+  assert.ok(!m.stuck.includes('not recognized'));
+});
+
+test('waiting 3: the same failure for a file made at 12:16am, the last night slot', () => {
+  const s = evening();
+  run(s, EVENING);
+  s.door.override.put_result = () => ({ code: 500, text: 'boom' });
+  at(s, LAST_SLOT); s.drop('result__A4.json', resultText(4));
+  run(s, LAST_RUN);
+  assert.match(morning(s).mail, /results: 1 file still waiting: result__A4\.json/);
+});
+
+test('waiting 4: a STOPPED file whose move keeps failing and whose modified time is refreshed is named on day 1 and day 2', () => {
+  const s = evening();
+  s.door.override.put_result = () => ({ code: 200, json: { status: 'STOPPED', reason: 'bad file' } });
+  s.w.moveError = () => true;
+  const f = s.drop('result__A5.json', resultText(5));
+  const plain = f.setDescription; f.setDescription = d => { f.updated = s.w.clock.t; return plain(d); };
+  run(s, EVENING); run(s, LAST_RUN);
+  f.updated = Date.parse(MORNING) - 60000;
+  assert.match(morning(s).mail, /still waiting: result__A5\.json/);
+  run(s, '2026-12-11T05:40:00Z');
+  f.updated = Date.parse('2026-12-11T11:29:00Z');
+  assert.match(morning(s, '2026-12-11T11:30:00Z').mail, /still waiting: result__A5\.json/);
+});
+
+test('waiting 5 and 6: a stage file 3 hours old, and a result file dropped in edits, are named', () => {
+  const s = evening();
+  s.drop('result__A6.json', resultText(6), 'edits');
+  run(s, EVENING); run(s, LAST_RUN);
+  at(s, '2026-12-10T08:30:00Z'); s.drop('stage__A7.json', '{}');
+  const m = morning(s);
+  assert.match(m.mail, /results: 1 file still waiting: stage__A7\.json \(name not recognized\)/);
+  assert.match(m.mail, /edits: 1 file still waiting: result__A6\.json \(name not recognized\)/);
+});
+
+test('waiting 7: twelve waiting files give the count, ten names and "and 2 more"', () => {
+  const s = evening();
+  for (let i = 1; i <= 12; i++) s.drop(`wrong ${i}.json`, '{}');
+  run(s, LAST_RUN);
+  const { stuck } = morning(s);
+  assert.match(stuck, /results: 12 files still waiting: wrong 1\.json/); assert.match(stuck, /wrong 10\.json \(name not recognized\) and 2 more/);
+  assert.ok(!stuck.includes('wrong 11.json'));
+});
+
+test('waiting 8 and 13: results breaks at its second file; edits and results/stopped still show in the same row', () => {
+  const s = evening();
+  s.drop('wrong.json', '{}'); s.drop('wrong 2.json', '{}').getDateCreated = () => { throw new Error('Drive hiccup'); };
+  s.drop('misnamed edit.json', '{}', 'edits'); s.drop('result__A8.json', '{}', 'results/stopped');
+  run(s, LAST_RUN);
+  const { stuck, mail } = morning(s);
+  for (const x of ['results not listed: Drive hiccup', 'edits: 1 file still waiting: misnamed edit.json', 'results/stopped: result__A8.json']) {
+    assert.ok(stuck.includes(x), x); assert.ok(mail.includes(x), x);
+  }
+  assert.ok(!stuck.includes('results: '), 'no half list');
+});
+
+test('waiting 9: good names made after 12:25am and a 20-minute-old stage file are not named (one old stray is)', () => {
+  const s = evening(); stray(s);
+  run(s, LAST_RUN);
+  for (const [t, a] of [['05:55', 1], ['06:30', 2], ['11:10', 3]]) { at(s, `2026-12-10T${t}:00Z`); s.drop(`result__A${a}.json`, resultText(a)); }
+  s.drop('stage__A4.json', '{}');
+  assert.match(morning(s).stuck, /^results: 1 file still waiting: old stray\.json \(name not recognized\)$/);
+});
+
+test('waiting 10: a normal night leaves nothing waiting and the row says yes; with an old stray it names only that', () => {
+  for (const extra of [false, true]) {
+    const s = evening(); if (extra) stray(s);
+    run(s, EVENING);
+    at(s, LAST_SLOT); s.drop('result__A1.json', resultText(1));
+    run(s, '2026-12-10T05:20:00Z'); run(s, LAST_RUN);
+    assert.deepEqual(s.inFolder('results/done'), ['result__A1.json']);
+    const m = morning(s);
+    assert.equal(m.good, extra ? 'no' : 'yes', m.stuck);
+    assert.equal(m.stuck, extra ? 'results: 1 file still waiting: old stray.json (name not recognized)' : '');
+    assert.equal(m.mail === '', !extra);
+  }
+});
+
+test('waiting 11: the check moves, renames and describes nothing, and makes no extra database call', () => {
+  const look = s => [...s.w.files.values()].filter(f => f.kind === 'file').map(f => [f.name, f.description, f.updated, ...f.parents]);
+  const night = drop => {
+    const s = evening(); run(s, LAST_RUN);
+    if (drop) { at(s, EVENING); stray(s); s.drop('result__A1.json', resultText(1)); s.drop('odd.json', '{}', 'edits'); }
+    at(s, MORNING); s.door.group = '2026-12-10'; const before = look(s), n = s.w.calls.length;
+    s.ctx.mirrorCheck();
+    assert.deepEqual(look(s), before);
+    return { calls: s.w.calls.slice(n).map(c => c.fn), stuck: s.statusRows().at(-1)[4] };
+  };
+  const a = night(false), b = night(true);
+  assert.deepEqual(b.calls, a.calls); assert.equal(a.stuck, ''); assert.match(b.stuck, /still waiting/);
+});
+
+test('waiting 12: clock-change mornings: made at 12:16am is named, made at 12:55am is not', () => {
+  // [12:16am, 12:40am, 12:55am, 6:30am] New York: spring forward (EST to EDT) and fall back (EDT to EST)
+  for (const [slot, last, quiet, morn] of [
+    ['2027-03-14T05:16:00Z', '2027-03-14T05:40:00Z', '2027-03-14T05:55:00Z', '2027-03-14T10:30:00Z'],
+    ['2027-11-07T04:16:00Z', '2027-11-07T04:40:00Z', '2027-11-07T04:55:00Z', '2027-11-07T11:30:00Z']]) {
+    const s = writerWorld({ now: slot });
+    s.door.override.put_result = () => ({ code: 500, text: 'boom' });
+    s.drop('result__A1.json', resultText(1));
+    run(s, last);
+    at(s, quiet); s.drop('result__A2.json', resultText(2));
+    assert.match(morning(s, morn).stuck, /results: 1 file still waiting: result__A1\.json(;|$)/, morn);
+  }
+});
+
+test('waiting 14: a line break in a name stays on one line, long names are cut, two files with one name are both listed', () => {
+  const s = evening();
+  s.drop('bad\nname\u2028x.json', '{}'); s.drop('y'.repeat(300), '{}'); s.drop('same.json', '{}'); s.drop('same.json', '{}');
+  run(s, LAST_RUN);
+  const { stuck, mail } = morning(s);
+  assert.match(stuck, /results: 4 files still waiting: bad name x\.json \(name/);
+  assert.ok(stuck.includes(` ${'y'.repeat(100)} (name`)); assert.equal(stuck.split('same.json').length, 3);
+  assert.equal(mail.split('\n').filter(l => l.includes('bad name')).length, 1);
 });
