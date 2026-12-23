@@ -57,6 +57,18 @@ function applyNamefix(d, era) {
     hits[0].name = f.to;
   }
 }
+// Story polish round 1 (Stephen "Yes, use all 132", Dec 23 06:15Z; polish/round1.json md5 22854ada): applied LAST;
+// old_hook/old_text must equal what the build would otherwise ship, or the build stops.
+const POLISH = Object.assign({}, ...['round1.json', 'round2.json'].map((f) => JSON.parse(fs.readFileSync(new URL('./polish/' + f, import.meta.url), 'utf8')))); // round 2: Stephen "Yes, use all 137" Dec 23 06:15Z, md5 25c85797
+const polishSeen = new Set();
+function applyPolish(d) {
+  for (const g of d.groups) for (const s of g.stories) {
+    const f = POLISH[s.id]; if (!f) continue;
+    if (f.hook !== null) { if (s.hook !== f.old_hook) die(`Polish: ${s.id} hook drifted`); s.hook = f.hook; delete s.short_hook; }
+    if (f.text !== null) { if ((s.text || '') !== (f.old_text || '')) die(`Polish: ${s.id} text drifted`); s.text = f.text; }
+    polishSeen.add(s.id);
+  }
+}
 function applyFiveWs(d) {
   for (const g of d.groups) {
     g.stories = g.stories.filter((st) => { if (FW.drop.includes(st.id)) { fwSeen.set(st.id, (fwSeen.get(st.id) || 0) + 1); return false; } return true; });
@@ -91,6 +103,7 @@ function withTags(era) {
   }
   applyFiveWs(d);
   applyStoryfix(d);
+  applyPolish(d);
   applyNamefix(d, era);
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
@@ -148,6 +161,7 @@ for (const [rel, make] of FILES) {
   list.push(`${crypto.createHash('sha256').update(data).digest('hex')}  ${rel}`);
 }
 for (const id of [...Object.keys(FW.replace), ...FW.drop]) if (fwSeen.get(id) !== 1) die(`Five Ws: ${id} found ${fwSeen.get(id) || 0} times`);
+for (const id of Object.keys(POLISH)) if (!polishSeen.has(id)) die(`Polish: ${id} not found`);
 for (const id of Object.keys(STORYFIX)) if (!storyfixSeen.has(id)) die(`Story fix: ${id} not found`);
 fs.writeFileSync(path.join(work, 'site-files.txt'), list.join('\n') + '\n');
 const zip = path.join(work, 'site.zip');

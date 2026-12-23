@@ -1,0 +1,2228 @@
+{
+ "ST242": {
+  "old_hook": "Alexander Graham Bell made his new telephone sing \"Hold the Fort\" for invited guests in a St. Denis Hotel parlor on 11 May 1877.",
+  "hook": "On 11 May 1877 Alexander Graham Bell demonstrated his telephone in a St. Denis Hotel parlor, where his audience heard a cornet and singing from Brooklyn.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "obediuuce to nil Invitation Irom tuose gentlemen that\nI'roiessur A. Gralium Bell, of fioston, delivered a lec\nture",
+   "quiet parlors of the St. Denis Hotel and heard it talk",
+   "\"Mr. Lower Informs mu ihut a cornet\nplayer Is present",
+   "Then he asks Mr. Lower to slug a song",
+   "\"WUut shall it be?\" says Brooklyn."
+  ],
+  "outside": [],
+  "number": 1,
+  "check": "passed"
+ },
+ "ST081": {
+  "old_hook": "Selig Silverstein threw a bomb at twenty police in Union Square Park on 28 March 1908; it exploded before leaving his hand and killed a man at his elbow.",
+  "hook": "On 28 March 1908 Selig Silverstein, a young Russian who said he wanted revenge, tried to bomb twenty police in Union Square; the bomb exploded early, killing his companion.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "twenty police in the centre of Union Square",
+   "Before the bomb left his hand it ex\nploded",
+   "He was scarcely more than a boy",
+   "to revenge himself on the police for having",
+   "he and his companion, the dead man, who was"
+  ],
+  "outside": [],
+  "number": 2,
+  "check": "corrected by checker"
+ },
+ "ST217": {
+  "old_hook": "Tom Thumb was married at Grace Church on 10 February 1863, and the crowds shut Broadway to traffic.",
+  "hook": "Tom Thumb, the tiny performer made famous by the showman P. T. Barnum, married Lavinia Warren at Grace Church on 10 February 1863 as crowds packed Broadway outside.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Tenth to Eleventh street was one delicious jam of",
+   "Here was all Broadway Included in the matrimonial",
+   "'man, and was no longer a public thoroughfare.",
+   "Thumb and lnviota responded clearly and afflrmat'vely"
+  ],
+  "outside": [
+   {
+    "claim": "Tom Thumb was a very small performer made famous under P. T. Barnum",
+    "url": "https://en.wikipedia.org/wiki/General_Tom_Thumb",
+    "quote": "was an American with dwarfism who achieved great fame as a performer under circus pioneer P. T. Barnum."
+   },
+   {
+    "claim": "The bride was Lavinia Warren and the wedding was on 10 February 1863 at Grace Church",
+    "url": "https://en.wikipedia.org/wiki/Lavinia_Warren",
+    "quote": "Warren and Stratton were married on February 10, 1863, at Grace Episcopal Church in New York City."
+   }
+  ],
+  "number": 3,
+  "check": "passed"
+ },
+ "B2-K9193b1": {
+  "old_hook": "On 12 September 1864 the Central Union Lincoln and Johnson Campaign Club rooms, corner Twenty-third street and Broadway, were crowded to endorse the Union nominations.",
+  "hook": "On 12 September 1864 a crowd packed the rooms of the Central Union Lincoln and Johnson Campaign Club, at Twenty-third Street and Broadway, to support Abraham Lincoln's re-election.",
+  "old_text": "The meeting was called to order at 8 o'clock by the club's President. Hon. Ethan Allen spoke first, regretting the absence of Mr. Greeley, which changed the programme. The missing speaker was Horace Greeley, who founded the New York Tribune in 1841, edited it until his death, and ran for President in 1872 (U.S. House of Representatives History, Art & Archives).",
+  "text": "The meeting opened at 8 o'clock, and the first speaker regretted that Horace Greeley was not there. Greeley did speak later that evening, and said he believed the war could not go on one month beyond Lincoln's re-election. Greeley founded the New York Tribune in 1841, edited it until his death, and ran for President in 1872 (U.S. House of Representatives History, Art & Archives).",
+  "evidence": [
+   "Last evening the rooms of the Central Union Lin- \neoln and Johnson Campaign Club",
+   "At 8 o’clock the meeting was called to order by",
+   "The President then introduded as the next speaker",
+   "who said: We have had four years of ctvil war",
+   "of this war cannot be kept off one month beyond the",
+   "Speeches by Messrs. Horace Greeley"
+  ],
+  "outside": [],
+  "number": 4,
+  "check": "passed"
+ },
+ "B2-K1b058b": {
+  "old_hook": "On 14 December 1909 the Fourth Avenue Presbyterian Church, at the northwest corner of Fourth Avenue and Twenty-second Street, was sold to Mills & Gibb for $660,000.",
+  "hook": "On 14 December 1909 the Fourth Avenue Presbyterian Church, at Fourth Avenue and Twenty-second Street, was sold to the dry goods importers Mills & Gibb for $660,000.",
+  "old_text": "The church, familiarly known as Dr. Crosby's church, was sold to the dry goods importing firm of Mills & Gibb. The sale was to be ratified by the congregation at a meeting on Dec. 29. Its pastor, Howard Crosby, became New York University's fourth chancellor in 1870 while keeping this pulpit (NYU Libraries archives).",
+  "text": "The church, known for many years as Dr. Crosby's church, had stood on the northwest corner for more than fifty years. The buyers planned to put up a sixteen-story building there for their own business. The congregation was to vote on approving the sale at a meeting on Dec. 29. Howard Crosby, its pastor from 1863 until his death in 1891, became New York University's fourth chancellor in 1870 while keeping this pulpit (NYU Libraries archives).",
+  "evidence": [
+   "Crosby’s church, was sold yesterday for",
+   "$660,000 to the dry goods importing firm",
+   "more than fifty years on the northwest",
+   "that Mills & Gibb are planning to erect a \nsixteen-story building on the site for their",
+   "meeting on Dec. 29, and application will",
+   "Dr. Howard Crosby, from 1863 until his \ndeath in 1891, was pastor of the church"
+  ],
+  "outside": [],
+  "number": 5,
+  "check": "passed"
+ },
+ "ST288": {
+  "old_hook": "George B. Post & Sons were the architects of the National Arts Club's planned seven-story fireproof studio building in 19th Street.",
+  "hook": "In October 1905 the National Arts Club was putting up a seven-story fireproof studio building for artists in 19th Street, designed by the architects George B. Post & Sons.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "and is erecting in con\nnection therewith the Arts Club Studios",
+   "city. The architects are George B. Post &\nSons",
+   "be a fireproof strueture, seven stories high"
+  ],
+  "outside": [],
+  "number": 6,
+  "check": "passed"
+ },
+ "ST739": {
+  "old_hook": "Many records of convictions from Sheriff Kelly's years were missing at Jefferson Market Police Court, its Chief Clerk stated in September 1874.",
+  "hook": "The chief clerk of Jefferson Market Police Court said many conviction records from John Kelly's years as sheriff were missing, the New-York Tribune reported on 29 September 1874.",
+  "old_text": "Allegations had been made that these records had been put out of the way by Mr. Kelly or his friends. The Chief Clerk of Jefferson Market Police Court gave a statement on the records of that court while Mr. Kelly was Sheriff: for 1859, 1860 all the books were missing except for a term of six weeks.",
+  "text": "The mayor had challenged the number of convictions John Kelly reported when he was sheriff. Kelly's side said the mayor had left out thousands from the police courts, so the mayor asked those courts for their records. The chief clerk at Jefferson Market said all the books for 1859, 1860 and 1861 were missing except for six weeks. Some claimed Kelly or his friends had removed the records; others said he could not be blamed.",
+  "evidence": [
+   "One of the most important charges in the Mayor's arraignment of John Kelly is that relating to the returns of convictions",
+   "has requested the clerks of the police courts to send him copies of the records of convictions",
+   "For the years 1859, 1860, and k861, all the books contaivivg these records are missing except for a term of six Weeks",
+   "these records have been put out of the way by Mr. Kelly or his friends to prevent a comparison of bis bills",
+   "recoras cannot be charged against Mr. Kelly",
+   "the returns of convictions in the criminal courts made",
+   "Kelly or his friends to prevent a comparison of bis bills",
+   "Kelly that the Mayor had left out of his figures the con-"
+  ],
+  "outside": [],
+  "number": 7,
+  "check": "passed"
+ },
+ "B2-K467c53": {
+  "old_hook": "A twelve-story building was announced as planned for the Stephenson estate's northeast corner of Broadway and Twenty-first Street, reported on 23 August 1904.",
+  "hook": "On 22 August 1904 a court heard that unnamed parties were ready to put up a twelve-story building at the northeast corner of Broadway and 21st Street.",
+  "old_text": "The plot, about 80 by 100, was then covered by an old four-story building, formerly the Bancroft House. A petition in the Supreme Court said parties were ready to take the site under a twenty years' ground lease and erect a twelve-story building, at an annual ground rental of $17,500 for the first year and $35,000 for each succeeding year. The petition did not name the prospective lessees.",
+  "text": "The land belonged to the estate of William W. Stephenson, who died in 1889. The plot, about 80 by 100, was then covered by an old four-story building, once the Bancroft House hotel. A petition in the Supreme Court said the property earned about $20,000 a year, much less than it should if the site were properly built up. It said parties, whom it did not name, were ready to lease the land for twenty years and build twelve stories there, paying $17,500 for the first year and $35,000 for each year after.",
+  "evidence": [
+   "Proceedings before Justice McCall in the\nSupreme Court yesterday point to",
+   "minor heir under the will of the late Will-\niam W. Stephenson, who died on March 4, \n1889.",
+   "income from the property is about $20,000— \nmuch less than it should yield if properly \nimproved",
+   "ties are ready to take the site under a\ntwenty years’ ground lease and erect there-\non a twelve-story building",
+   "ground rental is to be $17,500 for the first"
+  ],
+  "outside": [
+   {
+    "claim": "The Bancroft House at this corner was a hotel",
+    "url": "https://daytoninmanhattan.blogspot.com/2012/10/the-1854-bancroft-hotel-building-no-922.html",
+    "quote": "the upper floors of No. 922 had been converted to the Bancroft House hotel"
+   }
+  ],
+  "number": 8,
+  "check": "corrected by checker"
+ },
+ "ST408": {
+  "old_hook": "Dr. Edward A. Washburn, Calvary Church's rector, had Phillips Brooks, who wrote the carol O Little Town of Bethlehem, as a pallbearer at his funeral there on 5 February 1881.",
+  "hook": null,
+  "old_text": "Dr. Washburn's funeral took place at 10 o'clock in Calvary Church on 5 February 1881, the New-York Tribune reported, and the church was crowded with his parishioners. The paper printed his name as Edward A. Washburn, Born April 16, 1819. In the vestry room of the church, Bishop Potter and Phillips Brooks spoke. Phillips Brooks, of Trinity Church, Boston, one of the pallbearers, wrote the words of the Christmas carol \"O Little Town of Bethlehem\" (Encyclopedia of Greater Philadelphia).",
+  "text": "The funeral of Dr. Edward A. Washburn, the rector of Calvary Church, was held there on 5 February 1881, the New-York Tribune reported, and the church was crowded with his parishioners. After the service Bishop Potter called a meeting of the clergy in the vestry room, where he and Phillips Brooks spoke about Washburn's life. Phillips Brooks, of Trinity Church, Boston, one of the pallbearers, wrote the words of the Christmas carol \"O Little Town of Bethlehem\" (Encyclopedia of Greater Philadelphia).",
+  "evidence": [
+   "the silver plate bore the mscription:",
+   "mediate friends of the rector, and the rest of the\nchurch was crowded with lus parishioners",
+   "going to the Lwriul-gronnd, Ly a meetiig called hy\nBishop Youter, which was held imediately after\nthe service 1m the vestry room of the church.",
+   "Bishop Potter and Phillips Brooks spoke on the suis\nject of Dr, Washbarn's hfe aud services",
+   "opening of tha service nntil baif-past 10 o'clock"
+  ],
+  "outside": [],
+  "number": 9,
+  "check": "passed"
+ },
+ "ST194": {
+  "old_hook": "Arnold, Constable & Co. opened its new iron and marble store on the corner of Broadway and Nineteenth Street, looking over Union Square's trees, on 29 March 1869.",
+  "hook": "On 29 March 1869 the store Arnold, Constable & Co. opened its new iron and marble building at Broadway and Nineteenth Street, visible over the trees of Union Square.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Looking over the trees of Unlon.square, we see",
+   "the iron columns and marble facade of the new store of",
+   "To-day 18 opened one of those great centers of trade"
+  ],
+  "outside": [],
+  "number": 10,
+  "check": "passed"
+ },
+ "ST122": {
+  "old_hook": "Decker Brothers warned in its 1873 catalogue that others were selling worthless pianos as Decker Pianos, and said the firm had only one establishment, at 33 Union Square.",
+  "hook": "In its 1873 catalogue, the piano maker Decker Brothers of 33 Union Square warned buyers that dishonest sellers had tried to pass off inferior or worthless instruments as Decker Pianos.",
+  "old_text": "An illustrated catalogue issued by Decker Brothers in New York in 1873 warned that unscrupulous parties had from time to time tried to palm off inferior or wholly worthless pianos on the public by calling them Decker Pianos. The firm, it said, had but one establishment, at 33 Union Square. A later Decker Building replaced the firm's 1869 building on the same lot; from 1968 it housed Andy Warhol's studio, The Factory (Wikipedia, citing The New York Times, 1994, and Dolkart and Postal, Guide to New York City Landmarks, 2004).",
+  "text": "The piano maker Decker Brothers issued an illustrated catalogue in New York in 1873. It warned that dishonest sellers had from time to time tried to pass off inferior or completely worthless pianos by calling them Decker Pianos. The firm, it said, had only one address, 33 Union Square. A later Decker Building replaced the firm's 1869 building on the same lot; from 1968 it housed Andy Warhol's studio, The Factory (Wikipedia, citing The New York Times, 1994, and Dolkart and Postal, Guide to New York City Landmarks, 2004).",
+  "evidence": [
+   "sought  to  palm  off  inferior  or  wholly  worthless  pianos  upon",
+   "Decker  Brothers  have  but  one  establishment,  namely,",
+   "the  two  brothers,  David  and  John  Jacob  Decker,  entered  into  business"
+  ],
+  "outside": [],
+  "number": 11,
+  "check": "passed"
+ },
+ "ST115": {
+  "old_hook": "George Bancroft delivered the oration at Union Square's ceremony for the assassinated President Lincoln on 25 April 1865, from a black-draped stand opposite the Maison Doree.",
+  "hook": "The historian George Bancroft gave the main speech at Union Square's ceremony for the assassinated President Lincoln on 25 April 1865, where a large stand was draped in black.",
+  "old_text": "The Common Council's book on the Lincoln obsequies prints both the plans and the event. Citizens were invited to assemble at Union Square, Fourteenth Street, on Tuesday the 25th at five o'clock. A large stand draped with black was put up in the square opposite the Maison Doree. The gathering assembled at Union Square before a large concourse of people, and George Bancroft pronounced the oration. The speaker, George Bancroft, had served as Navy Secretary in 1845-46, when he established the U.S. Naval Academy at Annapolis, Maryland (Miller Center, University of Virginia).",
+  "text": "The book on the city's mourning for Lincoln by the Common Council, the city's lawmaking body, prints both the plans and the event. Citizens were invited to gather at Union Square, Fourteenth Street, on Tuesday, 25 April 1865, at five o'clock. A large stand draped with black was put up in the square, with a broken column in its centre between figures of Hope and Justice. After the city's procession the organizing citizens' committee and its guests gathered in the square before a large crowd, and the historian George Bancroft gave the oration. Bancroft had served as Navy Secretary in 1845-46, when he established the U.S. Naval Academy at Annapolis, Maryland (Miller Center, University of Virginia).",
+  "evidence": [
+   "A  large  stand,  draped  with  black,  has  been  erected  in \nUnion  square",
+   "a  monumental  design   representing  a  broken  column,  on \neither  side  of  which  are  figures  of  Hope  and  Justice.",
+   "deceased  President,  are  invited  to  assemble  at  Union  square, \nFourteenth  street,  on  Tuesday  next,  the  25th  instant,  at  five \no'clock,  P.M.",
+   "AT  the  close  of  the  municipal  procession,  the \nCitizens'  Committee,  with  their  guests,  under  the \ndirection  of  Mr.  P.  M.  Wetmore  and  Mr.  S.  Sloan, \nassembled  at  Union  Square,  in  the  presence  of  a \nlarge  concourse  of  people.",
+   "Hon.  GEORGE  BANCROFT  then  pronounced  the \nOration,  as  follows :"
+  ],
+  "outside": [
+   {
+    "claim": "George Bancroft was a historian",
+    "url": "https://en.wikipedia.org/wiki/George_Bancroft",
+    "quote": "was an American historian, statesman and Democratic politician"
+   }
+  ],
+  "number": 12,
+  "check": "passed"
+ },
+ "ST330": {
+  "old_hook": "Edelberto Giro won an attachment against piano maker Albert Weber's property on 9 June 1883, and a deputy sheriff tried to seize his Fifth Avenue warerooms.",
+  "hook": "On 9 June 1883 a deputy sheriff tried to seize the Weber piano showrooms on Fifth Avenue after Edelberto Giro sued piano maker Albert Weber to get his money back.",
+  "old_text": "On 9 June 1883 Judge Donohue granted an order seizing the private property of Albert Weber, the piano manufacturer, in a suit by Edelberto Giro, The Sun reported the next day. Giro said he had given Weber money in January for safe keeping and wanted it back. On the strength of that order a deputy sheriff tried to take possession of the piano showrooms at Sixteenth Street and Fifth Avenue. In the middle decades of the 19th century, Weber was a top competitor of Steinway in concert-quality pianos (Ringling Museum of Art).",
+  "text": "On 9 June 1883 Judge Donohue granted an order seizing the private property of Albert Weber, the piano manufacturer, in a suit by Edelberto Giro, The Sun reported the next day. Giro said he had given Weber money in January for safe keeping and wanted it back. On the strength of that order a deputy sheriff tried to take possession of the piano showrooms at Sixteenth Street and Fifth Avenue. Weber said the debt was personal and had nothing to do with the piano business, which his father had founded and trustees now held. In the middle decades of the 19th century, the Weber firm was a top competitor of Steinway in concert-quality pianos (Ringling Museum of Art).",
+  "evidence": [
+   "in a suit by Edelberto Giro to re\ncover",
+   "Mr Weber said last night that the debt of Mr Ulro was\na personal one and had nothing to do with the piano\nbusluess",
+   "The piano business established by Mr Webers father",
+   "Is I In this hanils of tune trustees",
+   "attachment attempted to take possession of the piano\nuarerooms at Sixteenth street and Fifth at enue"
+  ],
+  "outside": [],
+  "number": 13,
+  "check": "passed"
+ },
+ "ST121": {
+  "old_hook": "Harper's Weekly in 1888 printed Otto Stark's picture of Union Square during the Blizzard, on the same page as one titled Perils of Union Square.",
+  "hook": "In 1888 Harper's Weekly printed a picture of Union Square in that year's great blizzard by Otto Stark, later one of Indiana's Hoosier Group of painters.",
+  "old_text": "The 1888 index of Harper's Weekly lists an illustration by Otto Stark of Union Square during the Blizzard on page 218. The same page carried a picture titled Perils of Union Square. Stark, who did illustration work for Harper's Weekly, became one of Indiana's Hoosier Group painters, the one whose work most clearly showed Impressionism (Encyclopedia of Indianapolis).",
+  "text": "The 1888 index of Harper's Weekly lists an illustration by Otto Stark of Union Square during the great blizzard on page 218. The index also lists Perils of Union Square on that page, which may be the same picture under another title. Stark, who did illustration work for Harper's Weekly, became one of Indiana's Hoosier Group painters, the one whose work most clearly showed Impressionism (Encyclopedia of Indianapolis).",
+  "evidence": [
+   "Union Square during the \nBlizzard, 218",
+   "of Union Square, 218 ; Uptown Street afier the",
+   "during the great Blizzardé—Down-town Sketches"
+  ],
+  "outside": [],
+  "number": 14,
+  "check": "passed"
+ },
+ "ST160": {
+  "old_hook": "The New-York Tribune listed Mr. Duvydow and Captain Lott of the Persia as guests at the Clarendon Hotel.",
+  "hook": "Baron de Stoeckl, the Russian envoy who later negotiated the sale of Alaska, was listed at the Clarendon Hotel in the New-York Tribune of 17 July 1862.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Baron do Stoeck], ths Russian Minister at Wash.",
+   "ington; Mr. Duvydow, ecretary of the Russian Le-\ngution, and Capt. Lott of the Persia, are at the\nClarendon Hotel."
+  ],
+  "outside": [
+   {
+    "claim": "Stoeckl negotiated the sale of Alaska for Russia",
+    "url": "https://en.wikipedia.org/wiki/Eduard_de_Stoeckl",
+    "quote": "was a Russian diplomat best known today for having negotiated the American purchase of Alaska on behalf of the Russian government."
+   }
+  ],
+  "number": 15,
+  "check": "passed"
+ },
+ "ST085": {
+  "old_hook": "A crowd was always staring from Union Square at the Razor Building, the Bank of the Metropolis's sixteen-story building at Broadway and Sixteenth Street, the Tribune reported.",
+  "hook": "Union Square crowds stared at the Bank of the Metropolis's unfinished Razor Building, sixteen stories tall but about 32 feet wide, the New-York Tribune reported on 16 November 1902.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Somewhere in Union Square there is always a",
+   "Although only 32% feet wide, it is sixteen stories above"
+  ],
+  "outside": [],
+  "number": 16,
+  "check": "corrected by checker"
+ },
+ "ST199": {
+  "old_hook": "Booth's Theatre drilled its ushers to open the doors at a second's notice, and all its doors led outward, the New York Herald reported.",
+  "hook": "Days after the deadly Brooklyn Theatre fire, the New York Herald reported on 8 December 1876 that Booth's Theatre drilled its ushers to open the doors at a second's notice.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The ushers am drilled to open the doors at a",
+   "poster; 1 was at tho Brooklyn Theatre on luesoay",
+   "The terrible disaster Id Biuoklyn has uiuvod every"
+  ],
+  "outside": [],
+  "number": 17,
+  "check": "passed"
+ },
+ "ST003": {
+  "old_hook": "Fireman Peter H. Walsh and the foreman of Engine Company No. 5 died in the fire that destroyed the Academy of Music in May 1866.",
+  "hook": "Foreman David Waters and fireman Peter H. Walsh of Engine Company No. 5 died fighting the fire that destroyed the Academy of Music on the night of 21 May 1866.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The remains of Havhl H Waters, foreman of Engine r",
+   "Thivld B. Water*, foreman of Engine i rnpatiy So ft",
+   "The hixly of Peter H. Walsh, private'of Knglne Com",
+   "p Brc broke out shortly before midnight on Monday."
+  ],
+  "outside": [],
+  "number": 18,
+  "check": "passed"
+ },
+ "ST010": {
+  "old_hook": "Mr. Mapleson was jubilant at the Academy of Music on 22 October 1883 as his old adherents took their seats before the curtain rose.",
+  "hook": "Opera manager James Henry Mapleson was jubilant on 22 October 1883 as his regulars filled the Academy of Music, though the rival Metropolitan Opera House opened that same night.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "another of his old adherents took their seats",
+   "before the curtain rose he was jubilant to a degree",
+   "politan Opera House last night was brilliautly",
+   "a house despite the connter-attraction of the"
+  ],
+  "outside": [
+   {
+    "claim": "Mr. Mapleson was the opera manager James Henry Mapleson",
+    "url": "https://en.wikipedia.org/wiki/James_Henry_Mapleson",
+    "quote": "was an English opera impresario and a leading figure in the development of opera production and of the careers of singers in London and New York"
+   }
+  ],
+  "number": 19,
+  "check": "passed"
+ },
+ "ST307": {
+  "old_hook": "In January 1897 Police Commissioner Roosevelt made a speech at a Building Trades meeting in Clarendon Hall and chatted with labor representatives.",
+  "hook": "On 27 January 1897 Police Commissioner Theodore Roosevelt drank a glass of ale at Clarendon Hall after hearing union delegates complain that police were interfering with strike pickets.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "He visited Clarendon Hall Wednesday\nnight, where a meeting of the Building",
+   "ference by police with strike pickets\nwhen there were no disturbances",
+   "he drank a social glass of mixed ale",
+   "glass of ale because he doesn't smoke"
+  ],
+  "outside": [
+   {
+    "claim": "Police Commissioner Roosevelt in January 1897 was Theodore Roosevelt",
+    "url": "https://en.wikipedia.org/wiki/Theodore_Roosevelt",
+    "quote": "New York City Police Commissioner (1895–1897)"
+   }
+  ],
+  "number": 20,
+  "check": "passed"
+ },
+ "ST310": {
+  "old_hook": "In September 1897 the employment of three non-union musicians, who were women, at the Clarendon Music Hall stirred up the delegates to the Central Labor Union.",
+  "hook": "In September 1897 the Manhattan Musical Union objected to three non-union women in the Clarendon Music Hall orchestra, yet it would not let women join.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Union did not want anv women. Manager Gar",
+   "son, delegate of tho Manhattan Musical Union,\nand two others were delegated to find out how\nthis unhallowed non-union music",
+   "titled to make a living. The Manhattan Musical\nUnion, it appears, won't allow them to work"
+  ],
+  "outside": [],
+  "number": 21,
+  "check": "passed"
+ },
+ "ST350": {
+  "old_hook": "On 7 November 1899 Richard Croker sat in the committee room at Tammany Hall receiving election returns, and smiled heartily at word that Mazet was beaten.",
+  "hook": "On 7 November 1899 Richard Croker, leader of the Democratic machine Tammany Hall, smiled there at news that Assemblyman Mazet, a Republican whose committee had investigated Tammany's rule, was beaten.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "and the bitter struggle on the part\nof Tammany to unseat Mazet in the Nineteenth\nAssembly District.",
+   "made the vote on Mazet for Assemblyman",
+   "Mazet, was beaten by about 400 votes",
+   "committee room at Tammany Hall last\nnight and received election returns",
+   "the fact that the Legislative inves-j",
+   "people have voted against the Mazet",
+   "of Tammany to unseat Mazet in the Nineteenth"
+  ],
+  "outside": [
+   {
+    "claim": "Croker was the leader of Tammany Hall",
+    "url": "https://en.wikipedia.org/wiki/Richard_Croker",
+    "quote": "was an Irish American political boss who was a leader of New York City's Tammany Hall"
+   }
+  ],
+  "number": 22,
+  "check": "passed"
+ },
+ "ST314": {
+  "old_hook": "On 16 January 1899 the Congregational Club met for dinner at the St. Denis Hotel, where polygamy was among the principal topics discussed.",
+  "hook": "On 16 January 1899 the Rev. A. J. McMillan told a Congregational Club dinner at the St. Denis Hotel that Utah's polygamist Congressman-elect, Brigham Roberts, should be refused his seat.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Rev. Dr. A. J. McMillan",
+   "Roberts should not be given a seat",
+   "he said, \"is a confessed polygamist.",
+   "meeting of the Congregational Club, held\nat the St. Denis Hotel",
+   "down to the club dinner. Randall Spaulding"
+  ],
+  "outside": [
+   {
+    "claim": "Roberts was Brigham Henry Roberts, elected to Congress from Utah in 1898",
+    "url": "https://en.wikipedia.org/wiki/B._H._Roberts",
+    "quote": "In 1898, Roberts was again Democrat candidate for US Representative, and won the election. But the House of Representatives refused to seat him because of his practice of polygamy."
+   }
+  ],
+  "number": 23,
+  "check": "passed"
+ },
+ "ST093": {
+  "old_hook": "On 10 October 1892 a parade of 24,620 people, by the Times's actual count, wheeled into Union Square, seen from the roof of the Morton House.",
+  "hook": "On 10 October 1892 New York's school and college Columbus parade, 24,620 people by the Times's report, entered Union Square in view of the Morton House roof.",
+  "old_text": "The New York Times described the parade seen from the roof of the Morton House as \"an inspiring and ever-changing spectacle.\" The head of the column wheeled into Union Square at 11:22 A. M., and the last rank turned down Fourth Avenue at 1:37 P. M., the paper reported. By its actual count 24,620 people were in the parade, including the mounted police at the head of the column, the marshals, aides and musicians. Catholic girls dressed in red, white and blue hoods were arranged to represent a great American flag. The last brigade of college students vanished down Fourteenth Street with a vast mob at its heels.",
+  "text": "The New York Times described the parade seen from the roof of the Morton House as \"an inspiring and ever-changing spectacle.\" It was the first of four great parades in the city's Columbus celebration. The front of the parade entered Union Square at 11:22 A.M., and the last row turned down Fourth Avenue at 1:37 P.M. The paper gave the total as 24,620 people, including mounted police and musicians. Catholic schoolgirls seated on a stand in red, white and blue hoods formed a great American flag. The last college students disappeared down Fourteenth Street with a huge crowd behind them.",
+  "evidence": [
+   "The school and college parade, the first of the four great parades of New-York’s Columbian celebration",
+   "an inspiring and ever-changing spectacle",
+   "By actual count the total number of persons in the parade, including the mounted police",
+   "Union Square at 11:22 A. M, and the last rank turned down Fourth Avenue",
+   "which were Seated the little girla frem the Catholio schools",
+   "white, and blue hoods, and arranged to represent a great American flag",
+   "brigade of college students vanished slowly down Fourteenth Street"
+  ],
+  "outside": [],
+  "number": 24,
+  "check": "passed"
+ },
+ "ST145": {
+  "old_hook": "The Free Academy opened at Lexington Avenue and Twenty-third Street, a building in the Gothic town-hall style meant for a thousand scholars.",
+  "hook": "The Free Academy, a free public school that became City College, held its opening at Lexington Avenue and Twenty-third Street on 27 January 1849, with room for a thousand students.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "January 27tb. 1849, we are met\nto exchange congratulations",
+   "it will afford accommodations for a thousand scholars",
+   "of Lejusgton avenue and Twenty-third street"
+  ],
+  "outside": [
+   {
+    "claim": "The Free Academy became City College",
+    "url": "https://en.wikipedia.org/wiki/City_College_of_New_York",
+    "quote": "The City College of New York was established as the Free Academy of the City of New York in 1847"
+   }
+  ],
+  "number": 25,
+  "check": "passed"
+ },
+ "ST537": {
+  "old_hook": "The actor Charles Fechter bought the French Theatre on Fourteenth Street, renamed it the Lyceum, and then sued Mr. Sherman for damages after being kept out.",
+  "hook": "The actor Charles Fechter sued the banker who sold him the French Theatre on Fourteenth Street, saying he was kept out, the Herald reported on 25 April 1873.",
+  "old_text": "The New York Herald reported on 25 April 1873 that the actor Charles Fechter had bought the French Theatre on Fourteenth street from Mr. Sherman and given it a new name, the Lyceum. Instead of the theatre being in running order at the agreed time, the Herald said, Mr. Fechter was finally prevented from entering the building. He brought an action against Mr. Sherman for damages for alleged non-fulfillment of contract. Judge Barrett granted an attachment only for the amount Mr. Fechter had actually spent, $76,008, and the theatre was in the hands of the Sheriff.",
+  "text": "The New York Herald reported on 25 April 1873 that Charles Fechter, whom Charles Dickens had called the greatest actor of the times, had bought the French Theatre on Fourteenth Street from a banker, Mr. Sherman of Duncan, Sherman & Co., and renamed it the Lyceum. The theatre was not ready at the agreed time, the Herald said, and Fechter was finally prevented from entering the building. He sued Sherman for damages, saying the contract had been broken. The case was not yet decided. Judge Barrett let the theatre be held as a guarantee of payment, but only for the $76,008 Fechter had actually spent, and the sheriff had charge of the building.",
+  "evidence": [
+   "Mr. Fechter bought the theatre ol him. He gave\nit a new christening? the Lyceum.",
+   "of a branch establishment there of Duncan,\nSherman A Co.",
+   "see the actor whom Charles Dickens had\npronounced the greatest actor of the\ntimes",
+   "would only grant an attachment, for the amount\nactually expended by Mr. Fechter, that is to say,\nlor $76,008.",
+   "man A Co., the well-known bankers or this city",
+   "would only grant an attachment, for the amount",
+   "Meantime the theatre Is In the hands of the Sheriff"
+  ],
+  "outside": [],
+  "number": 26,
+  "check": "passed"
+ },
+ "ST305": {
+  "old_hook": "On 16 November 1896 John Wanamaker succeeded A. T. Stewart, as the doors of the old Stewart dry goods establishment at Broadway and Tenth Street were opened.",
+  "hook": "On 16 November 1896 the Philadelphia merchant John Wanamaker opened a New York store in the old building of dry goods merchant A. T. Stewart at Broadway and Tenth Street.",
+  "old_text": "On 16 November 1896 John Wanamaker succeeded A. T. Stewart at the famous dry goods store at Broadway and Tenth Street, the New York Journal reported the next day. Twenty years were bridged over, the paper said, when the doors were opened. It seemed like the old days, with the head of the firm going about the store, bowing welcome to the crowd. An old lady greeted Mr. Wanamaker and extended her hand. Over a generation earlier, A. T. Stewart had said of Wanamaker: \"There is the making of a great merchant in him.\" By then Wanamaker, a Philadelphia merchant, had also served in Washington as U.S. Postmaster General from 1889 to 1893 (U.S. Postal Service history, \"Rural Free Delivery\").",
+  "text": "On 16 November 1896 John Wanamaker became the successor to the merchant A. T. Stewart at the famous dry goods store at Broadway and Tenth Street, the New York Journal reported the next day. The paper said opening the doors bridged a gap of twenty years. It seemed like the old days, with the head of the firm going about the store, bowing welcome to the crowd. An old lady held out her hand to him. Over a generation earlier, A. T. Stewart had said of Wanamaker: \"There is the making of a great merchant in him.\" Wanamaker, a Philadelphia merchant, had also served in Washington as U.S. Postmaster General from 1889 to 1893 (U.S. Postal Service history, \"Rural Free Delivery\").",
+  "evidence": [
+   "John Wanamaker succeeded A. T. Stewart",
+   "the doors of the famous dry goods establishment",
+   "'hiladelphia. and I am glad we are going"
+  ],
+  "outside": [
+   {
+    "claim": "A. T. Stewart was a dry goods merchant",
+    "url": "https://en.wikipedia.org/wiki/Alexander_Turney_Stewart",
+    "quote": "made his multimillion-dollar fortune in the most extensive and lucrative dry goods store in the world"
+   }
+  ],
+  "number": 27,
+  "check": "corrected by checker"
+ },
+ "ST360": {
+  "old_hook": "Booth and Adams were to take turns in the Moor at Booth's Theatre through the week, The Sun reported on 17 May 1869.",
+  "hook": "The actors Edwin Booth and Edwin Adams were to take turns as Shakespeare's Othello at Booth's Theatre that week, The Sun reported on 17 May 1869.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "At booth's Theatre, tho \"Moor of Vonlce\"",
+   "mlta homicide, with Poolb and Adams on alternate"
+  ],
+  "outside": [
+   {
+    "claim": "Edwin Booth was an actor and built this theatre",
+    "url": "https://en.wikipedia.org/wiki/Booth%27s_Theatre",
+    "quote": "built by actor Edwin Booth"
+   },
+   {
+    "claim": "Edwin Adams was a stage actor",
+    "url": "https://en.wikipedia.org/wiki/Edwin_Adams_(actor)",
+    "quote": "was an American stage actor"
+   }
+  ],
+  "number": 28,
+  "check": "passed"
+ },
+ "ST068": {
+  "old_hook": "In September 1877 August Brentano announced his retirement from Brentano's Literary Emporium at No. 39 Union Square.",
+  "hook": "August Brentano, who said he came to America with five dollars, announced in September 1877 that he was retiring from his bookstore at 39 Union Square.",
+  "old_text": "In The Publishers' Weekly of 29 September 1877, August Brentano announced that he was retiring from business. He thanked his friends and the public for their liberal patronage over so many years, and asked them to stay with his successor, his nephew August Brentano, Jr. In a notice beside it, the nephew announced that he had succeeded his uncle as proprietor of Brentano's Literary Emporium, at No. 39 Union Square, and would carry on the business on the principles his predecessor had established. The nephew and his brothers went on to expand the firm; its later Fifth Avenue headquarters was the largest bookstore in the city (Encyclopaedia Judaica, 2nd ed.).",
+  "text": "In The Publishers' Weekly of 29 September 1877, the bookseller August Brentano announced that he was retiring. The magazine said he had come from the Tyrol twenty-four years earlier, in his own words \"a thorough pauper, having only five dollars in the world,\" and started out with a small space in front of the New York Hotel. He asked customers to stay with his nephew, August Brentano, Jr., who took over the store, Brentano's Literary Emporium, at 39 Union Square. The nephew and his brothers went on to expand the firm; its later Fifth Avenue headquarters was the largest bookstore in the city (Encyclopaedia Judaica, 2nd ed.).",
+  "evidence": [
+   "On retiring from business AUGUST BRENTANO",
+   "came to this country from the Tyrol twenty-four \nyears ago, as he expresses it, ‘‘a thorough \npauper, having only five dollars in the world.”",
+   "York Hotel, listened to his plans and offered \nhim a small space in front of his hotel",
+   "The undersigned a to announce that he has succeeded \nMr. AUGUST BRENTANO as proprietor of"
+  ],
+  "outside": [],
+  "number": 29,
+  "check": "passed"
+ },
+ "ST229": {
+  "old_hook": "On 29 December 1861 General Scott came alone to divine service at the Church of the Ascension, where every eye in the crowded church was fixed on him.",
+  "hook": "On 29 December 1861 General Winfield Scott, newly retired as head of the U.S. Army, came alone to the Church of the Ascension, where every eye was fixed on him.",
+  "old_text": "General Scott attended divine service at the Church of the Ascension, at the corner of Tenth Street and Fifth Avenue, on 29 December 1861, with no one at all accompanying him, the New York Herald reported the next day. The church was crowded to overflowing, and every eye was fixed on the white-haired old hero. The Ascension was the church the General always attended when in New York. Winfield Scott still commanded the U.S. Army when the Civil War began; when he retired in November 1861, weeks before this visit, he \"had been a general longer than his successor, George McClellan, had been alive\" (American Battlefield Trust).",
+  "text": "General Winfield Scott came to the morning service at the Church of the Ascension, at Tenth Street and Fifth Avenue, on 29 December 1861 with no one accompanying him, the New York Herald reported the next day. The church was full to overflowing, and every eye was fixed on the white-haired old hero. He owned a pew there and always attended the Ascension when in New York. Scott still commanded the U.S. Army when the Civil War began; when he retired in November 1861, weeks before this visit, he \"had been a general longer than his successor, George McClellan, had been alive\" (American Battlefield Trust).",
+  "evidence": [
+   "General Scott attended divine service at tho Church or\ntho Ascension, corner of Tenth street and Fifth avenue,\nyesterday more inc. unaccompanied by any person what\never.",
+   "every eyo was fixed upon tho hoary headed old hero,",
+   "ways attends when in New York, he beiug the owner of\na pow iu that sacred cdiQce."
+  ],
+  "outside": [],
+  "number": 30,
+  "check": "passed"
+ },
+ "ST403": {
+  "old_hook": "Dr. Bellows, who had preached for twenty years in the Church of All Souls, died on 30 January 1882.",
+  "hook": "The Unitarian minister Henry W. Bellows, who had preached for twenty years in the Church of All Souls, died on 30 January 1882.",
+  "old_text": "Dr. Bellows died on Monday, 30 January 1882. A sermon printed the same year said that for twenty years before his death \"he preached in the magnificent Church of All Souls\". It said: \"He might drop fainting in his pulpit, and did so from sheer overwork\". Of the Sanitary Commission, the sermon said: \"He was its creative spirit\". Bellows, with Frederick Law Olmsted, signed the founding articles of the Union League Club in 1863; the club later played a significant role in establishing the Metropolitan Museum of Art (Landmarks Preservation Commission report, 2011).",
+  "text": "The Unitarian minister Henry W. Bellows died on Monday, 30 January 1882. A sermon printed the same year said that for twenty years before his death \"he preached in the magnificent Church of All Souls\". It said: \"He might drop fainting in his pulpit, and did so from sheer overwork\". Of the Sanitary Commission, which organized medical care for Union soldiers in the Civil War, the sermon said: \"He was its creative spirit\". Bellows, with the landscape architect Frederick Law Olmsted, signed the founding articles of the Union League Club in 1863; the club later played a significant role in establishing the Metropolitan Museum of Art (Landmarks Preservation Commission report, 2011).",
+  "evidence": [
+   "The death of Dr. Bellows occurred Monday, January 30, \n1882.",
+   "to think the death of such a man as Henry W. Bellows",
+   "invited to the pastorate of the First Unitarian Church",
+   "cure and comfort as many of our sick and \ndying soldiers as he could"
+  ],
+  "outside": [
+   {
+    "claim": "Olmsted was a landscape architect",
+    "url": "https://en.wikipedia.org/wiki/Frederick_Law_Olmsted",
+    "quote": "was an American landscape architect, journalist, social critic, and public administrator."
+   },
+   {
+    "claim": "The Sanitary Commission organized medical care for Union soldiers in the Civil War",
+    "url": "https://en.wikipedia.org/wiki/Frederick_Law_Olmsted",
+    "quote": "During the Civil War, he served as head of the U.S. Sanitary Commission, organizing medical services for the Union Army."
+   }
+  ],
+  "number": 31,
+  "check": "passed"
+ },
+ "ST409": {
+  "old_hook": "Friends of Mrs. Bowker were invited to her funeral at the Church of the Holy Communion in January 1876.",
+  "hook": "The funeral of Mrs. Bowker, an English nurse trained in London, was announced for 27 January 1876 at the Church of the Holy Communion.",
+  "old_text": "A death notice reported on 26 January 1876 in the New York Herald invited relatives and friends to the funeral of Mrs. Bowker in the Church of the Holy Communion, corner of Twentieth street and Sixth avenue, on a Thursday. The notice said she was a native of England.",
+  "text": "A death notice in the New York Herald on 26 January 1876 invited relatives and friends to the funeral of Mrs. Bowker at the Church of the Holy Communion, Twentieth Street and Sixth Avenue, the next morning. Born in England, she had studied at a training school for nurses in London before coming to this country. The notice said her nursing in New York won the confidence of doctors and the respect of a large circle of friends and patrons.",
+  "evidence": [
+   "ooruer of Twentieth street and Sixth avenue, on Thursday\nmorning, at eleven o'clock",
+   "Mra. Bowker was a native of Fngland. Having\nattended tho required course of study and practice lit",
+   "the training school for nurses in London, she came to\nthis country",
+   "to recurs the conGdence of the medical profession,\nand the respect and esteem of a Urge circle of\nfriends and patrons"
+  ],
+  "outside": [],
+  "number": 32,
+  "check": "passed"
+ },
+ "ST331": {
+  "old_hook": "Men, boys and many young women went to the new St. Francis Xavier college building on 14 March 1889 to view the body of Father Thiry.",
+  "hook": "On 14 March 1889 men, boys and many young women came to the new St. Francis Xavier college building to view the body of the Jesuit professor Theodore Thiry.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "rather Thiry of St 1rancis Xavier Col\nlege",
+   "Joule friends ot tbu dcud Professor which",
+   "to view the body which lay In Atlltoln tbu front"
+  ],
+  "outside": [
+   {
+    "claim": "Father Thiry was the Jesuit priest Theodore Thiry",
+    "url": "https://electricscotland.com/hiStory/america/CollegeOfStFrancisXavierAMemorial.pdf",
+    "quote": "in the death of Father Theodore Thiry it mourned one who had been for St. Francis Xavier's, during more than forty years, a host in himself"
+   }
+  ],
+  "number": 33,
+  "check": "passed"
+ },
+ "B2-Kc92d15": {
+  "old_hook": "Goupil's, corner of Broadway and Ninth-street, had Church's picture \"The Heart of the Andes\" on exhibition in its gallery, reported on 7 April 1862.",
+  "hook": "The painter Frederic Church's picture The Heart of the Andes was on show at Goupil's art gallery, Broadway and Ninth Street, the New-York Times reported on 7 April 1862.",
+  "old_text": "The Times' Fine Arts column reported that Church's \"The Heart of the Andes\" was on exhibition in the neat little gallery at Goupil's, corner of Broadway and Ninth-street. It announced that in a few days the picture would be withdrawn and forwarded to Boston. A proof impression of the line engraving of the picture could be seen at the gallery, where subscriptions for copies were received. The painter was Frederic Church, and this 1859 canvas was \"the pinnacle of his critical and popular success as America's preeminent landscape artist\" (The Olana Partnership, 2023).",
+  "text": "The Times reported that \"The Heart of the Andes\" was hanging in the neat little gallery at Goupil's, an art dealer, and would leave for Boston in a few days. Visitors could also see a trial print of an engraving made from the picture, and order copies. The painter was Frederic Church, and this 1859 canvas was \"the pinnacle of his critical and popular success as America's preeminent landscape artist\" (The Olana Partnership, 2023).",
+  "evidence": [
+   "of the Andes,” on exhibition. It is placed in the neat",
+   "little gallery of the establishment, and has been",
+   "withdrawn from exhibition, and forwarded to Boston.",
+   "state of great completeness, A proof impression.can",
+   "be seen at the Gallery, where, also, subscriptions are"
+  ],
+  "outside": [
+   {
+    "claim": "Goupil's was an art dealer with a New York branch",
+    "url": "https://en.wikipedia.org/wiki/M._Knoedler_%26_Co.",
+    "quote": "Knoedler dated its origin to 1846, when French dealers Goupil & Cie opened a branch in New York."
+   }
+  ],
+  "number": 34,
+  "check": "passed"
+ },
+ "B2-K8415ba": {
+  "old_hook": "A fire destroyed the Old Guard's relics in the regiment's rooms at the corner of Fifth Avenue and Fourteenth Street, reported on 7 September 1893.",
+  "hook": "Fire destroyed the relics of the Old Guard, a ceremonial military unit, in its rooms at Fifth Avenue and Fourteenth Street, the New-York Times reported on 7 September 1893.",
+  "old_text": "A fire in the rooms of the Old Guard at the corner of Fifth Avenue and Fourteenth Street destroyed the regiment's relics. It also damaged paintings stored there by several artists, among them Alexander Harrison, W. L. Dodge, and Ben Foster. W. L. Dodge (William de Leftwich Dodge) later received a commission to paint the murals in the Library of Congress's Northwest Pavilion (Library of Congress Information Bulletin, 1997).",
+  "text": "The fire in the rooms of the Old Guard, a ceremonial military unit, also damaged paintings stored by several artists, among them Alexander Harrison, W. L. Dodge, and Ben Foster. W. L. Dodge (William de Leftwich Dodge) later received a commission to paint the murals in the Library of Congress's Northwest Pavilion (Library of Congress Information Bulletin, 1997).",
+  "evidence": [
+   "The fire which destroyed the relics of the Ola",
+   "Guard in the rooms of the regiment, at the corner of",
+   "among paintings stored by several artists more on"
+  ],
+  "outside": [
+   {
+    "claim": "The Old Guard was a ceremonial military unit",
+    "url": "https://en.wikipedia.org/wiki/Old_Guard_(New_York)",
+    "quote": "The Old Guard of the City of New York is a patriotic organization of U.S. veterans established as a ceremonial unit in New York City."
+   },
+   {
+    "claim": "Same Old Guard, at this corner in 1893",
+    "url": "https://daytoninmanhattan.blogspot.com/2018/07/the-lost-william-m-halstead-mansion-1.html",
+    "quote": "The Old Guard was perhaps the city's most venerated military organization"
+   }
+  ],
+  "number": 35,
+  "check": "passed"
+ },
+ "B2-K886433": {
+  "old_hook": "On 22 December 1896 an attachment for $22,739 was obtained against Solomon Sayles, the wholesale butcher at 126 and 128 Sixth Avenue, corner of Tenth Street.",
+  "hook": "On 22 December 1896 a creditor got a court order for $22,739 to seize property of Solomon Sayles, a wholesale butcher at Sixth Avenue and Tenth Street.",
+  "old_text": "The attachment was obtained for J. J. Harrington & Co., for lamb, mutton, and veal sold to him and money loaned to him. Articles of incorporation of the Sol. Sayles Company, with a capital stock of $100,000, were also filed the same day. That market shared its triangle with the Jefferson Market Courthouse, which survives today as a New York Public Library branch (National Park Service landmark nomination, 1977).",
+  "text": "The order was obtained for J. J. Harrington & Co., which had sold him lamb, mutton and veal and lent him money. It was said to have been prompted by Sayles forming a company, with $100,000 in stock, to carry on the business; its papers were filed the same day. For many years he had traded in Jefferson Market, then moved across the avenue. That market shared its triangle with the Jefferson Market Courthouse, which survives today as a New York Public Library branch (National Park Service landmark nomination, 1977).",
+  "evidence": [
+   "An attachment for $22,739 was obtained \nyesterday against Solomon Sayles",
+   "for J. J. Harrington & Co., for lamb",
+   "money loaned to him on Dec. 2",
+   "The attachment was precipitated, it is \nsaid, by Mr. Sayles forming a stock com",
+   "incorporation were filed yesterday of",
+   "did business in Jefferson Market, but moved \nacross the avenue"
+  ],
+  "outside": [
+   {
+    "claim": "An attachment is a court order to seize property",
+    "url": "https://www.law.cornell.edu/wex/attachment",
+    "quote": "An attachment is a court order seizing specific property."
+   }
+  ],
+  "number": 36,
+  "check": "passed"
+ },
+ "B2-Kf139a1": {
+  "old_hook": "J. H. Little, Tammany chairman for the Seventh District, had a large furniture store at Sixth Avenue and Fifteenth Street, reported on 30 January 1906.",
+  "hook": "On 29 January 1906 the city's bridge commissioner said he expected to appoint J. H. Little, owner of a furniture store at Sixth Avenue and Fifteenth Street, as his deputy.",
+  "old_text": "Bridge Commissioner Stevenson said he expected to appoint J. H. Little as his deputy in place of Frank Ulrich. Mr. Little had a large furniture store at Sixth Avenue and Fifteenth Street and was Chairman of the Tammany General Committee of the Seventh District.",
+  "text": "Little was also a local chairman, for the Seventh District, in Tammany Hall, the political organization at the center of the city's Democratic Party. In the deputy's job he would replace Frank Ulrich, who was leaving for a post under a borough president.",
+  "evidence": [
+   "Bridge Commissioner Stevenson said \nyesterday that he expected to appoint J. \nH. Little as his deputy",
+   "Ulrich, who is to take an office under \nBorough President Coler",
+   "a large furniture store at Sixth Avenue",
+   "of the Tammany General Committee of"
+  ],
+  "outside": [
+   {
+    "claim": "Tammany Hall was a political organization tied to the city's Democratic Party",
+    "url": "https://en.wikipedia.org/wiki/Tammany_Hall",
+    "quote": "at its peak, Tammany Hall became synonymous with the New York County Democratic Party."
+   }
+  ],
+  "number": 37,
+  "check": "passed"
+ },
+ "B2-K7d50a5": {
+  "old_hook": "On 21 February 1892 a policeman at Twenty-first Street and Sixth Avenue took in tow the Rev. P. H. Hill's stranded party of emigrants bound for Liberia.",
+  "hook": "On 21 February 1892 a policeman at Twenty-first Street and Sixth Avenue came to the aid of a homeless party of Black emigrants bound for Liberia, in West Africa.",
+  "old_text": "A party of colored emigrants, turned out of the Western Union Hotel, wandered the streets for several hours. A policeman on the corner of Twenty-first Street and Sixth Avenue took the crowd in tow and conducted them to the Twentieth Street station, and they were then taken to the Home for Homeless Men. That year, hundreds of migrants who came to New York to leave for Liberia were left stranded by the American Colonization Society, in what historians call the 1892 \"crisis\" (Journal of Slavery and Data Preservation, 2024).",
+  "text": "More than a hundred men, women and children, most of them born in the Cherokee Nation, had come to New York expecting the American Colonization Society to pay their passage to Liberia. Turned out of the Western Union Hotel, they wandered the streets for several hours until the policeman led them to the Twentieth Street police station. They were then taken to the Home for Homeless Men. That year, hundreds of migrants who came to New York to leave for Liberia were left stranded by the American Colonization Society, in what historians call the 1892 \"crisis\" (Journal of Slavery and Data Preservation, 2024).",
+  "evidence": [
+   "The majority of the members of the party \nwere born in the Cherokee Nation",
+   "tion Society would pay the expenses of their \nvoyage to Liberia",
+   "zommodatious for the one hundred and odd",
+   "Before dawn yesterday morning Mr. Hill",
+   "After several hours of tramping they",
+   "took the crowd in tow and conducted them to"
+  ],
+  "outside": [],
+  "number": 38,
+  "check": "passed"
+ },
+ "B2-K47aa91": {
+  "old_hook": "The Masonic Hall, at Sixth Avenue and Twenty-third Street, had been shown to have reached the maximum of its earning power, reported on 2 May 1904.",
+  "hook": "The Masonic Hall at Sixth Avenue and Twenty-third Street, whose rents supported a Masonic home in Utica, was already earning all it could, the Times reported on 2 May 1904.",
+  "old_text": "Ahead of the Masonic Grand Lodge session, the Times reported that the Masonic Hall at Sixth Avenue and Twenty-third Street had reached the maximum of its earning power. Its rental revenues, with the lodges' tax on each initiate, were barely sufficient to pay the running expenses of the Masonic Home and Asylum at Utica. The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+  "text": "The Masons, or Freemasons, are a fraternal society. The hall was already bringing in as much as it could. Its rents, together with a $3 tax the lodges paid for each new member, were barely enough to run the Masonic Home and Asylum at Utica, where the number of residents was growing. The report came ahead of a meeting of the Grand Lodge, which brings together the Masons' lodges across the state. The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+  "evidence": [
+   "reached the maximum of its earning power",
+   "ceived from the lodges from the tax of $3 \nfor each initiate",
+   "barely sufficient to pay the running ex",
+   "While the increase in the number of in- \nmates",
+   "auspices of the fraternity in this State",
+   "At the end of the year \n1902 there were 757 lodges in the State"
+  ],
+  "outside": [
+   {
+    "claim": "Freemasons are a fraternal society",
+    "url": "https://en.wikipedia.org/wiki/Freemasonry",
+    "quote": "consists of fraternal groups that trace their origins to medieval guilds of stonemasons"
+   }
+  ],
+  "number": 39,
+  "check": "passed"
+ },
+ "ST086": {
+  "old_hook": "The Decker Building, No. 33 Union Square, once the square's chief landmark, was overshadowed; rumor told of a feud, which the owners denied.",
+  "hook": "The Decker Building at 33 Union Square, once the square's chief landmark, was overshadowed by a taller new skyscraper, the Razor Building, the New-York Tribune reported on 16 November 1902.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The “Razor” Building has surpassed\nit, however.",
+   "thus entirely surrounded and overshadowed om\nthe south and west",
+   "structure was regarded as the chief landmark\nof Union Square",
+   "a new sixteen story skyscraper"
+  ],
+  "outside": [],
+  "number": 40,
+  "check": "passed"
+ },
+ "ST716": {
+  "old_hook": "People from different parts of the city called on Justice Stewart at the Jefferson Market police court on 21 August 1852, showing bills.",
+  "hook": "People from across the city brought counterfeit two-dollar bills, taken as payment for goods, to Justice Stewart at the Jefferson Market police court on 21 August 1852.",
+  "old_text": "The New York Herald reported that on 21 August 1852 a number of persons from different parts of the city called on Justice Stewart at the Police Court, Jefferson Market, Sixth Avenue, exhibiting bills . A woman named Donnelly and her two daughters were to be examined on a charge of passing counterfeit bank bills on the Commercial Bank, Mass., of the denomination of $2 each. More than a dozen store-keepers already identified Donnelly and her daughters, the Herald said.",
+  "text": "The New York Herald reported that on 21 August 1852 a number of people from different parts of the city went to Justice Stewart at the police court, Jefferson Market, Sixth Avenue, to show him counterfeit bills they had received for goods. A woman named Donnelly and her two daughters were to be questioned in court that Monday, charged with passing fake $2 bills of the Commercial Bank, Massachusetts. More than a dozen storekeepers had already identified the three women as the people who gave them the bills, the Herald said.",
+  "evidence": [
+   "the city, called on Justice Stewart, at the Police Court,\nJefferson market. Sixth avenue exhibiting bills of the\nsame description, having reoelved them In the sate of\ngoods.",
+   "There Is already more than a doxen store- keepers\nwbo Identi'y this w.iman Donnelly and her daughters",
+   "On Monday the woman\nDonnelly and her two daughters will be examined on the\ncharge of passing counterfeit bank bills"
+  ],
+  "outside": [],
+  "number": 41,
+  "check": "passed"
+ },
+ "SZ-S0f3c5a": {
+  "old_hook": "Emma Lazarus's poem \"The New Colossus\" was read at the Academy of Design on 3 December 1883, as the Bartholdi pedestal fund's art exhibition opened.",
+  "hook": "Emma Lazarus's poem \"The New Colossus\" was read at the Academy of Design on 3 December 1883, as an art show opened to fund the Statue of Liberty's pedestal.",
+  "old_text": "An Art Loan Exhibition in aid of the Bartholdi statue pedestal fund opened at the Academy of Design on the evening of 3 December 1883, and the galleries were well-nigh impassable at 9:30. F. Hopkinson Smith, director of the exhibition, read a poem by Emma Lazarus entitled \"The New Colossus,\" written for the collection's portfolio. William M. Evarts said it was such an exhibition as the country never saw before.",
+  "text": "An art exhibition to help pay for the pedestal of the Statue of Liberty opened at the Academy of Design on the evening of 3 December 1883. By 9:30 the galleries were almost too crowded to move through. F. Hopkinson Smith, director of the exhibition, read \"The New Colossus,\" a poem Emma Lazarus had written for the exhibition's portfolio. William M. Evarts, chairman of the pedestal fund's general committee, said the country had never seen such an exhibition.",
+  "evidence": [
+   "in aid of the Bartholdi statue pedestal fund at the Academy of Design last evening",
+   "galleries were well-nigh impassable at 9:30",
+   "Emma Lazarus for the Portfolio of the Art Loan Collection",
+   "Hon. William M. Evarts, Chairman of the General Committee in charge of the pedestal fund",
+   "It is such an exhibition as our country never saw before"
+  ],
+  "outside": [
+   {
+    "claim": "The Bartholdi pedestal fund was for the Statue of Liberty",
+    "url": "https://www.nps.gov/stli/learn/historyculture/emma-lazarus.htm",
+    "quote": "Art Loan Fund Exhibition in Aid of the Bartholdi Pedestal Fund for the Statue of Liberty"
+   }
+  ],
+  "number": 42,
+  "check": "corrected by checker"
+ },
+ "ST370": {
+  "old_hook": "Albert Welles advertised on 26 November 1878 that the party who borrowed an overcoat from the Society Library that day would receive a reward if he returned the papers.",
+  "hook": "In the Herald of 26 November 1878 genealogist Albert Welles told whoever took his overcoat from the Society Library to keep it, but return the papers for a reward.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Overcoat from the Society Library this day will rrtur the papers",
+   "he ia quite wolcorao to the coat and will ri reive",
+   "Overcoat from the Society Library this day will rrtur",
+   "the papers. Ac., he ia quite wolcorao to the coat and will ri"
+  ],
+  "outside": [
+   {
+    "claim": "Albert Welles was a genealogist",
+    "url": "https://publicdomainreview.org/essay/george-washington-a-descendant-of-odin/",
+    "quote": "the late nineteenth-century genealogist Albert Welles"
+   },
+   {
+    "claim": "Same man: his registry was in the Society Library and he was speaking to its members in 1879",
+    "url": "https://publicdomainreview.org/essay/george-washington-a-descendant-of-odin/",
+    "quote": "in 1860, he founded the American College of Heraldry and Genealogical Registry, housed in the New York Society Library"
+   }
+  ],
+  "number": 43,
+  "check": "passed"
+ },
+ "ST165": {
+  "old_hook": "Politicians came and went at Gov. Tilden's house in Gramercy Park like aids-de-camp bringing news and conveying commands, the New-York Tribune reported.",
+  "hook": "Politicians came and went with news and orders at Democratic presidential candidate Samuel J. Tilden's house in Gramercy Park, the New-York Tribune reported on 1 December 1876.",
+  "old_text": "The New-York Tribune reported on 1 December 1876 that the politicians who came and went at Mr. Tilden's house in Gramercy Park were like aids-de-camp bringing news and conveying commands. Partisans from all parts of the country, the paper said, made pilgrimages to New-York to hail him as dictator and ask for his orders, and it was believed that Gov. Tilden directed every move with any bearing on the result. Samuel J. Tilden and Rutherford B. Hayes were central figures in the disputed presidential election of 1876 (National Park Service landmark nomination, 1975).",
+  "text": "The New-York Tribune reported on 1 December 1876 that politicians came and went at Samuel J. Tilden's house in Gramercy Park like military aides, bringing news and passing on orders. Tilden was the Democratic candidate for President, and the result of the election was still undecided. Supporters from all parts of the country, the paper said, came to New York 'to hail him as dictator and ask for his orders', and it was believed that he directed every move with any bearing on the result. Tilden and Rutherford B. Hayes were central figures in the disputed presidential election of 1876 (National Park Service landmark nomination, 1975).",
+  "evidence": [
+   "The politicians who come aud go\nat Mr. Tilden’s house in Gramercy Park are like\naids-de-camp bringing news Land conveying\ncommands",
+   "ages to New-York to hail him as dictator and ask for\nhis orders",
+   "The Democrats have a recog-\nnized leader",
+   "directs every move that promises to have\nany bearing on the resnlt"
+  ],
+  "outside": [
+   {
+    "claim": "Tilden was governor of New York and the Democratic nominee for President in 1876",
+    "url": "https://en.wikipedia.org/wiki/Samuel_J._Tilden",
+    "quote": "was an American politician who served as the 25th governor of New York and was the Democratic nominee in the disputed 1876 United States presidential election."
+   }
+  ],
+  "number": 44,
+  "check": "passed"
+ },
+ "ST084": {
+  "old_hook": "On 19 October 1894 word that Nathan Straus had withdrawn as Tammany's candidate for Mayor carried consternation into the Tammany camp; his withdrawal notice was headed Union Square Hotel.",
+  "hook": "On 19 October 1894 Nathan Straus, a partner in Macy's department store, quit as Tammany Hall's Democratic candidate for Mayor; his headquarters were in the Union Square Hotel.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "That was the cry that carried con\nsternation Into the camp of Tammany\nthis morning",
+   "He was met going from the Strsus\nheadquarters. In the Union Square Ho\ntel, to Tammany Hall",
+   "candidate of the Democratic party for\nMayor of the city of New York",
+   "letter had been signed by Mr. Straus at\n10 00 o'clock this morning"
+  ],
+  "outside": [
+   {
+    "claim": "Straus was a partner in Macy's in 1894, and the same man as the 1894 Tammany candidate",
+    "url": "https://en.wikipedia.org/wiki/Nathan_Straus",
+    "quote": "The brothers became partners in Macy's in 1888 and co-owners in 1896."
+   },
+   {
+    "claim": "same person",
+    "url": "https://en.wikipedia.org/wiki/Nathan_Straus",
+    "quote": "In 1894 he was selected by Tammany Hall to run for Mayor on the Democratic ticket, but withdrew from the race"
+   }
+  ],
+  "number": 45,
+  "check": "passed"
+ },
+ "ST372": {
+  "old_hook": "Mr. Wallack ended his engagement at his theatre, then promised the audience to stay their faithful servant in the new theatre as in the old.",
+  "hook": "Actor Lester Wallack ended his run at Wallack's Theatre by promising to serve his audience as faithfully in his new theatre, the Tribune reported on 12 April 1881.",
+  "old_text": "The New-York Tribune reported on 12 April 1881 that Mr. Wallack had ended his run of performances at his own theatre. There was enthusiastic and long-continued applause when the curtain fell, and Wallack came before the curtain to make a brief speech of farewell. \"In the new theatre as in the old,\" he said, he would always be the audience's zealous and faithful servant. This was Lester Wallack, one of the founders of The Actors’ Fund of America and its first president, 1882-1883 (The Lambs club member history).",
+  "text": null,
+  "evidence": [
+   "Mr. Wallack ended his engagement at his theat\nin “A Rerap of Paper,”",
+   "the new theatre as in the old,” he said"
+  ],
+  "outside": [],
+  "number": 46,
+  "check": "passed"
+ },
+ "ST355": {
+  "old_hook": "On 11 January 1907 the Courthouse Board recommended the site from 14th to 17th streets between Fourth avenue and Irving Place for a new county courthouse.",
+  "hook": "On 11 January 1907 the Courthouse Board recommended a Union Square site, from 14th to 17th Streets, for a new county courthouse, which would have meant demolishing the Westminster Hotel.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "yesterday and recommended that the building\npe erected on the site bounded by Fourth ave\nypue and Irving Place and 14th and 17th streets.",
+   "gite it would mean the tearing down of a num\nber of landmarks.",
+   "On Irving Place the\nHotel Westminster would disappear."
+  ],
+  "outside": [],
+  "number": 47,
+  "check": "passed"
+ },
+ "ST340": {
+  "old_hook": "On 4 February 1901 Bishop Potter opened the annual meeting with a reading of Scriptures and prayer at No. 7 East Fifteenth Street.",
+  "hook": "On 4 February 1901 Henry Potter, Episcopal bishop of New York, opened the Young Women's Christian Association's annual meeting at 7 East Fifteenth Street with a Bible reading and prayer.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "ans Christian Assoclation was shown by the large\nattendance at the annual meeting, held yesterday\nin the chapel of the building No. 7 East Fifteenth.",
+   "the meeting was opened by read\ning of Scriptures and prayer by Bishop Potter."
+  ],
+  "outside": [],
+  "number": 48,
+  "check": "corrected by checker"
+ },
+ "SZ-S81e3d7": {
+  "old_hook": "Col. Archibald Gracie, haunted by the Titanic wreck he lived through, was to have his funeral at Calvary Church on 6 December 1912.",
+  "hook": null,
+  "old_text": "Col. Archibald Gracie, U. S. A., retired, died in his apartment at the Hotel St. Louis, haunted by memories of the wreck of the Titanic. He had been gathering data for his book, \"The Truth About the Titanic.\" Funeral services were announced for Friday afternoon at Calvary Church, Fourth Avenue and Twenty-first Street.",
+  "text": "Col. Archibald Gracie went down with the Titanic in April 1912 and spent long hours on a raft before he was rescued. He died on 4 December 1912, haunted by memories of the wreck, having just finished his book, \"The Truth About the Titanic.\" The funeral was announced for Friday afternoon at Calvary Church, Fourth Avenue and Twenty-first Street.",
+  "evidence": [
+   "of the Titanic and never compietely re- \ncovered from the shock of his expefiences",
+   "U, 8S. A., retired, died yesterday morning \nin his apartment at the Hotel St. Louis",
+   "April when he went down with the ship",
+   "subject had finally been completed’ and \nsent to the printers when his last illness",
+   "The hours that ——— before we were \nicked up by the Carpathia"
+  ],
+  "outside": [],
+  "number": 49,
+  "check": "corrected by checker"
+ },
+ "ST243": {
+  "old_hook": "A. T. Stewart, who died in April 1876, ran the world's largest store on Broadway between Ninth and Tenth Streets: eight floors, eighteen acres of dry goods.",
+  "hook": "The merchant A. T. Stewart, who died on 10 April 1876, ran an eighteen-acre store at Broadway and Tenth Street, the world's largest of its kind, The Sun said.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "tne ku.ci lu tho world. There is nu'.hlns tkat nl",
+   "acrea, Ibua making a tot I of eighteen",
+   "t hitnl Telegraina xere MBt I\" Mr. I.lhhey and"
+  ],
+  "outside": [
+   {
+    "claim": "A. T. Stewart was a dry goods merchant",
+    "url": "https://en.wikipedia.org/wiki/Alexander_Turney_Stewart",
+    "quote": "made his multimillion-dollar fortune in the most extensive and lucrative dry goods store in the world"
+   }
+  ],
+  "number": 50,
+  "check": "passed"
+ },
+ "ST306": {
+  "old_hook": "In September 1896 Wanamaker bought out Hilton, Hughes & Co., taking over the big white store that for years was Stewart's, building, stock and stable included.",
+  "hook": "On 26 September 1896 the Philadelphia merchant John Wanamaker bought out the firm Hilton, Hughes & Co. and its big white store at Broadway and Tenth Street.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "passed into the hands of the Philadelphia\ndry goods monarch.\nThe negotiation was consummated on\nSaturday evening.",
+   "Mr. Wanamaker came over to New York\non Saturday and on that evening had an\nInterview with Judge Russell, the result of\nwhich was that the Philadelphia commer\ncial magnate takes over, by outright pur\nchase, the entire business of Hilton, Hughes\n& Co.",
+   "great store at Broadway and\nTenth street",
+   "The firm of John Wanamaker consists of\nthat gentleman,",
+   "The big white store which for years was\nStewart's, and afterward until recently was\nknown as Hilton, Hughes & Co.'s, has\npassed into"
+  ],
+  "outside": [],
+  "number": 51,
+  "check": "passed"
+ },
+ "ST008": {
+  "old_hook": "Impresario Strakosch brought Verdi's new opera Aida to the Academy of Music in November 1873, before Paris or London had ever heard it.",
+  "hook": "On 26 November 1873 the opera manager Max Strakosch staged Verdi's new opera Aida at the Academy of Music, before Paris or London had heard it.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "London, and Mr. Strakosch brings it to New-York",
+   "the splendors of last night's representation"
+  ],
+  "outside": [
+   {
+    "claim": "The Strakosch who staged this Aida was Max Strakosch",
+    "url": "https://en.wikipedia.org/wiki/Italo_Campanini",
+    "quote": "On 26 November 1873 he was Rhadames in Max Strakosch's production of Aida"
+   }
+  ],
+  "number": 52,
+  "check": "passed"
+ },
+ "ST354": {
+  "old_hook": "George Dixon was billed against Jerry Barnett at the Academy of Music on 17 June 1893, one of seven bouts under the direction of Tom O'Rourke.",
+  "hook": "The boxer George Dixon was billed to fight Jerry Barnett at the Academy of Music on 17 June 1893, one of seven bouts run by Dixon's manager, Tom O'Rourke.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "To-night, at the Academy of Music,\nthere wljl be a boxing entertainment that\nought to warm the hearts of spotting\nenthusiasts. Seven bouts are scheduled,",
+   "and they will be given under the direc\ntion of Tom O'Rourke, the nstute man\nager of George Dixon",
+   "Dixon vs. Jerry Barnett, nt IIS pounds."
+  ],
+  "outside": [],
+  "number": 53,
+  "check": "passed"
+ },
+ "ST441": {
+  "old_hook": "On 16 April 1877 B. Altman & Co. opened its new store at Sixth Avenue and Nineteenth Street, showing gowns by Worth and Pingat.",
+  "hook": "On 16 April 1877 the store B. Altman & Co. opened its new building at Sixth Avenue and Nineteenth Street, showing dresses by Paris designers Worth and Pingat.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "first floor was devoted to general dry goods",
+   "by Worth and Pingat and other French",
+   "building were thrown open to the publio yesterday."
+  ],
+  "outside": [
+   {
+    "claim": "Pingat was a Paris dress designer",
+    "url": "https://fashionhistory.fitnyc.edu/1820-1901-emile-pingat/",
+    "quote": "was among the elite Paris couturiers of his age"
+   },
+   {
+    "claim": "Worth was a fashion designer working in Paris",
+    "url": "https://en.wikipedia.org/wiki/Charles_Frederick_Worth",
+    "quote": "was an English fashion designer who founded the House of Worth"
+   }
+  ],
+  "number": 54,
+  "check": "passed"
+ },
+ "ST164": {
+  "old_hook": "Booth's Theatre on Twenty-third Street advertised Edwin Booth in Romeo and Juliet on 14 February 1869, with seats secured six days in advance.",
+  "hook": "On 14 February 1869 Booth's Theatre on Twenty-third Street advertised the actor Edwin Booth, who built it, in Romeo and Juliet, with seats reserved up to six days ahead.",
+  "old_text": "On 14 February 1869 the New York Herald carried an advertisement for Booth's Theatre, Twenty-third Street, between Fifth and Sixth avenues: Edwin Booth in the tragedy of Romeo and Juliet, with Edwin Adams in what the advertisement called an excellent cast. Seats could be secured six days in advance at the box office. A second notice on the same page announced that Booth would give his first matinee performance of Romeo and Juliet. The advertisements back only what the theatre announced. Edwin Booth had built this theatre himself in 1868-69; in 1865 his brother, John Wilkes Booth, had assassinated President Lincoln (Encyclopaedia Britannica, 1911).",
+  "text": "On 14 February 1869 the New York Herald carried an advertisement for Booth's Theatre, Twenty-third Street, between Fifth and Sixth avenues: the actor Edwin Booth in the tragedy of Romeo and Juliet, with the tragic actor Edwin Adams in what the advertisement called an excellent cast. Seats could be reserved six days in advance at the box office. A second notice on the same page announced that Booth would give his first matinee performance of Romeo and Juliet. Edwin Booth had built this theatre himself in 1868-69; in 1865 his brother, John Wilkes Booth, had assassinated President Lincoln (Encyclopaedia Britannica, 1911).",
+  "evidence": [
+   "Beats secured six days in advance at the box office or tno",
+   "And the popular traeo.llun, MR. EDWIN ADAMS,"
+  ],
+  "outside": [
+   {
+    "claim": "Edwin Booth was an actor and built this theatre",
+    "url": "https://en.wikipedia.org/wiki/Booth%27s_Theatre",
+    "quote": "built by actor Edwin Booth"
+   }
+  ],
+  "number": 55,
+  "check": "corrected by checker"
+ },
+ "ST398": {
+  "old_hook": "Sarah Bernhardt made her debut at Booth's Theatre on a Monday evening in November 1880, the Musical and Dramatic Courier reported.",
+  "hook": "The famous French actress Sarah Bernhardt made her American debut at Booth's Theatre on Monday evening, 8 November 1880.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "début of Sarah Bernhardt at Booth’s Theatre, \non Monday evening",
+   "when a famous actress like Sarah \nBernhardt makes her début in this country",
+   "Mlle. Sarah Bernhardt (Sociétaire de la Comé- \ndie-Frangaise)"
+  ],
+  "outside": [],
+  "number": 56,
+  "check": "passed"
+ },
+ "ST284": {
+  "old_hook": "Eleanor E. R. Peabody, one of the founders of the Colonial Dames of America and for years a worker for Calvary Church, died on 4 November 1910.",
+  "hook": "The funeral of Eleanor E. R. Peabody, manager of the Home for the Destitute Blind and a longtime Calvary Church worker, was set for the church on 7 November 1910.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "the manager of the Home for the Desti\ntute Blind",
+   "she had been an ardent worker in support\nof the parochfal activities of Calvary\nChurch",
+   "The funeral will pe held at Calvary\n\nChurch on Monday morning, at 10:30"
+  ],
+  "outside": [],
+  "number": 57,
+  "check": "passed"
+ },
+ "ST399": {
+  "old_hook": "William Elliott Griffis, lately of the Imperial University in Tokio, spoke on Japan at Chickering Hall on 8 January 1878, with stereopticon views.",
+  "hook": "The Rev. William Elliott Griffis, formerly of the Imperial University in Tokyo, gave a talk on Japan with projected pictures at Chickering Hall on 8 January 1878.",
+  "old_text": "On Tuesday evening, January 8th, the American Geographical Society held its annual meeting at Chickering Hall, corner Eighteenth Street and Fifth Avenue. After the business, the Rev. William Elliott Griffis, late of the Imperial University, Tokio, Japan, read a paper on “Japan: Geographical and Social, with Personal Experiences.” The talk was illustrated with stereopticon views, and the Society thanked Mr. Griffis for his able paper, according to its published transactions for 1878. Griffis had already written The Mikado's Empire, which for decades was the authoritative Western reference on Japanese culture and history (Rutgers University Libraries, Griffis Collection finding aid).",
+  "text": "On Tuesday evening, 8 January 1878, the American Geographical Society held its annual meeting at Chickering Hall, at Eighteenth Street and Fifth Avenue. After the business, the Rev. William Elliott Griffis, formerly of the Imperial University in Tokyo, read a paper on “Japan: Geographical and Social, with Personal Experiences.” Pictures were projected with a stereopticon, a kind of slide projector, and the Society thanked him, according to its published record for 1878. Griffis had already written The Mikado's Empire, which for decades was the authoritative Western reference on Japanese culture and history (Rutgers University Libraries, Griffis Collection finding aid).",
+  "evidence": [
+   "The Rev. William Elliott Griffis, late of the Imperial University, \nTokio, Japan, was introduced, and read a paper",
+   "It was illustrated \nwith stereopticon views.",
+   "and Fifth Avenue, New York, on Tuesday evening, January 8th."
+  ],
+  "outside": [],
+  "number": 58,
+  "check": "passed"
+ },
+ "ST172": {
+  "old_hook": "Mrs. Peter Cooper, wife of the philanthropist, was buried in Greenwood Cemetery on 22 December 1869 after funeral services at All Souls' Church.",
+  "hook": "Sarah Cooper, wife of the philanthropist Peter Cooper, was buried in Greenwood Cemetery on 22 December 1869 after a funeral at All Souls' Church.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The remain of the wife of our philanthroplo\nfellow-ellltn, the Hon. Feter Cooper, were buri-d\nyesterdiy In Greenwood Cemetery"
+  ],
+  "outside": [
+   {
+    "claim": "Peter Cooper's wife was named Sarah and died in 1869",
+    "url": "https://en.wikipedia.org/wiki/Peter_Cooper",
+    "quote": "On December 18, 1813, Cooper married Sarah Bedell (1793–1869)"
+   }
+  ],
+  "number": 59,
+  "check": "passed"
+ },
+ "ST266": {
+  "old_hook": "On 9 January 1853 Archbishop Hughes preached at the church of St. Francis Xavier on Sixteenth Street; the Herald reported tickets at fifty cents and a densely crowded church.",
+  "hook": "On 9 January 1853 New York's Catholic archbishop, John Hughes, preached to a densely crowded church of St. Francis Xavier on Sixteenth Street, where tickets cost fifty cents.",
+  "old_text": "The New York Herald reported that on the evening of 9 January 1853 Archbishop Hughes preached an able and eloquent discourse in the church of St. Francis Xavier, in Sixteenth Street. Tickets of admission were charged at fifty cents, and the proceeds were to go towards the completion of the new school house annexed to the church. The edifice was densely crowded. The Archbishop took his text from the fifth chapter of St. Paul's first epistle to Timothy. Archbishop John Hughes later laid the cornerstone of St. Patrick's Cathedral (1858), and he had \"set his sights on the creation of a separate Catholic school system\" (PBS Frontline, God in America).",
+  "text": "The New York Herald reported that on the evening of 9 January 1853 Archbishop Hughes preached in the church of St. Francis Xavier, on Sixteenth Street. Tickets cost fifty cents, and the money was to help finish the new parish school attached to the church. The church was densely crowded. The Archbishop spoke on a Bible verse that says a man who does not care for his own household is \"worse than an infidel.\" Archbishop John Hughes later laid the cornerstone of St. Patrick's Cathedral (1858), and he had \"set his sights on the creation of a separate Catholic school system\" (PBS Frontline, God in America).",
+  "evidence": [
+   "The ticket# of admission were charged at fifty cents,\nand the proceeds thus derived will go towards the\ncompletion of the new patish school house annexed\nto the above church. The edifice was densely\ncrowded.",
+   "of his own. and especially of those iu his house, he\nhath denied the faith, and is worse than an infidel."
+  ],
+  "outside": [],
+  "number": 60,
+  "check": "corrected by checker"
+ },
+ "ST423": {
+  "old_hook": "The Midnight Mission held its sixth anniversary services at the Church of the Ascension on 30 March 1873.",
+  "hook": "The Midnight Mission, a rescue home for women, held its sixth anniversary services at the Church of the Ascension on 30 March 1873.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The sixth anniversary services of the Midnight",
+   "thus leaving in tuc home at present 32"
+  ],
+  "outside": [
+   {
+    "claim": "The Midnight Mission did rescue work among women in New York's vice district",
+    "url": "https://anglicanhistory.org/usa/csm/mhilary/chapter4.html",
+    "quote": "Organization of the Midnight Mission as a rescue work in the vice district enabled Sister Mary to concentrate on providing shelter for women whose only crime was homeless-ness."
+   }
+  ],
+  "number": 61,
+  "check": "passed"
+ },
+ "ST313": {
+  "old_hook": "On 1 December 1912 Dr. John M. Glenn of the Russell Sage Foundation spoke at the Church of the Ascension, then was heckled at its People's Forum.",
+  "hook": "On 1 December 1912 a heckler at the Church of the Ascension's forum asked John M. Glenn, the Russell Sage Foundation's director, whether financier Sage's millions came from unfair moneylending.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Dr. John M. Glenn, director of tho\nRussell Sage Foundation",
+   "speaker was heckled so hard concern\ning his talk In general and tho Sage\nmillions In particular",
+   "on moneys that came from usury",
+   "greatest usurer In New York city. How"
+  ],
+  "outside": [
+   {
+    "claim": "The Russell Sage Foundation was a charitable foundation",
+    "url": "https://en.wikipedia.org/wiki/Russell_Sage_Foundation",
+    "quote": "The Russell Sage Foundation is an American non-profit organisation established by Margaret Olivia Sage in 1907 for “the improvement of social and living conditions in the United States.”"
+   },
+   {
+    "claim": "Russell Sage was a financier",
+    "url": "https://en.wikipedia.org/wiki/Russell_Sage",
+    "quote": "was an American financier, railroad executive and Whig politician from New York"
+   }
+  ],
+  "number": 62,
+  "check": "passed"
+ },
+ "ST412": {
+  "old_hook": "The funeral of Francis A. Hart took place at the Church of the Holy Communion, Twentieth Street and Sixth Avenue, on 18 January 1877.",
+  "hook": "The funeral of Francis A. Hart, for many years connected with the New York Hotel, was held at the Church of the Holy Communion on 18 January 1877.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "who wns for many years connected\nwith iho New York Hotol, took place yesterday"
+  ],
+  "outside": [],
+  "number": 63,
+  "check": "passed"
+ },
+ "ST290": {
+  "old_hook": "Bishop Potter was to attend the labor association's meeting in the chapel of the Church of the Holy Communion, Sixth Avenue and Twentieth Street, on 10 May 1898.",
+  "hook": "Episcopal Bishop Henry Potter, who favored a shorter work day, was due at a church labor association's meeting at the Church of the Holy Communion on 10 May 1898.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "supper, held In New York City every\nSpring, are becoming more and more\nprominent features of Episcopal church\nwork.",
+   "The Bishop will be present again this\nyear at tho meeting in the chapel of the\nChurch of the Holy Communion, Sixth ave- j\nnue and Twentieth street, on the evening\nof May 10",
+   "Bishop Potter, before the gathering last\nSpring, advocated the bestowal upon the\nworkers of a larger share of the benefits\nfrom labor-saving machinery, and to that\nend favored tho movement for a shorter\nwork day.",
+   "The Church Association for the Advance\nment of the Interests of Labor was organ\nized more than twelve years ago."
+  ],
+  "outside": [
+   {
+    "claim": "Bishop Potter was Henry Codman Potter, Episcopal bishop of New York",
+    "url": "https://en.wikipedia.org/wiki/Henry_C._Potter",
+    "quote": "was a bishop of the Episcopal Church of the United States. He was the seventh bishop of the Episcopal Diocese of New York."
+   }
+  ],
+  "number": 64,
+  "check": "passed"
+ },
+ "ST311": {
+  "old_hook": "On 6 April 1896 a committee claiming to represent the Broadway line's employes met in Clarendon Hall and denounced President Vreeland.",
+  "hook": "On 6 April 1896 a committee claiming to represent Broadway streetcar workers met in Clarendon Hall and denounced the line's president, Vreeland, after he refused to rehire ten men.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "A Committee Which Claimed to Represent\nthe Employes Met in Clarendon Hall\nand Roundly Denounced Mr,\nVreeland's Action",
+   "tween the Metropolitan Surface Railway\nCompany and its employees",
+   "company not only refused to reinstate the\nten employes over whose discharge the\ntrouble had arisen"
+  ],
+  "outside": [],
+  "number": 65,
+  "check": "corrected by checker"
+ },
+ "ST312": {
+  "old_hook": "On 6 July 1890 several unions deserted the Central Labor Union at its meeting in Clarendon Hall.",
+  "hook": "On 6 July 1890 unions of carpenters, piano makers and engineers quit the Central Labor Union, an alliance of local unions, at its meeting in Clarendon Hall.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Lodge No. 503 of the United Order of American\nCarpenters and Joiners, Plano-Makers® Union and the\nFecentric Eugineers",
+   "the real reason of the desertions from tuat body\nof over forty local unions"
+  ],
+  "outside": [],
+  "number": 66,
+  "check": "passed"
+ },
+ "ST394": {
+  "old_hook": "On 21 November 1871 Grand Duke Alexis, son of Russia's Emperor Alexander II, moved into the Clarendon Hotel, while society on Union Square's grand stand hissed Colonel Fisk.",
+  "hook": "On 21 November 1871 a parade brought Russia's Grand Duke Alexis to the Clarendon Hotel; in Union Square the welcoming committee's friends hissed financier James Fisk, riding with his regiment.",
+  "old_text": "Prince Alexis of Russia was conducted through the packed crowds of Union Square to his quarters in the Clarendon Hotel on 21 November 1871. Colonel Fisk, at the head of the Ninth Regiment, drew hearty cheers until he reached the grand stand of the Reception Committee's friends, who hissed him as he rode by, The Sun reported. That night Fisk's Ninth Regiment band serenaded the Duke at the Clarendon, and the Duke thanked him for the compliment. When Colonel James Fisk, Jr., was shot dead in January 1872, The Sun recalled that he had appeared in public with his mistress and was finally debarred from fashionable society.",
+  "text": "Grand Duke Alexis of Russia was led through the packed crowds of Union Square to his rooms in the Clarendon Hotel on 21 November 1871. Colonel James Fisk, Jr., a financier, rode at the head of the Ninth Regiment to hearty cheers until he reached the stand kept for the Reception Committee's friends, who hissed him, The Sun reported. That night the regiment's band serenaded the Duke at the Clarendon, and the Duke thanked Fisk for the compliment. When Fisk was shot dead in January 1872, The Sun recalled that he had appeared in public with his mistress and was finally shut out of fashionable society.",
+  "evidence": [
+   "un'l, be arrived In frout of the stand In the iqusre\ndevoted to tbe high loned Iriends of the aristo\ncratic ltecsptlon Committee",
+   "thanked Colonel Fisk tor the compliment",
+   "in hlsiea the Colonel rode by"
+  ],
+  "outside": [
+   {
+    "claim": "Colonel Fisk was the financier James Fisk Jr.",
+    "url": "https://en.wikipedia.org/wiki/James_Fisk_(financier)",
+    "quote": "James Fisk Jr. (April 1, 1835 – January 7, 1872) was an American stockbroker and corporate executive"
+   }
+  ],
+  "number": 67,
+  "check": "passed"
+ },
+ "ST267": {
+  "old_hook": "The Rev. John Larkin of the Society of Jesus died of apoplexy on 11 December 1858 at the college of his order in Sixteenth Street, the Tribune reported.",
+  "hook": "The Rev. John Larkin, a Jesuit priest and former president of St. John's College at Fordham, died on 11 December 1858 at his order's college in Sixteenth Street.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "who died of apoplexy, inthis city, on Salar ay,\nthe 11th ipst,, at the college of Lis order",
+   "moved to this country, he was Presivent, from 1801 wo\n1234, of St. John's College at Fordham"
+  ],
+  "outside": [],
+  "number": 68,
+  "check": "passed"
+ },
+ "ST272": {
+  "old_hook": "The College of St. Francis Xavier, in West Fifteenth Street between Fifth and Sixth Avenues, was under the management of fifteen Jesuits, the Herald reported.",
+  "hook": "Fifteen Jesuits, members of a Catholic religious order, were running the College of St. Francis Xavier in West Fifteenth Street, the Herald reported on 22 January 1858.",
+  "old_text": "The New York Herald reported on 22 January 1858 that the College of St. Francis Xavier, in West Fifteenth Street, between Fifth and Sixth Avenues, was under the management of the Jesuits, of whom there were fifteen in charge of its various departments.",
+  "text": "In a report on the city's Catholic schools, the New York Herald said on 22 January 1858 that the College of St. Francis Xavier, in West Fifteenth Street between Fifth and Sixth Avenues, was run by the Jesuits, a Catholic religious order. Fifteen of them were in charge of its departments. Colleges and higher schools for boys were generally left to the Jesuits, the paper said, while another order, the Christian Brothers, ran most of the free schools for boys.",
+  "evidence": [
+   "management of the Jesuits, of whom there are fifteen in\ncharge of the various departments",
+   "but as a genet al thing the colleges and higher schools ar\nsubmitted to the care of the former",
+   "The free schools for males, with tne exception\nof a few in which lay teachers are em\nployed, are under the charge of the latter",
+   "The Catholic schools may properly be divided under"
+  ],
+  "outside": [
+   {
+    "claim": "The Jesuits are a Catholic religious order",
+    "url": "https://en.wikipedia.org/wiki/Jesuits",
+    "quote": "is a religious order of clerics regular of pontifical right for men in the Catholic Church"
+   }
+  ],
+  "number": 69,
+  "check": "corrected by checker"
+ },
+ "ST277": {
+  "old_hook": "The Archbishop of New York was among the clergymen at St. Francis Xavier's College's eleventh annual Commencement in July 1861, before about fifteen hundred spectators, the Herald reported.",
+  "hook": "On 8 July 1861 St. Francis Xavier's College in Fifteenth Street graduated students directly for the first time, before Archbishop John Hughes and about 1,500 spectators, the Herald reported.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The eleventh annual Commencement of St. Francis\nXavier's College, in Fifteenth street, was celebrated at\nhalf-past three o'clock on Monday afternoon",
+   "first time since its inauguration by the Host Reverend\ni Bishop Hughes, sent out graduates direct",
+   "There were about fifteen hundred\nladies and gentlemen present as spectators",
+   "clergymen present were the Most Rev. Arohbtsbop of\nNew York",
+   "Bishop Hughes, sent out graduates direct"
+  ],
+  "outside": [
+   {
+    "claim": "John Hughes was Archbishop of New York in 1861",
+    "url": "https://en.wikipedia.org/wiki/John_Hughes_(archbishop)",
+    "quote": "Hughes served as archbishop until his death in 1864."
+   }
+  ],
+  "number": 70,
+  "check": "passed"
+ },
+ "ST345": {
+  "old_hook": "Six scholarships in the high school of the College of St. Francis Xavier were open for competition, with examinations at the college, the New York Herald reported.",
+  "hook": "Examinations for six four-year scholarships to the College of St. Francis Xavier's high school were set for 1 and 2 September 1903 at the college, the Herald reported.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Six scholarships in the high school con- nes\nected with the College of St. Francis",
+   "to a full four years' course in the high F\nchool. Examinations are to he held Sep- tyemper\n1 and 2 at the college, 30 West"
+  ],
+  "outside": [],
+  "number": 71,
+  "check": "passed"
+ },
+ "ST016": {
+  "old_hook": "At the new Consolidated Gas Company building, the work of raising girders nineteen stories, to carry seven floors, began on 1 August 1913.",
+  "hook": "On 1 August 1913 work began on raising giant girders nineteen stories up the new Consolidated Gas Company building in Fifteenth Street, to hold seven floors hanging beneath them.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The work of raising; the\n(Inters began yesterday. They nre to\ni sustain the weight of seven stories below\nthem.",
+   "that hold up seven floors reach over to\nthe top of the new building",
+   "of the old twelve story structure which\nfaces north on fifteenth street"
+  ],
+  "outside": [],
+  "number": 72,
+  "check": "passed"
+ },
+ "B2-K048487": {
+  "old_hook": "On 19 February 1908 ownership of the 11-story building at the northeast corner of Broadway and 12th Street passed to James C. Ewing of Pittsburgh.",
+  "hook": "On 19 February 1908 the Belfrank Realty Company passed ownership of the 11-story building at Broadway and 12th Street, now the Strand Building, to a Pittsburgh owner.",
+  "old_text": "The Belfrank Realty Company passed ownership of the 11-story building at the northeast corner of Broadway and 12th Street to James C. Ewing of Pittsburgh, the real estate column reported (no price given). That 11-story building, 826 Broadway, is now the Strand Building, home of the Strand Bookstore for more than 60 years (NYC Landmarks Preservation Commission, 2019).",
+  "text": "The Belfrank Realty Company passed ownership of the 11-story building at the northeast corner of Broadway and 12th Street to James C. Ewing, the real estate column reported. It gave no price, and said only that Ewing was from Pittsburgh. That 11-story building, 826 Broadway, is now the Strand Building, home of the Strand Bookstore for more than 60 years (NYC Landmarks Preservation Commission, 2019).",
+  "evidence": [
+   "Street was transferred yesterday by the\nBelfrank Realty Company to James C., \nEwing of Pittsburg."
+  ],
+  "outside": [],
+  "number": 73,
+  "check": "passed"
+ },
+ "B2-K2aa422": {
+  "old_hook": "The Second National Bank of New-York was in successful operation on the corner of Twenty-third-street and Fifth-avenue, reported on 9 November 1863.",
+  "hook": "The Second National Bank was open and running successfully at the corner of Twenty-third Street and Fifth Avenue, the New-York Times reported on 9 November 1863.",
+  "old_text": "The Second National Bank of New-York was in successful operation on the corner of Twenty-third-street and Fifth-avenue and had already been made one of the depositories of the Treasury. One of its directors, Amos R. Eno, built the Fifth Avenue Hotel across from Madison Square Park in 1859; it was razed in 1908 for the Toy Center Building (Museum of the City of New York).",
+  "text": "The report said the bank had already been chosen as one of the banks that held money for the U.S. Treasury. One of its directors, Amos R. Eno, built the Fifth Avenue Hotel across from Madison Square Park in 1859; it was razed in 1908 for the Toy Center Building (Museum of the City of New York).",
+  "evidence": [
+   "now in successful operation on the",
+   "and already made one of fhe depositories of the"
+  ],
+  "outside": [],
+  "number": 74,
+  "check": "passed"
+ },
+ "B2-K41f550": {
+  "old_hook": "Mr. Hau's collection of choice small pictures was to be sold at the Academy Rooms, corner Tenth Street and Fourth Avenue, on the evening of 29 February 1860.",
+  "hook": "A collection of choice small pictures was to be sold at the Academy Rooms, corner of Tenth Street and Fourth Avenue, on the evening of 29 February 1860.",
+  "old_text": "Under the heading Fine Arts, the paper announced that a collection was to be sold that evening at the Academy Rooms, corner Tenth-street and Fourth-avenue. It urged all who wished to secure choice small pictures to be present.",
+  "text": "Under the heading Fine Arts, the Times announced that the collection was to be sold that evening. It expected the news alone to bring in everyone who wanted to buy choice small pictures.",
+  "evidence": [
+   "this evening, at the Academy Rooms, corner Tenth",
+   "tention to this fact to induce all who wish to secure"
+  ],
+  "outside": [],
+  "number": 75,
+  "check": "passed"
+ },
+ "B2-K67e31d": {
+  "old_hook": "On 22 July 1902, nineteen large cases of the Massaranti collection were taken to the top floor of the Parker Building, at Fourth Avenue and Nineteenth Street.",
+  "hook": "On 22 July 1902, nineteen large cases of art collected by Marcello Massarenti, a Vatican official, went to the Parker Building, at Fourth Avenue and Nineteenth Street.",
+  "old_text": "The removal of the Massaranti collection of paintings, statuary, and bronzes from the Italian Line pier at the foot of West Thirty-fourth Street was completed on the afternoon of 22 July. Nineteen large cases were taken to the top floor of the Parker Building, at Fourth Avenue and Nineteenth Street, where a number of other cases were; more than half the collection was at the Roussel studio in West Fiftieth Street. Henry Walters bought the Rome collection of Don Marcello Massarenti; paintings from it are now in the Walters Art Museum in Baltimore (Walters Art Museum collection record).",
+  "text": "The last of the collection of paintings, statues and bronzes left the Italian Line pier at the foot of West Thirty-fourth Street on the afternoon of 22 July. Nineteen large cases went to the top floor of the Parker Building, at Fourth Avenue and Nineteenth Street, where a number of other cases already were; more than half the collection was at a studio in West Fiftieth Street. The railroad executive Henry Walters bought the Rome collection of Don Marcello Massarenti; paintings from it are now in the Walters Art Museum in Baltimore (Walters Art Museum collection record).",
+  "evidence": [
+   "The removal of the Massaranti collec- \ntion of paintings, statuary, and bronzes",
+   "Nineteen large cases \n\n\nwere taken to the top floor",
+   "where a number of other cases are",
+   "while more than half the collection"
+  ],
+  "outside": [
+   {
+    "claim": "Massarenti was a Vatican official",
+    "url": "https://en.wikipedia.org/wiki/Marcello_Massarenti",
+    "quote": "Don Marcello Massarenti  (Budrio, 1817–1905), a Vatican official who helped Pope Pius IX escape from Rome"
+   },
+   {
+    "claim": "Henry Walters was a railroad executive",
+    "url": "https://en.wikipedia.org/wiki/Henry_Walters",
+    "quote": "In 1902, Walters also took control of the Louisville and Nashville Railroad."
+   }
+  ],
+  "number": 76,
+  "check": "passed"
+ },
+ "B2-K2cc817": {
+  "old_hook": "The Board of Aldermen gave the National Academy of Design permission for a doorway and pedestals on its new building at the northwest corner of Twenty-third-street and Fourth-avenue, reported on 30 June 1863.",
+  "hook": "Aldermen let the National Academy of Design, an artists' association, add a doorway to its new building at Twenty-third Street and Fourth Avenue, the Times reported on 30 June 1863.",
+  "old_text": "At a stated session of the Board of Aldermen, Alderman Hardy presented a petition of the National Academy of Design about their new building, northwest corner of Twenty-third-street and Fourth-avenue. His resolution allowing a doorway projecting one foot and two pedestals thirty feet high on the Twenty-third-street front was adopted. Stones salvaged from this Venetian Gothic building, designed by P.B. Wight, became the main fabric of Our Lady of Lourdes Church on West 142nd Street, built 1902-04 and now a city landmark (Landmarks Preservation Commission report, 1975).",
+  "text": "At a regular meeting of the Board of Aldermen, Alderman Hardy presented a request from the National Academy of Design about its new building, on the northwest corner of Twenty-third Street and Fourth Avenue. The board passed his resolution allowing a doorway projecting one foot and two pedestals thirty feet high on the Twenty-third Street side. Stones salvaged from this Venetian Gothic building, designed by P.B. Wight, became the main fabric of Our Lady of Lourdes Church on West 142nd Street, built 1902-04 and now a city landmark (Landmarks Preservation Commission report, 1975).",
+  "evidence": [
+   "Petition of the National Academy of Design for permis",
+   "Resolved, That permission be and is hereby given to",
+   "and Fourth-avenue, a doorway projecting one foot, and",
+   "on the Twenty-third-street front of said building"
+  ],
+  "outside": [
+   {
+    "claim": "The National Academy of Design is an artists' association",
+    "url": "https://en.wikipedia.org/wiki/National_Academy_of_Design",
+    "quote": "The National Academy of Design is an honorary association of American artists, founded in New York City in 1825"
+   }
+  ],
+  "number": 77,
+  "check": "passed"
+ },
+ "B2-K6df0ea": {
+  "old_hook": "On 14 July 1908 a storm overwhelmed the sewers at Sixth Avenue and Ninth Street, where workmen were building a McAdoo tunnel station.",
+  "hook": "On 14 July 1908 a storm overwhelmed the sewers at Sixth Avenue and Ninth Street, flooding a tunnel where workmen were building a station for today's PATH trains.",
+  "old_text": "A rain and hail storm struck the city on the afternoon of 14 July. At the height of the rain the sewers at Sixth Avenue and Ninth Street failed to carry off the water, which backed up in great pools at the northwest corner, where workmen were building a station for the McAdoo tunnel. The street had been opened and was not protected, and the water poured down into the tunnel. The McAdoo tunnel was finished by William G. McAdoo, later Treasury Secretary under Woodrow Wilson; his Hudson and Manhattan Railroad became the basis of today's PATH trains (American Society of Civil Engineers landmark history).",
+  "text": null,
+  "evidence": [
+   "Sixth Avenue and Ninth Street failed to",
+   "Workmen are building a station for the",
+   "The water poured down into the tunnel"
+  ],
+  "outside": [],
+  "number": 78,
+  "check": "passed"
+ },
+ "ST431": {
+  "old_hook": "The First Presbyterian Church at Fifth Avenue and Twelfth Street, established in 1717, used an organ at divine service for the first time on 13 November 1887.",
+  "hook": "The First Presbyterian Church at Fifth Avenue and Twelfth Street, established in 1717, held its first service with organ music on 13 November 1887, The Sun reported.",
+  "old_text": "The Sun reported that the church, established in 1717, had held a tradition of no organ, and its tunes had been pitched with a tuning fork. On 13 November 1887 its grand organ accompanied divine service for the first time. The Sun wrote that the sonorous peals of music from the 3718 pipes of the organ drowned the few human voices. The church had no organ because elder James Lenox, whose book collection later became part of the New York Public Library, opposed one; the way opened only after his death (First Presbyterian Church history; Encyclopaedia Britannica via Wikipedia).",
+  "text": "The Sun reported that the church, established in 1717, had a tradition of using no organ, and its singers had taken their pitch from a tuning fork. On 13 November 1887 its grand organ accompanied a service for the first time. The Sun wrote that the music from the organ's 3718 pipes drowned out the few human voices. The church had no organ because elder James Lenox, whose book collection later became part of the New York Public Library, opposed one; the way opened only after his death (First Presbyterian Church history; Encyclopaedia Britannica via Wikipedia).",
+  "evidence": [
+   "grand organ which yesterday accompanied\ndivine service for the first time",
+   "of the organ drownid the few human voices"
+  ],
+  "outside": [],
+  "number": 79,
+  "check": "passed"
+ },
+ "ST364": {
+  "old_hook": "The Gramercy Park Club had a twelve story co-operative apartment house nearly completed on the east side of the park, and another was to rise on the Poor mansion site.",
+  "hook": "Huge co-operative apartment houses were appearing on three sides of Gramercy Park, including the Gramercy Park Club's nearly finished twelve-story building, the New-York Tribune reported on 10 July 1910.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "upon the square, on three sides, huge apart\nment houses of the co-operative order are\ngradually appearing",
+   "“The Gramercy Park Club has a twelve\nstory co-operative apartment house nearly\ncompleted on the east side of the park"
+  ],
+  "outside": [],
+  "number": 80,
+  "check": "passed"
+ },
+ "ST273": {
+  "old_hook": "The Herald of 30 January 1863 announced a dinner that evening for General Wool and his staff at Delmonico's, corner of Fourteenth Street and Fifth Avenue.",
+  "hook": "Union Army General John Wool and his staff were to be honored with a dinner at Delmonico's restaurant, Fourteenth Street and Fifth Avenue, on 30 January 1863, the Herald reported.",
+  "old_text": "On 30 January 1863 the New York Herald announced that a dinner would be given that evening to General Wool and his staff by the officers of a regiment, at Delmonico's, corner of Fourteenth Street and Fifth Avenue. Wool had just taken command of the Army's Department of the East in New York; that July, the New York City Draft Riots led to his resignation (Papers of Abraham Lincoln).",
+  "text": "On 30 January 1863 the New York Herald announced that officers of the Thirty-seventh Regiment would give a dinner that evening in honor of General John Wool and his staff at Delmonico's restaurant, corner of Fourteenth Street and Fifth Avenue. Wool had just taken command of the Army's Department of the East in New York; that July, the New York City Draft Riots led to his resignation (Papers of Abraham Lincoln).",
+  "evidence": [
+   "mentary dinner will bo given to General Wool and his.\nstaff by Colonel Roomo",
+   "tho officers of tho Thirty,\ncuventb regiment N. Y. S. V., at Delmonico's, corner of\nFourteenth street and Fifth avenue"
+  ],
+  "outside": [
+   {
+    "claim": "General Wool was the Union Army general John Wool, commanding the Department of the East",
+    "url": "https://en.wikipedia.org/wiki/John_E._Wool",
+    "quote": "On January 3, 1863, he again assumed command of the Department of the East where he served until July 18, 1863."
+   }
+  ],
+  "number": 81,
+  "check": "passed"
+ },
+ "ST274": {
+  "old_hook": "The Friendly Sons of St. Patrick's eightieth anniversary dinner was to be given on 17 March 1864 at Delmonico's, corner Fourteenth street and Fifth avenue, the Tribune reported.",
+  "hook": "The Friendly Sons of St. Patrick, an Irish American society, planned its eightieth anniversary dinner for 17 March 1864 at Delmonico's restaurant, Fourteenth Street and Fifth Avenue, the Tribune reported.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "versary dinner of the Friendly Sons of St. Patrick wil!\nbe given at Delmonico's, corner Fourteenth street and\nFifth avenue"
+  ],
+  "outside": [
+   {
+    "claim": "The Friendly Sons of St. Patrick in New York was an Irish society",
+    "url": "https://en.wikipedia.org/wiki/Friendly_Sons_of_St._Patrick",
+    "quote": "On March 17, 1784, a group of New York City's Irish officers who had served in the Continental Army formed the Society of the Friendly Sons of St. Patrick in the City of New York."
+   }
+  ],
+  "number": 82,
+  "check": "passed"
+ },
+ "ST733": {
+  "old_hook": "Russian prima donna Nadejeda Levitskaja faced Justice Shandley on 15 January 1870, charged with absconding with $1,300 in gold belonging to her troupe.",
+  "hook": "Nadejeda Levitskaja, lead singer of the Russian Opera Troupe, faced a judge at Jefferson Market Police Court on 15 January 1870, accused of running off with $1,300 of its gold.",
+  "old_text": "The Herald reported that the prima donna of the Russian Opera Troupe was brought before Justice Shandley at the Jefferson Market Police Court on 15 January 1870. The troupe's manager charged her with absconding with a male friend on 22 December with $1,300 in gold belonging to the company. Their baggage was still at the St. Nicholas Hotel.",
+  "text": "The troupe's manager told the court that Levitskaja had run off to Philadelphia with a male friend on 22 December, taking $1,300 in gold that belonged to the company, the Herald reported. Their lawyer denied it and said the two had since married. Justice Shandley let the man go but held her on bail until a hearing in February.",
+  "evidence": [
+   "was investigated before Justice Shandley at tbe Jefferson Market Police Court yosterday",
+   "personage than the prima donna of tbe Russian Opera Troupe",
+   "then tbat Madamoiselie Nadejeda Levitskaja became",
+   "eioping to Philadelphia together with $1,300 or the money",
+   "counsel denied the charges, alleging there never was any such amount",
+   "donna had married her, the ceremony being per formed by the Mayor of Philadelphia",
+   "concluded to discharge Kogasinl and bold the prima donna to ball In the",
+   "to appear for examination on the Ttli of February next"
+  ],
+  "outside": [],
+  "number": 83,
+  "check": "passed"
+ },
+ "ST065": {
+  "old_hook": "When the Lafayette statue was unveiled in Union Square on 6 September 1876, almost every tree and lamp-post in the square held a clinging spectator.",
+  "hook": "When the statue of Lafayette, the French general of the American Revolution, was unveiled in Union Square on 6 September 1876, spectators clung to almost every tree and lamp-post there.",
+  "old_text": "The Lafayette statue in Union Square was unveiled on 6 September 1876, the New-York Tribune reported the next day. By 3 o'clock, the paper said, the streets around the square were almost impassable. People crowded the stoops of private houses, almost every tree and lamp-post in the square held its clinging occupant, and the space beneath the bronze horse of Washington was filled with spectators. The march itself started late, at nearly 3:30. Addresses were given by Mayor Wickham, F. R. Coudert and President Cattell of Lafayette College. Its sculptor, Frédéric Auguste Bartholdi, would see his Statue of Liberty presented to America by the citizens of France a decade later (Municipal Art Society of New York, 2017).",
+  "text": "The Lafayette statue in Union Square was unveiled on 6 September 1876, the New-York Tribune reported the next day. By 3 o'clock, the paper said, the streets around the square were almost impassable. People crowded the front steps of private houses, and spectators filled the space beneath the statue of George Washington on horseback. The parade started late, at nearly 3:30. The French consul-general presented the statue to the city in the name of his countrymen, and Mayor Wickham accepted it. The statue's sculptor, Frédéric Auguste Bartholdi, would see his Statue of Liberty presented to America by the citizens of France a decade later (Municipal Art Society of New York, 2017).",
+  "evidence": [
+   "almost every tree and lamppost held its clinging occupant",
+   "It was mearly 3:30 o'clock when the order to march was finally given",
+   "In presenting the statue to the city, E. Breull, the Consul-General of France",
+   "the statue of Gen. Lafayette, In doing",
+   "In accepting the statue, Mayor Wickham, addressing the Consul-General of France"
+  ],
+  "outside": [
+   {
+    "claim": "Lafayette was a French officer who served in the American Revolution",
+    "url": "https://en.wikipedia.org/wiki/Gilbert_du_Motier,_Marquis_de_Lafayette",
+    "quote": "was a French military officer and politician who volunteered to join the Continental Army, led by General George Washington, in the American Revolutionary War"
+   }
+  ],
+  "number": 84,
+  "check": "passed"
+ },
+ "ST329": {
+  "old_hook": "Manton Marble, secretary of the Manhattan Club at 96 Fifth Avenue, asked delegates to the Democratic National Convention on 15 June 1868 to register at the club.",
+  "hook": "On 15 June 1868 Manton Marble, secretary of the Manhattan Club at 96 Fifth Avenue, asked delegates to the Democratic National Convention to register at the club.",
+  "old_text": "A notice in the New York Herald of 16 June 1868, dated the day before and signed by Manton Marble as secretary, asked delegates to the Democratic National Convention to register their names and addresses at the office of the Manhattan Club, 96 Fifth Avenue, on their arrival in the city. Marble was also the proprietor and editor of the New York World newspaper from 1862 to 1876 (Senate House Library, University of London, Manton Marble collection).",
+  "text": "A notice in the New York Herald of 16 June 1868, dated the day before and signed by Manton Marble as secretary, asked delegates to the Democratic National Convention to register their names and addresses at the Manhattan Club, 96 Fifth Avenue, when they arrived in the city. The club would then send them cards inviting them to use its clubhouse during their stay. Marble was also the proprietor and editor of the New York World newspaper from 1862 to 1876 (Senate House Library, University of London, Manton Marble collection).",
+  "evidence": [
+   "with their address, at the office of the club In order that card* of In",
+   "tire Club Ilouae during their stay in the city may be sent to them By order"
+  ],
+  "outside": [],
+  "number": 85,
+  "check": "corrected by checker"
+ },
+ "ST392": {
+  "old_hook": "The National Academy of Design opened its new building at Fourth Avenue and 23rd Street on 27 April 1865, designed by artists to look strange on purpose.",
+  "hook": "The National Academy of Design opened its new building at Fourth Avenue and 23rd Street on 27 April 1865, designed to look strange on purpose, the Herald said.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The Inauguration ceremonies of the National Assd?ty of Beslgn took place last evening",
+   "They designed to seed a building bisaux and strange looking",
+   "various architects, the plan of Mr. P. B. Wright was finally adopted"
+  ],
+  "outside": [],
+  "number": 86,
+  "check": "passed"
+ },
+ "ST189": {
+  "old_hook": "Forty or more newsboys gathered every afternoon in front of the Academy of Design's white building at Fourth Avenue and Twenty-third Street, The Evening World reported.",
+  "hook": "Forty or more newsboys gathered every afternoon in front of the Academy of Design at Fourth Avenue and Twenty-third Street, The Evening World reported on 20 June 1889.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "A gathering of forty or iiioVj bright, wide,",
+   "ovcry afternoon about 8 o'olock right ill\nfront of the whlto marblo building of tho\nAcademy of Design."
+  ],
+  "outside": [],
+  "number": 87,
+  "check": "passed"
+ },
+ "ST320": {
+  "old_hook": "Peter Cooper was on the stage on 16 March 1877 as the New York Hospital's new home on Fifteenth Street was inaugurated.",
+  "hook": "The industrialist Peter Cooper was on stage at Chickering Hall on 16 March 1877 for the ceremony opening New York Hospital's new home on Fifteenth Street.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Cbickering Hall was crowded to Its utmost capacity\nlast night by the Irlends and patrons of tho Now York\nHospital, the new liome ot which on Fifteenth street,",
+   "of (llstlngoisnod people were on the stage, among whom\nPeter Cooper's venerable faco was particularly noticeable."
+  ],
+  "outside": [
+   {
+    "claim": "Peter Cooper was an industrialist",
+    "url": "https://en.wikipedia.org/wiki/Peter_Cooper",
+    "quote": "Peter Cooper (February 12, 1791 – April 4, 1883) was an American industrialist, inventor, philanthropist, and politician."
+   }
+  ],
+  "number": 88,
+  "check": "passed"
+ },
+ "ST237": {
+  "old_hook": "On 24 January 1853 Joel Parker, law professor at Harvard, was to open the course on medical jurisprudence at the New York Medical College on East Thirteenth Street.",
+  "hook": "Harvard law professor Joel Parker was to open a course on medicine and the law at the New York Medical College on East Thirteenth Street on 24 January 1853.",
+  "old_text": "The Hon. Joel Parker of Massachusetts, Law Professor in Harvard University, had accepted the chair of Medical Jurisprudence in the New York Medical College, the New York Herald reported on 24 January 1853, and was to give the introductory lecture that evening at half past seven at the college in East Thirteenth Street, near Fourth Avenue. Members and students of the medical and legal professions were invited. Parker had become chief justice of the New Hampshire Supreme Court in 1838, and from 1847 to 1857 was also professor of medical jurisprudence at Dartmouth (Dartmouth Library archives).",
+  "text": "Joel Parker, a law professor at Harvard, had agreed to teach medical jurisprudence, or medicine as it applies to the law, at the New York Medical College, the New York Herald reported on 24 January 1853. He was to give the first lecture that evening at half past seven at the college in East Thirteenth Street, near Fourth Avenue. Doctors, lawyers and students of both were invited, and the paper said the subject had received too little attention in their studies. Parker had become chief justice of the New Hampshire Supreme Court in 1838, and from 1847 to 1857 was also professor of medical jurisprudence at Dartmouth (Dartmouth Library archives).",
+  "evidence": [
+   "has been accepted by the Hon. Joel Parker, of Mas sachusetts, Law Professor in Harvard University",
+   "the introductory lecture of the course for the pre sent term will be given this evening",
+   "a science which has re ceived too little attention in their studies",
+   "and students of the medical and legal professions, are respectfully invited to be present"
+  ],
+  "outside": [],
+  "number": 89,
+  "check": "passed"
+ },
+ "ST156": {
+  "old_hook": "On 23 February 1853 Peter Cooper testified before a magistrate about election circulars, signed with his name, that a party of men seized from the Broadway Post Office.",
+  "hook": "On 23 February 1853 the industrialist Peter Cooper testified to a magistrate about election circulars, signed with his name, that a group of men seized from the Broadway Post Office.",
+  "old_text": "On 23 February 1853 Peter Cooper, of No. 9 Lexington Avenue, testified under oath before Justice Osborn, the New York Herald reported the next day. More than 80,000 circulars, signed with his name as chairman of a group of gentlemen, had listed the candidates of both parties, and nearly half of them were forcibly seized from the Broadway Post Office on 30 October 1852, before the election. Cooper had asked the Grand Jury to look into the seizure. He was the inventor, industrialist and philanthropist who founded the Cooper Union in 1859, according to the Cooper Union.",
+  "text": "On 23 February 1853 Peter Cooper, of No. 9 Lexington Avenue, testified under oath before the magistrate, Justice Osborn, about stolen election circulars, the New York Herald reported the next day. A group of gentlemen had printed them so that voters could see the candidates of both parties, and Cooper, as chairman, had signed them. In a letter asking the Grand Jury to investigate, he said more than 80,000 were left at the Broadway Post Office for delivery, and nearly half were taken by force on 30 October 1852, before the election. He was the inventor, industrialist and philanthropist who founded the Cooper Union in 1859, according to the Cooper Union.",
+  "evidence": [
+   "the object was to lay the candidates for office, of both political parties, before the voters of the city",
+   "were signed by my name as their chairman",
+   "one half of these circulars were forcibly seized and carried awav from the Broadway l'ost Office by a party of men",
+   "therefore call upon the Grand Jury to inquire into the original offence",
+   "were signed by my name",
+   "1 did sign one written document, from which the"
+  ],
+  "outside": [],
+  "number": 90,
+  "check": "passed"
+ },
+ "ST252": {
+  "old_hook": "The Sun printed on 5 July 1880 a report on R. H. Macy & Co.'s stores at Fourteenth Street and Sixth Avenue, recommending iron doors.",
+  "hook": "After inspecting Macy's at Fourteenth Street and Sixth Avenue, Fire Battalion Chief Gicquel urged iron doors to protect the basement exit, The Sun reported on 5 July 1880.",
+  "old_text": "On 5 July 1880 The Sun printed a report on fire safety at the stores of R. H. Macy & Co. at Fourteenth Street and Sixth Avenue. If a fire broke out in the packing room, the report warned, the stairway out of the basement could be cut off. It recommended iron doors in place of the wooden doors between the packing rooms and the salesroom. This was the same Macy's that moved uptown to Herald Square in 1902 (Landmarks Preservation Commission report, 2011).",
+  "text": null,
+  "evidence": [
+   "In his report In regard to the stores occupied\nby It I Macy A Co at Fourteenth street and\nSixth avenue Chief Qlcquol said",
+   "from the basement by the stairway last men\ntoned would 0 cut off",
+   "salesroom be secured by iron doors In place of\nthose now In use"
+  ],
+  "outside": [
+   {
+    "claim": "Spelling of the chief's name, garbled in the OCR (Glcquol, Olcquel): Gicquel, a New York fire chief",
+    "url": "https://nycfire.net/forums/threads/fdny-and-nyc-firehouses-and-fire-companies-2nd-section.50639/page-31",
+    "quote": "Deputy Chief Gicquel had been in charge of the fire department's forces at many of the largest fires that occurred during his thirty-four years of service."
+   }
+  ],
+  "number": 91,
+  "check": "passed"
+ },
+ "ST291": {
+  "old_hook": "The Siegel-Cooper Company planned to turn its New York and Chicago stores into a co-operative concern, with two million dollars of stock set aside for employes, the Tribune reported.",
+  "hook": "The Siegel-Cooper department stores in New York and Chicago would merge, with two million dollars of stock set aside to benefit employees, the Tribune reported on 1 May 1900.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "TWO MILLION DOLLARS OF STOCK SET\nASIDE FOR EMPLOYES",
+   "The Slegel-Cooper Company is about to unite its\nJhicagoe and New-York stores"
+  ],
+  "outside": [],
+  "number": 92,
+  "check": "passed"
+ },
+ "ST061": {
+  "old_hook": "In September 1859 Gorham D. Abbott's Spingler Institute advertised that its autumn session at its Union Square building would begin on 14 September.",
+  "hook": "The Spingler Institute, Gorham D. Abbott's school for girls, advertised that its autumn session on Union Square would begin on 14 September 1859.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The Autumn session at Union-square will commence"
+  ],
+  "outside": [
+   {
+    "claim": "The Spingler Institute was Abbott's school for girls",
+    "url": "https://en.wikipedia.org/wiki/Gorham_Dummer_Abbott",
+    "quote": "In 1846, when one of his brothers decided to leave, Abbott took 40 of the students from this school and established the Spingler Institute for Girls."
+   }
+  ],
+  "number": 93,
+  "check": "corrected by checker"
+ },
+ "ST373": {
+  "old_hook": "The funeral and requiem mass of James Timoney were announced for St. Ann's Church, Twelfth Street, on the morning of 26 April 1871.",
+  "hook": "The Theatrical Mechanical Association, a stage workers' society, called its members to the funeral of fellow member James Timoney at St. Ann's Church, Twelfth Street, on 26 April 1871.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "ciation are noiilled to meet at their rooms",
+   "o'clock a. M.. to attend the funeral of our lute\nbrotner member",
+   "the funeral, from St. Ann's church, Twelfth street"
+  ],
+  "outside": [],
+  "number": 94,
+  "check": "corrected by checker"
+ },
+ "ST352": {
+  "old_hook": "On 26 March 1890 William Steinway said requests to use Steinway Hall had become a perfect burden; his firm would turn the hall into storage rooms.",
+  "hook": "On 26 March 1890 William Steinway said requests to use Steinway Hall had become a burden; his piano company would convert the concert hall into storage and showrooms.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "This. Willlam Steinway said vesterday, had become a\nperfect burden.",
+   "TO BE TRANSFORMED INTO STORAGE"
+  ],
+  "outside": [
+   {
+    "claim": "Steinway & Sons was a piano company",
+    "url": "https://en.wikipedia.org/wiki/Steinway_%26_Sons",
+    "quote": "is a German-American piano company, founded in 1853 in New York City"
+   }
+  ],
+  "number": 95,
+  "check": "corrected by checker"
+ },
+ "ST012": {
+  "old_hook": "Tony Pastor, who died on 26 August 1908, had refused to make improvements on the old 14th street playhouse, and another firm stepped in, the Tribune reported.",
+  "hook": "Tony Pastor, the veteran theatre manager who died on 26 August 1908, had refused to improve his old 14th Street theatre or take a long lease, the Tribune reported.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Pastor, the veteran theatrical manager, died at",
+   "It is true, he refused to make improvements on\nthe old 14th street playhouse",
+   "He would not take a long lease on the\nproperty and another firm stepped In."
+  ],
+  "outside": [],
+  "number": 96,
+  "check": "passed"
+ },
+ "ST351": {
+  "old_hook": "On 18 October 1898, Senator Grady drew frequent calls from the Tammany Hall ratification crowd, while outside men stood curb to curb in Fourteenth Street in a frosty wind.",
+  "hook": "On 18 October 1898 State Senator Thomas F. Grady addressed a packed Democratic rally at Tammany Hall while men stood curb to curb outside in a frosty wind.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Hall last night when united Democracy\ngathered to ratify",
+   "through. Senator Grady was in his best",
+   "street men stood from curb to curb",
+   "A wind with the sting of frost through",
+   "there was not room for one more"
+  ],
+  "outside": [
+   {
+    "claim": "Grady was a New York State Senator in 1898",
+    "url": "https://en.wikipedia.org/wiki/Thomas_F._Grady",
+    "quote": "He was again a member of the State Senate (14th D.) from 1896 until his death"
+   }
+  ],
+  "number": 97,
+  "check": "passed"
+ },
+ "ST287": {
+  "old_hook": "Charles R. Lamb, president of the Municipal Art Society, designed the alterations to Samuel J. Tilden's old house facing Gramercy Park for the National Arts Club.",
+  "hook": "By July 1906 the National Arts Club had altered Governor Samuel J. Tilden's old Gramercy Park house to designs by Charles R. Lamb, president of the Municipal Art Society.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The old Tilden house has been altered to suit\nthe needs of the Arts Club",
+   "were designed by and carried out under the su\npervision of Charles R. Lamb, president of the\nMunicipal Art Society",
+   "facing the park formerly occupied by Samuel J.\nTilden"
+  ],
+  "outside": [
+   {
+    "claim": "Tilden was governor of New York and the Democratic nominee for President in 1876",
+    "url": "https://en.wikipedia.org/wiki/Samuel_J._Tilden",
+    "quote": "was an American politician who served as the 25th governor of New York and was the Democratic nominee in the disputed 1876 United States presidential election."
+   }
+  ],
+  "number": 98,
+  "check": "passed"
+ },
+ "ST094": {
+  "old_hook": "Plans were filed for a new Union Square Savings Bank building at 20 and 22 Union Square, on the northeast corner of Fifteenth Street.",
+  "hook": "In January 1906 Trust Companies magazine reported that plans had been filed for a new Union Square Savings Bank, with a white granite front, at Union Square and Fifteenth Street.",
+  "old_text": "Trust Companies reported in January 1906 that plans had been filed for a new building for the Union Square Savings Bank at 20 and 22 Union Square, at the northeast corner of Fifteenth Street. It was to front 52 feet, with a facade of white granite in the Greek style and an ornamental portico with four Corinthian columns. The building was to cost $275,000, the magazine said. Its architect, Henry Bacon, is best known for designing the Lincoln Memorial in Washington, D.C. (Landmarks Preservation Commission report, 1996)",
+  "text": "Trust Companies reported in January 1906 that plans had been filed for a new building for the Union Square Savings Bank at 20 and 22 Union Square, at the northeast corner of Fifteenth Street. Its front was to be 52 feet wide, in white granite in the Greek style, with an ornamental portico of four Corinthian columns. The building was to cost $275,000, the magazine said. Its architect, Henry Bacon, is best known for designing the Lincoln Memorial in Washington, D.C. (Landmarks Preservation Commission report, 1996)",
+  "evidence": [
+   "Plans have been filed for a new building",
+   "front 52 feet, with a facade of white granite",
+   "the northeast corner of Fifteenth street, for"
+  ],
+  "outside": [],
+  "number": 99,
+  "check": "corrected by checker"
+ },
+ "ST032": {
+  "old_hook": "On 20 April 1861 over one hundred thousand people met at Union Square for the Union, and the colors of Sumter were placed in a tree there.",
+  "hook": "On 20 April 1861 over one hundred thousand people rallied for the Union at Union Square, where the flag shot down at Fort Sumter hung in a tree.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "and the glorious colors of O.d Sumier itseli doated",
+   "from a friend'y tree, where they were placed by the",
+   "it was shotaway fron the",
+   "Over One Hundred Thousand \nPeople at Union-square"
+  ],
+  "outside": [],
+  "number": 100,
+  "check": "passed"
+ },
+ "ST066": {
+  "old_hook": "Workingmen paraded from Union Square on the morning of 5 September 1882, breaking up at Reservoir Park.",
+  "hook": "About 10,000 workers paraded past Union Square on 5 September 1882, some carrying signs calling for an eight-hour work day.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The parade of workingmen yesterday morning",
+   "hh the sun, About 10.000 mn",
+   "coptitents on the banners and placards carried",
+   "Eight hours to | 000, wledge of any controversy between the two | tius. 108 days, with sugar to order; vessel to master.\nwouth, Nether the Treasury Department nor the | any cream; that there must be some mistake; | count a day's work",
+   "a half Jong, On leaving Union Square the process\nsion passed through [eventeenth-st. to kifth-ave.\nand then to Forty-second-st., breaking up at Reser-\nvoir Park."
+  ],
+  "outside": [],
+  "number": 101,
+  "check": "corrected by checker"
+ },
+ "ST388": {
+  "old_hook": "Peter Cooper presided over the exercises of the N. Y. Ophthalmic Hospital at the University Medical College, in Fourteenth Street, in 1861 and presented diplomas to its graduates.",
+  "hook": "In the week of 2 March 1861 Peter Cooper, founder of the Cooper Union, gave New York Ophthalmic Hospital graduates their diplomas at the University Medical College, Fourteenth Street.",
+  "old_text": "Mr. Peter Cooper presided over the exercises of the N. Y. Ophthalmic Hospital at the University Medical College, in Fourteenth Street, the New-York Dispatch reported in its issue of 2 March 1861, saying the event was held this week. He presented diplomas to the graduates, who were greeted with much applause as their names were called. Dr. John P. Garrish delivered the address to the graduates. Peter Cooper had founded The Cooper Union for the Advancement of Science and Art in 1859, two years before this ceremony (Cooper Union, \"Peter Cooper\" history page).",
+  "text": "Peter Cooper led the graduation ceremony of the New York Ophthalmic Hospital, an eye hospital, at the University Medical College, in Fourteenth Street, the New-York Dispatch reported in its issue of 2 March 1861, saying the event was held that week. He presented diplomas to the graduates, who were greeted with much applause as their names were called. Peter Cooper had founded The Cooper Union for the Advancement of Science and Art in 1859, two years before this ceremony (Cooper Union, \"Peter Cooper\" history page).",
+  "evidence": [
+   "Good for the Eyes.—The annual commence\nwent of the N. Y. Ophthalmic Hospital was held at",
+   "this week. Mr. Peter Cooper presided over the\nexercises, and presented diplomas to the following\ngraduates"
+  ],
+  "outside": [],
+  "number": 102,
+  "check": "passed"
+ },
+ "ST218": {
+  "old_hook": "On 16 October 1859 the Rev. Mr. Dill was billed to preach at Dr. Potts' University Place church, corner of Tenth Street.",
+  "hook": "On 16 October 1859 the Rev. Mr. Dill, one of a visiting group of Irish ministers, was due to preach at the University Place church, corner of Tenth Street.",
+  "old_text": "The New York Herald's religious notices of 16 October 1859 listed where the members of a deputation would preach that day. One was to preach in the morning at the University Place church, at the corner of Tenth Street. Rev. Dr. Edgar was probably the Irish Presbyterian John Edgar, who \"visited America in 1859, and went from place to place telling of the ravages the famine had caused\" (Dictionary of National Biography, 1888).",
+  "text": "The New York Herald's religious notices of 16 October 1859 listed where the members of the Irish Deputation, a visiting group of ministers, would preach that day. The Rev. Mr. Dill was to preach in the morning at the University Place church, at the corner of Tenth Street. Another member, the Rev. Dr. Edgar, was probably the Irish Presbyterian John Edgar, who \"visited America in 1859, and went from place to place telling of the ravages the famine had caused\" (Dictionary of National Biography, 1888).",
+  "evidence": [
+   "'The members of the Dish Deputation will preaoh to day\nas follows:",
+   "fa the University place church, corner oi\nTenth street"
+  ],
+  "outside": [],
+  "number": 103,
+  "check": "passed"
+ },
+ "ST254": {
+  "old_hook": "Wallack's Theatre, under Lester Wallack, advertised Dion Boucicault in The Shaughraun from Monday evening, 16 November 1874.",
+  "hook": "Wallack's Theatre advertised the Irish playwright and actor Dion Boucicault in a new Irish play, The Shaughraun, every evening from Monday, 16 November 1874.",
+  "old_text": "Mr. Lester Wallack's theatre advertised in the New-York Tribune of 16 November 1874 that the Irish playwright and actor Mr. Dion Boucicault would appear every evening from that Monday in a new Irish play, The Shaughraun. The Shaughraun is perhaps Boucicault's most enduring play: first staged in New York in 1874, it was still being performed in 2004 at Dublin's Abbey Theatre (University of South Florida Libraries, Shaughraun Collection).",
+  "text": "Mr. Lester Wallack's theatre advertised in the New-York Tribune of 16 November 1874 that the Irish playwright and actor Mr. Dion Boucicault would appear every evening from that Monday in a new Irish play, The Shaughraun, from an Irish word for a wanderer (Wikipedia). The Shaughraun is perhaps Boucicault's most enduring play: first staged in New York in 1874, it was still being performed in 2004 at Dublin's Abbey Theatre (University of South Florida Libraries, Shaughraun Collection).",
+  "evidence": [
+   "the Irish Dramatist and Aetor.\nMr. DION BOUCICAULT,",
+   "MONDAY EVENING. Nov. 16, and every evening,",
+   "in a new and orginal Irish vlay, entitled"
+  ],
+  "outside": [
+   {
+    "claim": "Shaughraun comes from the Irish for wanderer",
+    "url": "https://en.wikipedia.org/wiki/The_Shaughraun",
+    "quote": "seachránaí = wanderer, errant person"
+   }
+  ],
+  "number": 104,
+  "check": "passed"
+ },
+ "ST241": {
+  "old_hook": "The Germania Theatre, late Wallack's, opened in September 1881 with Der Compagnon, and that December Friedrich Haase acted Shylock there.",
+  "hook": "The Germania Theatre, formerly Wallack's, opened in September 1881 with the German comedy Der Compagnon, and that December the German actor Friedrich Haase played Shakespeare's Shylock there.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Tae Germania Tnecatre, late Wallack's, was\nopened, with “ Der Compagnon,” by M LArrenge.",
+   "Friedrich Haase, at the Germania, acted Shylock",
+   "End of engagement of Haase at the Germania"
+  ],
+  "outside": [
+   {
+    "claim": "Friedrich Haase was a German actor",
+    "url": "https://en.wikipedia.org/wiki/Friedrich_Haase",
+    "quote": "was a prominent German actor and theatre director."
+   },
+   {
+    "claim": "Der Compagnon by L'Arronge is a comedy",
+    "url": "https://www.theatermuseum.at/en/objects/der-compagnon-lustspiel-in-4-akten-1106222-1",
+    "quote": "Der Compagnon. Lustspiel in 4 Akten"
+   }
+  ],
+  "number": 105,
+  "check": "passed"
+ },
+ "ST014": {
+  "old_hook": "Elsie De Wolfe and Miss Marbury had a fire at their residence on 27 January 1904.",
+  "hook": "On 27 January 1904 a small fire damaged the East Seventeenth Street home shared by theatrical agent Elisabeth Marbury and Elsie de Wolfe, an actress turned decorator.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "dence deno of Miss ElUabeth Elsabth Marbury and Miss MissElsie Mis MisElsie\nElsie De Wolfe oUe 122 East Et Seventeenth Svententh street streetyesterday",
+   "out to t ring an alarm aan Fire and water did"
+  ],
+  "outside": [
+   {
+    "claim": "Elisabeth Marbury was a theatrical agent who lived with Elsie de Wolfe",
+    "url": "https://en.wikipedia.org/wiki/Elisabeth_Marbury",
+    "quote": "Elisabeth Marbury (June 19, 1856 – January 22, 1933) was a pioneering American theatrical and literary agent and producer"
+   },
+   {
+    "claim": "Elsie de Wolfe was an actress who became a decorator",
+    "url": "https://en.wikipedia.org/wiki/Elsie_de_Wolfe",
+    "quote": "She became interested in interior decorating as a result of staging plays, and in 1903 she left the theater"
+   }
+  ],
+  "number": 106,
+  "check": "passed"
+ },
+ "ST419": {
+  "old_hook": "Dr. J. G. Holland lectured on The Elements of Personal Power in Association Hall on 27 December 1878, closing the Young Men's Christian Association's lecture series.",
+  "hook": "On 27 December 1878 the magazine editor Dr. J. G. Holland closed the Young Men's Christian Association's lecture series at Association Hall with a talk, The Elements of Personal Power.",
+  "old_text": "On 27 December 1878 Dr. J. G. Holland lectured on The Elements of Personal Power in Association Hall, the Herald reported. The lecture had first been delivered in this city to an audience of teachers about four years before. That night the Young Men's Christian Association's series of ten lectures on popular subjects came to a close, and a series of ten medical lectures to young men was to follow shortly. The speaker, Josiah Gilbert Holland, co-founded and edited Scribner's Monthly magazine and wrote a biography of Abraham Lincoln after his assassination (Open University Library digital archive).",
+  "text": null,
+  "evidence": [
+   "Dr. J. G. Holland lectured on ??The Elements of Per\nsonal Power'' in Association Hall.",
+   "last night the Young Men's Christian Association's\nseries of ten lectures on popular subjects came to a\nclose."
+  ],
+  "outside": [],
+  "number": 107,
+  "check": "passed"
+ },
+ "ST326": {
+  "old_hook": "Morris K. Jesup presided on 30 March 1876 as the Young Women's Christian Association took possession of its new building at No. 7 East Fifteenth Street.",
+  "hook": "On 30 March 1876 Morris K. Jesup, later American Museum of Natural History president, presided as the Young Women's Christian Association opened its new building on East Fifteenth Street.",
+  "old_text": "The Young Women's Christian Association formally took possession of its new building at No. 7 East Fifteenth Street on the evening of 30 March 1876, the New-York Tribune reported the next day. The rooms were tastefully decorated with flowers. Morris K. Jesup presided and congratulated the Association on its removal from its old quarters in Irving Place to what the paper called its handsome and commodious building. Jesup became president of the American Museum of Natural History in 1881 and later financed Robert Peary's attempts to reach the North Pole (Linda Hall Library, 2017).",
+  "text": "The Young Women's Christian Association formally took possession of its new building at No. 7 East Fifteenth Street on the evening of 30 March 1876, the New-York Tribune reported the next day. The rooms were tastefully decorated with flowers. Morris K. Jesup presided and congratulated the Association on its move from its old home in Irving Place to what the paper called its handsome and commodious building. Jesup became president of the American Museum of Natural History in 1881 and later financed Robert Peary's attempts to reach the North Pole (Linda Hall Library, 2017).",
+  "evidence": [
+   "possession of its new building t No. 7 East Fifteenth\nst. last evening.",
+   "Morris K. Jesup, who prestded, after calling the assem-\nbly to order",
+   "on its rer oval from its old quarters mm Irving-place"
+  ],
+  "outside": [],
+  "number": 108,
+  "check": "passed"
+ },
+ "ST327": {
+  "old_hook": "Women's Christian Associations held the second day of their ninth biennial international conference at 7 East Fifteenth Street, The Evening World reported.",
+  "hook": "The Women's Christian Association held the second day of its ninth biennial international conference at 7 East Fifteenth Street, The Evening World reported on 26 October 1887.",
+  "old_text": "The Evening World reported on 26 October 1887 that the second day's session of the ninth biennial international conference of the Women's Christian Association, at the Young Women's Christian Association building, 7 East Fifteenth Street, was a particularly interesting one. One of the papers read was on Amusements for Working Girls, by M. C. Thompson, Superintendent of the Philadelphia Women's Christian Association. In 1917 the socialist Rand School moved into this building; NYU's Tamiment Library began as the school's library (NYU Tamiment Library).",
+  "text": null,
+  "evidence": [
+   "The socond day's session of tho ninth\nbiennial international conference of the\nWomen's Christian Association"
+  ],
+  "outside": [],
+  "number": 109,
+  "check": "passed"
+ },
+ "ST337": {
+  "old_hook": "The Young Women's Christian Association at 7 East Fifteenth Street gave free classes in typewriting and bookkeeping to self-supporting women, The Evening World reported.",
+  "hook": "The Young Women's Christian Association at 7 East Fifteenth Street gave free typing and bookkeeping classes to women supporting themselves or trying to, the Evening World reported in April 1888.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Thore nre classes in typewriting, sinogra\nphy, bookkeeping",
+   "auilis absolutely fr e to any woman who"
+  ],
+  "outside": [],
+  "number": 110,
+  "check": "corrected by checker"
+ },
+ "ST400": {
+  "old_hook": "The Earl of Dufferin, Governor General of Canada, was received by the American Geographical Society at Chickering Hall on 31 January 1878.",
+  "hook": null,
+  "old_text": "On January 31, 1878, the American Geographical Society met at Chickering Hall to receive the Earl of Dufferin, then Governor General of Canada. Addresses were made by Chief-Justice Daly, Bayard Taylor, William Cullen Bryant, Lord Dufferin and Dr. Isaac I. Hayes. Lord Dufferin was elected an honorary member of the Society, and resolutions complimentary to Mr. H. M. Stanley were adopted, according to the Society's transactions for 1878. Those resolutions came months after Stanley had crossed Africa in about 1,000 days, reaching Boma at the mouth of the Congo River on August 9, 1877 (Encyclopedia of Western Colonialism since 1450).",
+  "text": "On 31 January 1878 the American Geographical Society met at Chickering Hall to receive the Earl of Dufferin, then Governor General of Canada, and to consider a plan for exploring the Arctic. Lord Dufferin spoke, as did the poet William Cullen Bryant, and the Society elected Dufferin an honorary member. It also passed resolutions praising the explorer Henry M. Stanley, according to its published record for 1878. Those resolutions came months after Stanley had crossed Africa in about 1,000 days, reaching Boma at the mouth of the Congo River on August 9, 1877 (Encyclopedia of Western Colonialism since 1450).",
+  "evidence": [
+   "for the reception of His Excellency the Earl of Dufferin, K. P., \nK.C.B., then Governor General of Canada; and for the consideration \nof Capt. H. W. Howgate’s plan for the exploration of the Arctic \nregions.",
+   "William Cullen Bryant, Lord Dufferin, and Dr. Isaac I. Hayes.",
+   "Lord Dufferin was then unanimously elected an honorary member",
+   "Certain resolutions complimentary to Mr. H. M. Stanley were \nunanimously adopted."
+  ],
+  "outside": [
+   {
+    "claim": "William Cullen Bryant was a poet",
+    "url": "https://en.wikipedia.org/wiki/William_Cullen_Bryant",
+    "quote": "William Cullen Bryant (November 3, 1794 – June 12, 1878) was an American romantic poet, journalist, and long-time editor of the New-York Evening Post."
+   }
+  ],
+  "number": 111,
+  "check": "passed"
+ },
+ "B2-K7a0979": {
+  "old_hook": "In 1910 the Institute of Musical Art, founded in 1905, was based at Fifth Avenue and 12th Street.",
+  "hook": null,
+  "old_text": "The Institute of Musical Art, directed by Frank Damrosch, was based at Fifth Avenue and 12th Street. The paper announced that the cornerstone of its new building, at 122nd Street and Claremont Avenue, was to be laid that afternoon by Mrs. Paul M. Warburg. In 1926 the Institute joined with another school to form the Juilliard School of Music, and its Claremont Avenue building is now home to the Manhattan School of Music (Manhattan School of Music architectural history).",
+  "text": "The Institute of Musical Art was directed by Frank Damrosch. The Times announced that the cornerstone of its new building, at 122nd Street and Claremont Avenue, was to be laid on the afternoon of 26 March 1910 by Mrs. Paul M. Warburg, wife of the institute's treasurer. In 1926 the Institute joined with another school to form the Juilliard School of Music, and its Claremont Avenue building is now home to the Manhattan School of Music (Manhattan School of Music architectural history).",
+  "evidence": [
+   "Mrs. Paul M. Warburg. wife of the Treas- \nurer of the institute, will lay the corner",
+   "this afternoon the laying of the"
+  ],
+  "outside": [],
+  "number": 112,
+  "check": "passed"
+ },
+ "ST432": {
+  "old_hook": "The First Presbyterian Church at Fifth Avenue and Twelfth Street held the first of a series of recitals on its new organ on 13 February 1888.",
+  "hook": null,
+  "old_text": "The Sun reported that the first of a series of recitals meant to show the public the qualities of the new organ in the First Presbyterian Church took place on the afternoon of 13 February 1888. There was no charge for admission and the church was crowded. Huntington Woodman of the First Presbyterian Church of Brooklyn presided. The next recital was set for Feb 20.",
+  "text": "The Sun reported that the first in a series of recitals to show the public the new organ in the First Presbyterian Church took place on the afternoon of 13 February 1888. The church, founded in 1717, had never had an organ until the previous October because some longtime worshippers objected. Admission was free and the church was crowded. Huntington Woodman, organist of the First Presbyterian Church of Brooklyn (Sibley Music Library), led the program. The next recital was set for 20 February.",
+  "evidence": [
+   "avenue and Twelfth street took place yester\nday afternoon Time church was founded la\n1717 and never had an organ owing to the ob\njections of some ot the oldtime worshippers\nthere until last October",
+   "Mr It Huntington Woodman of the First\nPresbyterian Church of Brooklyn presided"
+  ],
+  "outside": [
+   {
+    "claim": "Woodman was organist of the First Presbyterian Church, Brooklyn",
+    "url": "https://www.esm.rochester.edu/sibley/specialcollections/findingaids/woodman/",
+    "quote": "He became organist at the First Presbyterian Church, Brooklyn in 1880, which post he held until 1941."
+   }
+  ],
+  "number": 113,
+  "check": "corrected by checker"
+ },
+ "ST117": {
+  "old_hook": "In June 1882 L. E. Craddock, owner of Craddock's Opera House in Dallas, Texas, set up at the Morton House on Union Square to book shows for 1882-83.",
+  "hook": null,
+  "old_text": "An advertisement in the New York Mirror of 17 June 1882 announced that Craddock, proprietor and manager of Craddock's Opera House in Dallas, Texas, was at the Morton House, opposite Union Square. He was there to negotiate with managers of first-class combinations for the 1882-83 season. A week earlier the Mirror had reported that L. E. Craddock, manager of the Opera House at Dallas, was expected in the city.",
+  "text": "An advertisement in the New York Mirror of 17 June 1882 announced that Craddock, proprietor and manager of Craddock's Opera House in Dallas, Texas, was at the Morton House, opposite Union Square. He was there to make deals with managers of first-class touring theater companies for the 1882-83 season. A week earlier the Mirror had reported that L. E. Craddock, manager of the Opera House at Dallas, was expected in the city.",
+  "evidence": [
+   "the above houre, is now at the Morton Honse",
+   "to negotiute with managers of Sent-Gineanombinations for season 1882 83"
+  ],
+  "outside": [
+   {
+    "claim": "In theater of the time a combination was a company put together to mount one play, not a resident company",
+    "url": "https://en.wikipedia.org/wiki/Union_Square,_Manhattan",
+    "quote": "to a \"combination\" system, in which productions were put together on a one-time basis to mount a specific play"
+   }
+  ],
+  "number": 114,
+  "check": "passed"
+ },
+ "B2-K04419e": {
+  "old_hook": "A large new building was rising on the corner of Broadway and Thirteenth-street, with a Masonic lodge room announced for Kane Lodge No. 454, reported on 13 September 1859.",
+  "hook": "A large building was rising on the corner of Broadway and Thirteenth-street, with a Masonic lodge room announced for Kane Lodge No. 454, the Times reported on 13 September 1859.",
+  "old_text": "The item announced that a large room, 40 feet wide and 65 feet long, was to be built inside the new building going up on the corner of Broadway and Thirteenth-street. It was to be fitted up in Masonic style for Kane Lodge No. 454 of Free and Accepted Masons, and finished the next spring. Kane Lodge later counted Antarctic expedition leader Richard E. Byrd as a member: he joined it in 1928 and flew the lodge's flag on his ship (Robert R Livingston Masonic Library, 2021).",
+  "text": null,
+  "evidence": [],
+  "outside": [],
+  "number": 115,
+  "check": "passed"
+ },
+ "B2-K0a3750": {
+  "old_hook": "On 9 July 1863 a large meeting in the Republican Hall, corner of Broadway and Twenty-third street, took first steps to organize a regiment.",
+  "hook": "On 9 July 1863 a large meeting in the Republican Hall, corner of Broadway and Twenty-third street, took first steps to organize a militia regiment.",
+  "old_text": "The meeting was held pursuant to a call by Mayor Opdyke and other prominent gentlemen, to organize an Eighteenth Ward regiment under Gov. Seymour's call for militia. Mayor Opdyke entered the hall and was received with three cheers, then spoke from the platform. Days later the 1863 Draft Riots broke out; with the New York State Militia sent to assist Union troops at Gettysburg, the city's police had to try to suppress them (Wikipedia, citing Schouler's History of the United States, 1899).",
+  "text": "Mayor Opdyke and other leading citizens called the meeting to form a regiment in the Eighteenth Ward, a city district, after Governor Seymour asked for militia troops. Opdyke entered the hall to three cheers, then spoke from the platform. Days later the 1863 Draft Riots broke out; with the New York State Militia sent to assist Union troops at Gettysburg, the city's police had to try to suppress them (Wikipedia, citing Schouler's History of the United States, 1899).",
+  "evidence": [
+   "pursuant to a call made by",
+   "other prominent gentle- \nmen, a large and influential meeting was held",
+   "organization of a regiment, pursuant to the call of",
+   "hed metto form a regiment in the Ward"
+  ],
+  "outside": [],
+  "number": 116,
+  "check": "passed"
+ },
+ "B2-Kf8aad2": {
+  "old_hook": "Lawyers charged that the 'flat iron' building, under construction at Broadway and Twenty-third Street, got an illegal Building Code exemption, reported on 28 November 1901.",
+  "hook": "Lawyers charged that the 'flat iron' building, under construction at Broadway and Twenty-third Street, got an illegal Building Code exemption, the Times reported on 28 November 1901.",
+  "old_text": "The Board of Building Commissioners on Oct. 14 granted the builders of the skyscrapers at Broadway and Maiden Lane and at Broadway and Twenty-third Street exemption from Section 105 of the Building Code, which requires fireproof materials in structures over 150 feet high. The law firm Gilbert & Mayer investigated, and A. S. Gilbert said the Board had no right to grant such exemptions. The Twenty-third Street tower was the Flatiron Building, by architect Daniel Burnham, which has \"stood free on its island since 1902\" as one of the most photogenic early skyscrapers (National Park Service landmark form, 1989).",
+  "text": null,
+  "evidence": [],
+  "outside": [],
+  "number": 117,
+  "check": "passed"
+ },
+ "B2-K2bc79f": {
+  "old_hook": "For the 1892 Columbus celebration, a decorated arch on columns was planned for 22nd Street and Fifth Avenue, reported on 3 October 1892.",
+  "hook": "For the 1892 Columbus celebration, a decorated arch on columns was planned for 22nd Street and Fifth Avenue, the Times reported on 3 October 1892.",
+  "old_text": "The decorations committee for the Columbus celebration announced that a lattice arch on columns would be built at 22nd Street and Fifth Avenue, decked with greenery, bunting, flags and lanterns. Stanford White was to be in charge of the Fifth Avenue decorations, which were to run from Madison Square to 34th Street. Stanford White was the architect who designed the second of the four buildings named Madison Square Garden (PBS American Experience, \"Stanford White's Manhattan\").",
+  "text": "The decorations committee for the Columbus celebration planned a lattice arch on columns at 22nd Street and Fifth Avenue, decked with greenery, bunting, flags and lanterns. Stanford White was to be in charge of the Fifth Avenue decorations, which were to run from Madison Square to 34th Street. Stanford White was the architect who designed the second of the four buildings named Madison Square Garden (PBS American Experience, \"Stanford White's Manhattan\").",
+  "evidence": [],
+  "outside": [],
+  "number": 118,
+  "check": "corrected by checker"
+ },
+ "B2-K3a4e8e": {
+  "old_hook": "Senator Cantor's bill of 24 January 1893 provided that the College of the City of New-York's building at Lexington Avenue and Twenty-third Street be sold.",
+  "hook": "A bill by State Senator Cantor would sell City College's building at Lexington Avenue and Twenty-third Street once a new one was built, the Times reported on 25 January 1893.",
+  "old_text": "The bill, introduced by Senator Cantor, would let the Controller issue bonds to buy a new site and erect new college buildings. The present site and building at the corner of Lexington Avenue and Twenty-third Street were to be sold once the new buildings were erected, with the proceeds turned into the City Treasury. Today Baruch College's building at 17 Lexington Avenue stands on this corner, the site of the original Free Academy, where this college began (Baruch College Archives, 2020).",
+  "text": "The bill, introduced by State Senator Cantor, would let the Controller issue bonds to buy a new site and erect new college buildings. The present site and building at the corner of Lexington Avenue and Twenty-third Street were to be sold once the new buildings were erected, with the proceeds turned into the City Treasury. Today Baruch College's building at 17 Lexington Avenue stands on this corner, where City College began as the Free Academy (Baruch College Archives, 2020).",
+  "evidence": [],
+  "outside": [],
+  "number": 119,
+  "check": "corrected by checker"
+ },
+ "B2-Ke9592a": {
+  "old_hook": "A sixteen-story office building was announced for the northwest corner of Lexington Avenue and Twenty-third Street, with the Fifth National Bank on the ground floor, reported on 4 May 1911.",
+  "hook": "A sixteen-story building, with the Fifth National Bank at street level, was announced for the northwest corner of Lexington Avenue and Twenty-third Street, the Times reported on 4 May 1911.",
+  "old_text": null,
+  "text": null,
+  "evidence": [],
+  "outside": [],
+  "number": 120,
+  "check": "passed"
+ },
+ "B2-K7a2f2c": {
+  "old_hook": "Plans were filed for a new twenty-story Germania Life Insurance Company office building on the northeast corner of Fourth Avenue and Seventeenth Street, reported on 17 March 1910.",
+  "hook": "Plans were filed for a new twenty-story Germania Life Insurance Company office building on the northeast corner of Fourth Avenue and Seventeenth Street, the Times reported on 17 March 1910.",
+  "old_text": "Architects D'Oench & Yost filed plans with Building Superintendent Miller for the company's new twenty-story office building. The item describes a French Renaissance design with a tall mansard roof containing the top four floors, of brick and granite, 281 feet high. On completion the Germania Life Insurance Company was to occupy the lower floors. The Germania Life Insurance Company later changed its name to The Guardian Life Insurance Company of America (Guardian Life company history).",
+  "text": null,
+  "evidence": [],
+  "outside": [],
+  "number": 121,
+  "check": "passed"
+ },
+ "B2-K6203ce": {
+  "old_hook": "The eight-story home of the New-York Society for the Prevention of Cruelty to Children at Fourth Avenue and Twenty-third Street was nearly completed, reported on 30 March 1893.",
+  "hook": "The eight-story home of the New-York Society for the Prevention of Cruelty to Children at Fourth Avenue and Twenty-third Street was nearly completed, the Times reported on 30 March 1893.",
+  "old_text": "The eight-story structure at Fourth Avenue and Twenty-third Street, destined to be the home of the New-York Society for the Prevention of Cruelty to Children, was nearly completed, with a formal opening announced for the following Monday afternoon. The first two stories were of finished Indiana limestone, the upper floors of buff brick, and the main entrance was in Fourth Avenue. The society was set up in 1875 after the case of Mary Ellen Wilson, a mistreated child, and is called \"the first child protective agency\" (Dictionary of American History).",
+  "text": "The eight-story structure at Fourth Avenue and Twenty-third Street, destined to be the home of the New-York Society for the Prevention of Cruelty to Children, was nearly completed, with a formal opening announced for the following Monday afternoon. The first two stories were of finished Indiana limestone, the floors above of buff brick with a terra cotta upper story, and the main entrance was in Fourth Avenue. The society was set up in 1875 after the case of Mary Ellen Wilson, a mistreated child, and is called \"the first child protective agency\" (Dictionary of American History).",
+  "evidence": [],
+  "outside": [],
+  "number": 122,
+  "check": "corrected by checker"
+ },
+ "B2-K119956": {
+  "old_hook": "Voters crowded the Sixth District polls at the corner of Twenty-second street and Third avenue all day, with seventy-five still in line, reported on 7 November 1860.",
+  "hook": "Voters in the 1860 presidential election crowded the polls at Twenty-second Street and Third Avenue all day, with seventy-five in line late that afternoon, the Times reported on 7 November.",
+  "old_text": "In the Eighteenth Ward election coverage, the Sixth District polling place at the corner of Twenty-second street and Third avenue had not a moment's respite throughout the day. Late in the afternoon, seventy-five persons remained in line, many having waited over two hours, and some forty or fifty had not voted when the polls closed. About 600 were registered and some 550 votes were cast. This was the presidential vote of November 6, 1860, in which Abraham Lincoln was elected the 16th President of the United States (National Park Service, Election of 1860).",
+  "text": "Voters kept coming without a break all day to the Sixth District polling place, at the corner of Twenty-second Street and Third Avenue in the city's Eighteenth Ward. Late in the afternoon, seventy-five people were still in line, many having waited over two hours, and some forty or fifty had not voted when the polls closed. About 600 were registered and some 550 votes were cast. This was the presidential vote of November 6, 1860, in which Abraham Lincoln was elected the 16th President of the United States (National Park Service, Election of 1860).",
+  "evidence": [
+   "not a moment’s respite throughout the day",
+   "seventy-five persons remained jo line",
+   "or fifty had not voted"
+  ],
+  "outside": [],
+  "number": 123,
+  "check": "corrected by checker"
+ },
+ "B2-Kc73b91": {
+  "old_hook": "Wadleigh High School stood at Twelfth Street and University Place, where Miss Gertrude T. Weil taught German and French, reported on 11 July 1902.",
+  "hook": "Miss Gertrude T. Weil, who taught German and French at Wadleigh High School, Twelfth Street and University Place, married the city's bridge commissioner, Gustav Lindenthal, on 10 July 1902.",
+  "old_text": "The item reports the wedding of Bridge Commissioner Gustav Lindenthal and Miss Gertrude T. Weil. It notes that Miss Weil had taught German and French at the Wadleigh High School, at Twelfth Street and University Place, for the last two years. The groom, engineer Gustav Lindenthal, got the contract to bridge Hell Gate, the part of the East River between the Bronx and Queens; his railway bridge there was completed in 1916 (Linda Hall Library, 2018).",
+  "text": null,
+  "evidence": [
+   "Miss Weil has taught German and French",
+   "yesterday at 1 o'clock at the residence of"
+  ],
+  "outside": [],
+  "number": 124,
+  "check": "passed"
+ },
+ "SZ-S74398b": {
+  "old_hook": "Renoir and other Paris \"impressionists\" went on show at the National Academy of Design, reported on 28 May 1886 with a jab at \"polychromatic daubs.\"",
+  "hook": "Renoir and other Paris \"impressionists\" went on show at the National Academy of Design, the Times reported on 28 May 1886, with a jab at \"polychromatic daubs.\"",
+  "old_text": "A collection of oils and pastels by the \"impressionists\" of Paris, lately at the American Art Galleries, was moved to the National Academy of Design, the Times reported on 28 May 1886. It included Renoir's \"Déjeuner à Bougival\" and Caillebotte's \"The Planers.\" The writer praised some canvases and scorned the \"polychromatic daubs of the extremists of the school.\"",
+  "text": null,
+  "evidence": [],
+  "outside": [],
+  "number": 125,
+  "check": "passed"
+ },
+ "ST072": {
+  "old_hook": "On 17 December 1870 Tiffany & Co. of Union Square advertised that it was daily opening its imports of holiday goods from London, Paris and Vienna.",
+  "hook": "On 17 December 1870 Tiffany & Co. of Union Square advertised that it was unpacking imported holiday goods from London, Paris and Vienna every day.",
+  "old_text": "Tiffany & Co. of Union Square advertised in the New York Herald on 17 December 1870 that it was opening its imported holiday goods from London, Paris and Vienna every day. Tiffany stayed on Union Square for over thirty years; it was here, the city's landmarks commission says, that the firm was 'acknowledged as one of the world's famous jewelers' (Landmarks Preservation Commission report, 1988).",
+  "text": null,
+  "evidence": [
+   "Holiday Oooda.\nA.? The Bent la"
+  ],
+  "outside": [],
+  "number": 126,
+  "check": "passed"
+ },
+ "ST062": {
+  "old_hook": "On 16 June 1860, the day New York received the Japanese Embassy, the ambassadors watched a review of the troops from a platform in Union Square.",
+  "hook": "On 16 June 1860, the day New York welcomed them, Japan's ambassadors watched troops march past their platform in Union Square.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "ON THE DAY OF RECEPTION IN NEW YORK, JUNE 16TH, 1860",
+   "ducted to seats upon the platform",
+   "marching salute as they filed past"
+  ],
+  "outside": [],
+  "number": 127,
+  "check": "passed"
+ },
+ "ST397": {
+  "old_hook": "Booth's Theatre, the Concord granite playhouse at Twenty-third Street and Sixth Avenue, was sold for $385,000 on 3 December 1874, a city guidebook recorded.",
+  "hook": null,
+  "old_text": "A guidebook to New York, in its chronology of city events for 1874, listed under Dec. 3 that Booth's Theatre was sold for $385,000. The entry follows the death of Mayor Wm. F. Havemeyer on Nov. 30 and the dispersal by the police of a workingmen's mass meeting at Tompkins Square on Jan. 13. Elsewhere the same guide sent walkers west along Twenty-third Street to Sixth Avenue to see Booth's Theatre, of Concord granite, and said it would seat an audience of three thousand. Edwin Booth, who built the theatre, had money trouble that year: \"Early in 1874, Edwin Booth filed for bankruptcy, owing almost $200,000\" (EBSCO Research Starters, \"Edwin Booth\", 2024).",
+  "text": "A guidebook to New York, in its chronology of city events for 1874, listed under 3 December that Booth's Theatre was sold for $385,000. The entry follows the death of Mayor William F. Havemeyer on 30 November and the police breaking up a workingmen's mass meeting at Tompkins Square on 13 January. Elsewhere the same guide sent walkers west along Twenty-third Street to Sixth Avenue to see Booth's Theatre, of Concord granite, and said it would seat an audience of three thousand. The actor Edwin Booth, who built the theatre, had money trouble that year: \"Early in 1874, Edwin Booth filed for bankruptcy, owing almost $200,000\" (EBSCO Research Starters, \"Edwin Booth\", 2024).",
+  "evidence": [
+   "Mayor  Wm.  F.  Have- \nmeyer  died."
+  ],
+  "outside": [
+   {
+    "claim": "Edwin Booth was an actor and built this theatre",
+    "url": "https://en.wikipedia.org/wiki/Booth%27s_Theatre",
+    "quote": "built by actor Edwin Booth"
+   }
+  ],
+  "number": 128,
+  "check": "passed"
+ },
+ "ST418": {
+  "old_hook": "The funeral of the Rev. Uriah Scott, formerly pastor of the Church of the Redemption, was held at the Church of the Holy Communion on 27 December 1878.",
+  "hook": null,
+  "old_text": "On 27 December 1878 the funeral of the Rev. Scott, formerly pastor of the Church of the Redemption, took place in the afternoon at the Church of the Holy Communion, Twentieth street and Sixth avenue, the Herald reported. The services were conducted by Rev. Dr. Lawrence. Masonic ceremonies followed those of the Episcopal Church. The body was taken to Towanda, Pa., for burial. St. Luke's Hospital, today at 113th Street and Amsterdam Avenue, was founded at this church under its rector, the Rev. William Augustus Muhlenberg (NYC Landmarks Preservation Commission report, 1966).",
+  "text": "On 27 December 1878 the funeral of the Rev. Uriah Scott, formerly pastor of the Church of the Redemption, was held in the afternoon at the Church of the Holy Communion, Twentieth Street and Sixth Avenue, the Herald reported. Masonic ceremonies followed those of the Episcopal Church. The body was taken to Towanda, Pennsylvania, for burial. St. Luke's Hospital, today at 113th Street and Amsterdam Avenue, was founded at this church under its rector, the Rev. William Augustus Muhlenberg (NYC Landmarks Preservation Commission report, 1966).",
+  "evidence": [
+   "Masonic ceremonies followed\nthose ot the Episcopal Church. The body was taken\nto Towanda, Pa."
+  ],
+  "outside": [],
+  "number": 129,
+  "check": "passed"
+ },
+ "B2-Ka5f448": {
+  "old_hook": "On 15 January 1892 billiards player George F. Slosson made a run of 324 points, called unprecedented, in his own billiard rooms at Broadway and 22nd Street.",
+  "hook": null,
+  "old_text": "Slosson was practicing for a match with Jacob Schaefer set for the next Friday evening. Playing an amateur, he made a run of 324 points in a single turn, which the paper called unprecedented for that form of the game, and a large crowd of spectators cheered him.",
+  "text": "Slosson was practicing for a match with Jacob Schaefer, another professional billiards player, set for the next Friday evening. Playing an amateur, he made a run of 324 points in a single turn, which the Times called unprecedented for that form of billiards, known as balk-line, and a large crowd of spectators applauded him enthusiastically.",
+  "evidence": [
+   "Jacob Schaefer and George F. Slosson are playing \ngreat billiards in their practice for the match",
+   "unprecedented run, at the fourteen-inoh balk-line"
+  ],
+  "outside": [
+   {
+    "claim": "Jacob Schaefer was a professional billiards player",
+    "url": "https://en.wikipedia.org/wiki/Jacob_Schaefer_Sr.",
+    "quote": "was a professional carom billiards player, especially of the straight rail and balkline games"
+   }
+  ],
+  "number": 130,
+  "check": "corrected by checker"
+ },
+ "B2-Kd507cc": {
+  "old_hook": "On 29 April 1892 the Twenty-third Street Branch of the Y.M.C.A. held its sixth annual commencement in the hall at Twenty-third Street and Fourth Avenue.",
+  "hook": null,
+  "old_text": "The Educational Department of the Twenty-third Street Branch of the Young Men's Christian Association held its sixth annual commencement in the hall at Twenty-third Street and Fourth Avenue. Hamilton W. Mabie of the Christian Union gave an address on \"Books and Business,\" and certificates of scholarship were awarded to fifty-six graduates. The hall was in what the YMCA calls \"the first purpose-built YMCA building in the U.S.,\" designed by architect James Renwick, Jr. (YMCA of Greater New York, McBurney YMCA history).",
+  "text": "The Educational Department of the Twenty-third Street Branch of the Young Men's Christian Association held its sixth annual commencement in the hall at Twenty-third Street and Fourth Avenue. Hamilton W. Mabie, an editor of the weekly magazine the Christian Union, gave a talk on \"Books and Business,\" and certificates of scholarship were awarded to fifty-six graduates. The hall was in what the YMCA calls \"the first purpose-built YMCA building in the U.S.,\" designed by architect James Renwick, Jr. (YMCA of Greater New York, McBurney YMCA history).",
+  "evidence": [
+   "address on “ Books and Business” by Hamilton"
+  ],
+  "outside": [
+   {
+    "claim": "Mabie was an editor of the weekly magazine Christian Union",
+    "url": "https://en.wikipedia.org/wiki/Hamilton_Wright_Mabie",
+    "quote": "In the summer of 1879 he was hired to work at the weekly magazine, Christian Union (renamed The Outlook in 1893), an association that lasted until his death. ... In 1884, Mabie was promoted to associate editor of the Christian Union"
+   }
+  ],
+  "number": 131,
+  "check": "passed"
+ },
+ "ST006": {
+  "old_hook": "Ticket speculators bought up many seats for Charles Dickens's Steinway Hall readings and hawked them from $10 up, the Tribune warned on 11 December 1867.",
+  "hook": null,
+  "old_text": "On 11 December 1867, the New-York Tribune printed an editorial against ticket speculators. Many of the Dickens tickets, it said, had been bought by speculators who were hawking them about. The paper hoped nobody would be foolish enough to buy them, since there would be other opportunities of hearing Mr. Dickens read. Dickens opened his first New York reading with the trial scene from Pickwick and A Christmas Carol, and later gave his last reading in America at Steinway Hall (George William Curtis, Harper's editor, \"From the Easy Chair\").",
+  "text": "On 11 December 1867, the New-York Tribune printed an editorial against ticket speculators. Many of the Dickens tickets, it said, had been bought by speculators who were hawking them about at $10 and up. The paper hoped nobody would be foolish enough to buy them, since there would be other opportunities of hearing Mr. Dickens read. Dickens opened his first New York reading with the trial scene from Pickwick and A Christmas Carol, and later gave his last reading in America at Steinway Hall (George William Curtis, Harper's editor, \"From the Easy Chair\").",
+  "evidence": [
+   "are hawking them about now, at prices vary-"
+  ],
+  "outside": [],
+  "number": 132,
+  "check": "passed"
+ }
+}
