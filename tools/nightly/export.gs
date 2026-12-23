@@ -277,7 +277,7 @@ function runExport_(opts) {
   var cfg = config_(props);
   var st = {
     start: Date.now(), group: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    todo: [], done: {}, stopped: {}, fail: null, wait: [], skipped: [], stuck: [], notes: [], copyId: null,
+    todo: [], done: {}, stopped: {}, fail: null, wait: [], skipped: [], stuck: [], notes: [], big: [], copyId: null,
   };
   try {
     trashStoredCopies_(props, st);
@@ -313,7 +313,7 @@ function runExport_(opts) {
       var body = { export_group: st.group, copy_id: copyName, copy_utc: copyUtc.toISOString(), tab: tab,
                    client_version: CLIENT_VERSION, headers: p.headers, rows: p.rows };
       var r = putWithRetry_(cfg, body, st);
-      if (r.done) st.done[tab] = r.status;
+      if (r.done) { st.done[tab] = r.status; bigChange_(st, tab, r, p.rows.length); }
       else if (r.stopped) st.stopped[tab] = r.reason;
       else { st.fail = { tab: tab, message: r.error }; st.wait = st.todo.slice(i + 1); break; }   // T3: no more tabs this run
     }
@@ -356,7 +356,7 @@ function putWithRetry_(cfg, body, st) {
   }
   if (!r.ok) return { error: r.error };
   var s = r.body && r.body.status;
-  if (GOOD.indexOf(s) >= 0) return { done: true, status: s };
+  if (GOOD.indexOf(s) >= 0) return { done: true, status: s, counts: r.body.counts };
   if (s === 'STOPPED') return { stopped: true, reason: r.body.reason };    // the database logged it (F12, 13d)
   return { error: 'unexpected reply: ' + JSON.stringify(r.body).slice(0, 300) };
 }
@@ -503,6 +503,8 @@ function trashCopy_(props, id, st) {
 
 // one row per run: run_utc, export_group, all_good, tabs_json, stuck_claims, open_batches_json, statement_timeout, note, client_version
 function writeStatus_(cfg, st, answer) {
+  var sheet = SpreadsheetApp.openById(cfg.statusId).getSheetByName('status');
+  carryBig_(sheet, st);
   var tabs = {}, open = [], limit = '', allGood = false;
   if (answer) {
     answer.tabs.forEach(function (t) {
@@ -518,8 +520,45 @@ function writeStatus_(cfg, st, answer) {
   var row = [new Date().toISOString(), answer ? answer.export_group : st.group, allGood ? 'yes' : 'no', JSON.stringify(tabs),
              st.stuck.join('; '), JSON.stringify(open), limit, st.notes.join(' | ').slice(0, 45000), CLIENT_VERSION];
   // a leading ' keeps each value as text, so Sheets does not retype dates and numbers (review m4)
-  SpreadsheetApp.openById(cfg.statusId).getSheetByName('status').appendRow(row.map(function (v) { return "'" + v; }));
+  sheet.appendRow(row.map(function (v) { return "'" + v; }));
+  SpreadsheetApp.flush();                    // written while the script lock is held, so the next run reads it (carryBig_)
 }
+
+// ---------------------------------------------------------------- big change warning (panel item 1)
+// A tab wrecked by accident is copied like any edit; these lines make the 7:00am alarm name it. They go in the
+// stuck-claim column, never stop a copy, and hold no '; ' (the separator of that column).
+
+// normal nights replace at most 37 rows and 3.6% of a tab (33 imports, Nov 29 to Dec 21 2026)
+var BIG_CHANGE = { rows: 20, share: 20 };      // at least 20 rows AND at least 1/20 (5%) of the rows sent
+
+function bigChange_(st, tab, r, sent) {
+  if (r.status === 'NOTHING_NEW') return;
+  if (r.status === 'ALREADY') { st.big.push('big change check: size not known for ' + tab + ' (reply lost)'); return; }
+  var n = r.counts && r.counts.tab_rows_retired;
+  if (typeof n !== 'number' || !(n >= 0) || Math.floor(n) !== n) { st.big.push('big change check failed for ' + tab + ' (count)'); return; }
+  if (n < BIG_CHANGE.rows || n * BIG_CHANGE.share < sent) return;
+  st.big.push('big change in ' + tab + ': ' + thousands_(n) + ' earlier rows replaced, ' + thousands_(sent) +
+    ' rows sent. Fine if a big edit or a repair was planned. If not, tell Claude. Old versions are kept.');
+}
+
+function thousands_(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
+
+// The alarm reads only the newest row, so each row repeats the lines of the earlier rows that go to the same 7:00am.
+function carryBig_(sheet, st) {
+  var lines = [];
+  try {
+    var day = alarmDay_(new Date());
+    sheet.getDataRange().getDisplayValues().forEach(function (v) {
+      var t = new Date(v[0]);
+      if (isNaN(t.getTime()) || alarmDay_(t) !== day) return;
+      lines = lines.concat(String(v[4] || '').split('; ').filter(function (x) { return x.indexOf('big change') === 0; }));
+    });
+  } catch (e) { lines.push('big change check failed (earlier rows)'); }
+  lines.concat(st.big).forEach(function (x) { if (st.stuck.indexOf(x) < 0) st.stuck.push(x); });
+}
+
+// the New York date of the 7:00am alarm that comes next after t
+function alarmDay_(t) { return Utilities.formatDate(new Date(t.getTime() + 17 * 3600000), TZ, 'yyyy-MM-dd'); }
 
 // ---------------------------------------------------------------- verify (done-proof)
 

@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeWorld, load, tracker, cell, testKeys } from './shim.mjs';
-import { requireIsolated, freshDb, cleanup, q, withLoader, nyDate, SHEET_HEADERS } from '../../../db/test/0006/helpers.mjs';
+import { requireIsolated, freshDb, cleanup, q, withLoader, nyDate, SHEET_HEADERS, readMigration, M7A } from '../../../db/test/0006/helpers.mjs';
+import { freshDb9 } from '../../../db/test/0009/helpers9.mjs';
 
 before(requireIsolated);
 after(cleanup);
@@ -237,3 +238,48 @@ test('S2 drills 2 and 3: drillStop bodies as built through the real door (0007)'
   assert.deepEqual((await live()).map(x => x.row_key), ['E14-1', 'E14-3']);
   assert.equal((await tonightNM()).status, 'PASS');
 });
+
+// ---------------------------------------------------------------- big change warning (panel plan 2, A31)
+// A wrecked STORIES tab, copied by the real export.gs through the real put_tab, must reach the real 7:00am email.
+async function wreckedNight(db, wreck) {
+  const w = makeWorld({ now: '2026-11-19T06:05:00Z' }), hs = SHEET_HEADERS.STORIES, at = h => hs.indexOf(h);
+  const n = 60, tab = [hs, ...Array.from({ length: n }, (_, i) => hs.map(h => (h === 'story_id' ? `ST${String(i + 1).padStart(3, '0')}` : `${h} ${(i * 7) % n}`)))];
+  const tr = tracker(w, { STORIES: tab, QUEUE: [['status', 'claimed_at_utc']], STORY_QUEUE: [['status', 'claimed_at_utc']], REWRITE_QUEUE: [['status', 'claimed_at_utc']] });
+  const status = w.makeSpreadsheet('NYC nightly status', { status: [[cell('run_utc')]] });
+  Object.assign(w.props, { DB_URL: 'https://db.example/rest/v1', PRIVATE_KEY: KEYS.der64, TRACKER_ID: tr.id, STATUS_SHEET_ID: status.id, EXPECTED_TABS: 'STORIES' });
+  const g = await nyDate(db), ctx = load(w, 'export.gs');
+  // the door's answer is async here and the script is not: run once to capture the body, send it, run again with the answer
+  const night = async () => {
+    const t = w.clock.t, rows = status.sheets.status.length;
+    let body, reply = null, done = false;
+    w.db = (fn, b) => {
+      if (fn === 'put_tab') { body = b; done = true; return { code: 200, json: reply || { status: 'PASS' } }; }
+      return { code: 200, json: fn === 'tonight' ? { export_group: '2026-11-19', statement_timeout: '8s', open_batches: [],
+        tabs: [{ tab: 'STORIES', status: done ? 'PASS' : 'MISSING', hours_since_good: 0.1 }] } : { status: 'LOGGED' } };
+    };
+    ctx.nightly();
+    reply = await sendToDoor(db, body, g);
+    status.sheets.status.length = rows; w.clock.t = t; done = false;
+    ctx.nightly();
+    return reply;
+  };
+  assert.equal((await night()).status, 'PASS');
+  assert.equal(status.sheets.status.at(-1)[4].v, '', 'the first import is quiet');
+  const col = tr.sheets.STORIES.slice(1).map(r => r[at('place')]);
+  if (wreck === 'cleared') tr.sheets.STORIES.slice(1).forEach(r => { r[at('place')] = cell(''); });
+  else { col.sort((a, b) => (a.v < b.v ? -1 : 1)); tr.sheets.STORIES.slice(1).forEach((r, i) => { r[at('place')] = col[i]; }); }
+  w.clock.t = Date.parse('2026-11-19T07:05:00Z');
+  const reply = await night();
+  assert.equal(reply.status, 'PASS', 'the copy still goes ahead');
+  assert.ok(reply.counts.tab_rows_retired >= 20 && reply.counts.tab_rows_retired * 20 >= n, `${wreck}: ${reply.counts.tab_rows_retired} of ${n}`);
+  w.clock.t = Date.parse('2026-11-19T12:00:00Z');
+  load(w, 'alarm.gs').dailyCheck();
+  assert.equal(w.mail.length, 1);
+  assert.ok(w.mail[0].body.includes(`big change in STORIES: ${reply.counts.tab_rows_retired} earlier rows replaced, ${n} rows sent.`), w.mail[0].body);
+}
+for (const [name, make] of [['0007a', async () => { const db = await freshDb({ with7: true }); await q(db, readMigration(M7A)); return db; }],
+                            ['0009', () => freshDb9({ writer: false })]]) {
+  for (const wreck of ['cleared', 'sorted']) {
+    test(`big change: STORIES with one column ${wreck} is copied and named in the 7:00am email (door as of ${name})`, async () => wreckedNight(await make(), wreck));
+  }
+}

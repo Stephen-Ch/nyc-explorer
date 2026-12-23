@@ -40,7 +40,7 @@ function setup({ now = '2026-11-19T06:05:00Z', claims = {}, tabs = TABS, dbState
     }
     if (fn === 'put_tab') {
       db.puts.push(body);
-      const r = (replies[body.tab] || []).shift() || { code: 200, json: { status: 'PASS' } };
+      const r = (replies[body.tab] || []).shift() || { code: 200, json: { status: 'PASS', counts: { tab_rows_retired: 0 } } };
       if (r.code === 200 && r.json && GOOD.includes(r.json.status)) state[body.tab] = r.json.status;
       return r;
     }
@@ -374,4 +374,136 @@ test('ChatGPT r2-2: a lookup that fails (gone or no permission) keeps the id and
   s.ctx.nightly();
   assert.deepEqual(JSON.parse(s.w.props.COPY_IDS), ['file-no-access']);
   assert.match(s.statusRows()[0][7], /file-no-access not trashed/);
+});
+
+// ---------------------------------------------------------------- big change warning (panel plan 2, A31)
+
+const pass = n => [{ code: 200, json: { status: 'PASS', counts: { tab_rows_retired: n } } }];
+const clock = (s, iso) => { s.w.clock.t = Date.parse(iso); };
+const lastRow = s => s.statusRows().at(-1);
+const parts = row => row[4].split('; ').filter(Boolean);
+// a tab of n rows, so the share is judged on real rows sent
+const rowsOf = (s, tab, n) => { const h = H[tab]; s.tr.sheets[tab] = [h.map(v => cell(v)), ...Array.from({ length: n }, (_, i) => h.map((_, k) => cell(k ? `v${i}` : `K${i}`)))]; };
+// the real 7:00am alarm on this status sheet: the bodies it mails
+function alarmAt(s, iso) {
+  clock(s, iso); s.w.props.EXPECTED_TABS = TABS.join(',');
+  const n = s.w.mail.length;
+  load(s.w, 'alarm.gs').dailyCheck();
+  return s.w.mail.slice(n).map(m => m.body).join('\n');
+}
+// the fake door starts a new night: every tab to do again, the group of that day
+function newNight(s, group) {
+  const inner = s.w.db;
+  Object.keys(s.db.state).forEach(t => { s.db.state[t] = 'MISSING'; });
+  s.w.db = (...a) => { const r = inner(...a); if (a[0] === 'tonight' && r.json) r.json.export_group = group; return r; };
+}
+
+test('big change: the rule (at least 20 rows and at least 5% of the rows sent), with the real figures of 33 imports', () => {
+  for (const [n, rows, warns] of [[37, 1111, false], [31, 854, false], [19, 100, false], [20, 408, false], [0, 1639, false],
+                                  [20, 400, true], [1500, 1639, true], [80, 20, true]]) {
+    const s = setup(); rowsOf(s, 'STORIES', rows); s.db.replies.STORIES = pass(n);
+    s.ctx.nightly();
+    const row = lastRow(s), sent = s.db.puts.find(p => p.tab === 'STORIES').rows.length;
+    assert.equal(sent, rows);
+    assert.equal(row[2], warns ? 'no' : 'yes', `${n} of ${rows}`);
+    assert.equal(row[4], warns ? `big change in STORIES: ${n.toLocaleString('en-US')} earlier rows replaced, ${rows.toLocaleString('en-US')} rows sent. ` +
+      'Fine if a big edit or a repair was planned. If not, tell Claude. Old versions are kept.' : '');
+  }
+});
+
+test('big change: a missing or odd count says "check failed"; ALREADY says "size not known"; NOTHING_NEW is quiet; every tab is copied', () => {
+  for (const counts of [undefined, null, {}, { tab_rows_retired: -1 }, { tab_rows_retired: 1.5 }, { tab_rows_retired: '30' }, { tab_rows_retired: null }]) {
+    const s = setup(); s.db.replies.STORIES = [{ code: 200, json: { status: 'PASS', counts } }];
+    s.ctx.nightly();
+    assert.deepEqual(s.db.puts.map(p => p.tab), TABS);
+    assert.equal(lastRow(s)[4], 'big change check failed for STORIES (count)', JSON.stringify(counts)); assert.equal(lastRow(s)[2], 'no');
+  }
+  const s = setup();
+  s.db.replies.STORIES = [{ code: 200, json: { status: 'ALREADY' } }]; s.db.replies.INDEX = [{ code: 200, json: { status: 'NOTHING_NEW' } }];
+  s.ctx.nightly();
+  assert.equal(lastRow(s)[4], 'big change check: size not known for STORIES (reply lost)'); assert.equal(lastRow(s)[2], 'no');
+});
+
+test('big change: seen at 1am and 2am, each line stands once in every later row beside a stuck claim; mailed once; next night gone', () => {
+  const s = setup({ claims: { STORY_QUEUE: [['ST-N-1852', 'claimed', '2026-11-19T02:00:00Z']] } });
+  rowsOf(s, 'STORIES', 100); rowsOf(s, 'INDEX', 100);
+  s.db.replies.STORIES = pass(100);
+  s.db.replies.INDEX = [{ code: 503, text: 'x' }, { code: 503, text: 'x' }, ...pass(50)];      // fails at 1am, lands at 2am
+  s.ctx.nightly();
+  for (const h of ['07', '08', '09', '10']) { clock(s, `2026-11-19T${h}:05:00Z`); s.ctx.nightly(); }
+  const rows = s.statusRows();
+  assert.equal(rows.length, 5);
+  rows.forEach((r, i) => {
+    const big = parts(r).filter(x => x.startsWith('big change'));
+    assert.equal(big.length, i ? 2 : 1, `row ${i + 1}`); assert.equal(parts(r).filter(x => x.includes('ST-N-1852')).length, 1);
+  });
+  const mail = alarmAt(s, '2026-11-19T12:00:00Z');
+  assert.equal(mail.split('big change in STORIES: 100 earlier rows').length, 2); assert.match(mail, /big change in INDEX: 50 earlier rows/);
+  newNight(s, '2026-11-20'); s.tr.sheets.STORY_QUEUE.splice(1);
+  clock(s, '2026-11-20T06:05:00Z'); s.ctx.nightly();
+  assert.equal(lastRow(s)[4], ''); assert.equal(lastRow(s)[2], 'yes');
+  assert.equal(alarmAt(s, '2026-11-20T12:00:00Z'), '');
+});
+
+test('big change: next night no export completes: the alarm says no status row, not yesterday\'s warning', () => {
+  const s = setup(); s.db.replies.STORIES = pass(30);
+  s.ctx.nightly();
+  assert.match(alarmAt(s, '2026-11-19T12:00:00Z'), /big change in STORIES/);
+  const mail = alarmAt(s, '2026-11-20T12:00:00Z');
+  assert.match(mail, /no status row today/); assert.ok(!mail.includes('big change'));
+});
+
+test('big change: a daytime run at 10am followed by a normal night is mailed the next morning, once', () => {
+  const s = setup({ now: '2026-11-19T15:00:00Z' }); s.db.replies.STORIES = pass(30);
+  s.ctx.verifyNow();
+  newNight(s, '2026-11-20');
+  clock(s, '2026-11-20T06:05:00Z'); s.ctx.nightly();
+  assert.equal(alarmAt(s, '2026-11-20T12:00:00Z').split('big change in STORIES').length, 2);
+  newNight(s, '2026-11-21');
+  clock(s, '2026-11-21T06:05:00Z'); s.ctx.nightly();
+  assert.equal(alarmAt(s, '2026-11-21T12:00:00Z'), '');
+});
+
+test('big change: on both clock-change days the 1am line is still in the 5am row, and gone the next night', () => {
+  for (const [one, five, next] of [['2027-03-14T06:05:00Z', '2027-03-14T09:05:00Z', '2027-03-15T05:05:00Z'],
+                                   ['2027-11-07T05:05:00Z', '2027-11-07T10:05:00Z', '2027-11-08T06:05:00Z']]) {
+    const s = setup({ now: one }); s.db.replies.STORIES = pass(30);
+    s.ctx.nightly(); clock(s, five); s.ctx.nightly();
+    assert.equal(s.statusRows().length, 2); assert.match(lastRow(s)[4], /^big change in STORIES/);
+    newNight(s, next.slice(0, 10)); clock(s, next); s.ctx.nightly();
+    assert.equal(lastRow(s)[4], '', next);
+  }
+});
+
+test('big change: earlier rows unreadable at 3am: that row and the 5am row say so (fixed words), and STORIES is named again from 4am', () => {
+  const s = setup(); s.db.replies.STORIES = pass(30);
+  s.ctx.nightly();
+  const open = s.ctx.SpreadsheetApp.openById;
+  s.ctx.SpreadsheetApp.openById = id => id !== s.status.id ? open(id) : { ...open(id),
+    getSheetByName: n => ({ ...open(id).getSheetByName(n), getDataRange: () => { throw new Error('secret detail'); } }) };
+  clock(s, '2026-11-19T08:05:00Z'); s.ctx.nightly();
+  assert.equal(lastRow(s)[4], 'big change check failed (earlier rows)'); assert.equal(lastRow(s)[2], 'no');
+  s.ctx.SpreadsheetApp.openById = open;
+  for (const h of ['09', '10']) { clock(s, `2026-11-19T${h}:05:00Z`); s.ctx.nightly(); }
+  assert.deepEqual(parts(lastRow(s)).map(x => x.slice(0, 22)), ['big change in STORIES:', 'big change check faile']);
+});
+
+test('big change: database calls, payloads and retries are the same with a warning, a bad count and a quiet night', () => {
+  const night = counts => {
+    const s = setup();
+    s.db.replies.STORIES = [{ code: 503, text: 'x' }, { code: 200, json: { status: 'PASS', counts } }];
+    s.ctx.nightly();
+    const steady = b => b && { ...b, copy_id: 'c', copy_utc: 't' };
+    return { calls: s.w.calls.map(c => [c.fn, steady(c.body), c.at]), sleeps: s.w.logs.filter(l => l.startsWith('sleep')) };
+  };
+  const quiet = night({ tab_rows_retired: 0 });
+  assert.equal(quiet.calls.filter(c => c[0] === 'put_tab').length, 4);
+  for (const c of [{ tab_rows_retired: 500 }, undefined, { tab_rows_retired: 'x' }]) assert.deepEqual(night(c), quiet);
+});
+
+test('big change: the status row is flushed after it is added and before the lock is released', () => {
+  const s = setup(); s.w.appendMs = 700;
+  s.ctx.nightly();
+  const rel = s.w.releases.at(-1);
+  assert.equal(rel.flushedAt, rel.t); assert.ok(rel.flushedAt >= Date.parse(lastRow(s)[0]) + 700);
 });

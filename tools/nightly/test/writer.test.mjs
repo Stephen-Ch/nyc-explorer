@@ -1063,3 +1063,11 @@ test('waiting 14: a line break in a name stays on one line, long names are cut, 
   assert.ok(stuck.includes(` ${'y'.repeat(100)} (name`)); assert.equal(stuck.split('same.json').length, 3);
   assert.equal(mail.split('\n').filter(l => l.includes('bad name')).length, 1);
 });
+
+test('panel plan 2: a big change warning on DELIGHTS in the last night row reaches the 6:30am row and the email', () => {
+  const s = evening(); run(s, LAST_RUN);
+  const line = 'big change in DELIGHTS: 300 earlier rows replaced, 511 rows sent. Fine if a big edit or a repair was planned.';
+  s.status.sheets.status.push(['2026-12-10T10:05:00Z', '2026-12-10', 'no', '{}', line, '[]', '8s', '', 'x'].map(v => cell(v)));
+  const m = morning(s);
+  assert.equal(m.stuck, line); assert.equal(m.good, 'no'); assert.ok(m.mail.includes(line));
+});
