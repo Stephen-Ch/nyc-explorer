@@ -15,7 +15,7 @@ export const H = {
   SUMMARY: ['counts', 'log_key'],
   FILES: ['key', 'file', 'log_key'],
 };
-export const FILES = ['export.gs', 'constants.gs', 'queue.gs', 'writer.gs'];
+export const FILES = ['export.gs', 'constants.gs', 'queue.stub.gs', 'writer.gs'];
 const sha256 = s => crypto.createHash('sha256').update(Buffer.from(s, 'utf8')).digest('hex');
 
 // a fake writer door: results by assignment, edits by Drive id, events and cursors per tab, plus overrides per function
@@ -469,7 +469,7 @@ test('G1 + C9 8: the tick gets every ctx field; a transport error in its door ca
   assert.deepEqual(plain(answer), { budget: 'refused' }); assert.deepEqual(s.w.calls, []);
 });
 
-test('G1: the tick is skipped with under 60 seconds left; the stub queue.gs returns the five fields and calls nothing', () => {
+test('G1: the tick is skipped with under 60 seconds left; the stub queue.stub.gs returns the five fields and calls nothing', () => {
   const s = writerWorld();
   const t0 = s.w.clock.t;
   s.door.override.events_since = () => { s.w.clock.t = t0 + 305000; return null; };

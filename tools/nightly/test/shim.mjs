@@ -149,6 +149,16 @@ export function makeWorld({ now = '2026-11-19T06:05:00Z', props = {}, email = 's
       },
       getFolders: () => iter([...world.files.values()].filter(x => x.kind === 'folder' && x.parent === id)),
       createFile: (fname, content, mime) => makeFile(f, fname, content, { mime }),
+      // Drive v2 query in one folder (plan 47 part 2 tick): title contains "x", modifiedDate > "iso", trashed = false
+      searchFiles: qs => {
+        if (world.driveError) throw new Error(world.driveError);
+        if (world.searchError && world.searchError(f, qs)) throw new Error('Drive search failed');
+        clock.t += world.listMs || 0;
+        (world.searches = world.searches || []).push({ folder: name, q: qs });
+        const t = /title contains "([^"]+)"/.exec(qs), m = /modifiedDate > "([^"]+)"/.exec(qs);
+        return iter([...world.files.values()].filter(x => x.kind === 'file' && !x.trashed && x.parents.has(id)
+          && (!t || x.name.includes(t[1])) && (!m || x.updated > Date.parse(m[1]))).sort((a, b) => a.created - b.created));
+      },
     };
     world.files.set(id, f);
     return f;

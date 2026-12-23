@@ -44,7 +44,7 @@ function dbWorld(db) {
   const F = {};
   for (const k of FOLDERS) F[k] = w.makeFolder(k);
   Object.assign(w.props, { DB_URL: 'https://ep-local-1.apirest.example/neondb/rest/v1', PRIVATE_KEY: KEYS.der64, TRACKER_ID: tr.id, STATUS_SHEET_ID: status.id });
-  const ctx = loadAll(w, ['export.gs', 'constants.gs', 'queue.gs', 'writer.gs']);
+  const ctx = loadAll(w, ['export.gs', 'constants.gs', 'queue.stub.gs', 'writer.gs']);
   ctx.WRITER_PINS = { env: 'local', endpoint: 'ep-local-1', trackerId: tr.id, statusSheetId: status.id, trackerNamePrefix: '',
     folders: Object.fromEntries(FOLDERS.map(k => [k, F[k].getId()])) };
   const lose = new Set();

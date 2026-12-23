@@ -10,7 +10,7 @@ import { makeWorld, loadAll, tracker, cell, testKeys } from './shim.mjs';
 
 const KEYS = testKeys();
 const DIR = path.resolve(import.meta.dirname, '..');
-const REHEARSAL_FILES = ['export.gs', 'rehearsal/constants.gs', 'queue.gs', 'writer.gs', 'rehearsal/harness.gs'];
+const REHEARSAL_FILES = ['export.gs', 'rehearsal/constants.gs', 'queue.stub.gs', 'writer.gs', 'rehearsal/harness.gs'];
 const EIGHT = ['STORIES', 'DELIGHTS', 'INDEX', 'STORY_TEXT', 'PLACE_HOOKS', 'PEOPLE', 'NAME_LINKS', 'NUMBER_MAP'];
 const FOLDERS = ['results', 'results/done', 'results/stopped', 'edits', 'edits/done', 'edits/stopped',
   'queue-edits', 'queue-edits/stopped', 'assignments', 'assignments/stopped', 'reports', 'overnight'];
@@ -45,7 +45,7 @@ const jwt = call => JSON.parse(Buffer.from(call.opts.headers.Authorization.slice
 
 test('rehearsal/constants.gs: every pin filled (no null), env rehearsal, SCRATCH- prefix, exactly the writer folders', () => {
   const w = makeWorld();
-  const ctx = loadAll(w, ['export.gs', 'rehearsal/constants.gs', 'queue.gs', 'writer.gs']);
+  const ctx = loadAll(w, ['export.gs', 'rehearsal/constants.gs', 'queue.stub.gs', 'writer.gs']);
   const p = ctx.WRITER_PINS;
   assert.equal(p.env, 'rehearsal');
   assert.equal(p.trackerNamePrefix, 'SCRATCH-');

@@ -12,7 +12,7 @@ const DIR = path.resolve(import.meta.dirname, '..');
 const GOOD = ['PASS', 'ALREADY', 'NOTHING_NEW'];
 const H = { STORIES: ['story_id', 'place', 'original_link', 'pointer_source (modern, credit only)', 'notes'], DELIGHTS: ['delight_id', 'loc_link', 'hook'] };
 const CLAIM_H = ['unit_id', 'status', 'claimed_at_utc'];
-const PRODUCTION_FILES = ['export.gs', 'constants.gs', 'queue.gs', 'writer.gs'];
+const PRODUCTION_FILES = ['export.gs', 'constants.gs', 'queue.stub.gs', 'writer.gs'];
 
 // export at 1:05am New York with STORIES writer-owned (owner field from tonight(), migration 0009 as changed in PR 2)
 function exportWorld({ files = ['export.gs'], owner = 'writer', now = '2026-12-10T06:05:00Z', withOwner = true } = {}) {
