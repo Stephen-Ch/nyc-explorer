@@ -64,7 +64,8 @@ C8). Until then nothing here runs: the writer is installed with `writer_paused` 
 |---|---|---|
 | `writer.gs` | NYC nightly export (same project as `export.gs`) | Every 10 min outside 0:45-6:45am: inbox result/edit files to `api.put_result`/`put_edit`, result logs appended to RUNLOG/SUMMARY/FILES by key, tracker copy of both tabs (`events_since`, one rich-text row each, read back, `copy_done`), the queue tick, a row in the status sheet's `writer` tab. `mirrorCheck` (6:30am): copy, `mirror_result` per tab, the morning `status` row |
 | `constants.gs` | production project only | Pins: endpoint, tracker, status sheet, inbox folders (folders filled at install) |
-| `rehearsal/constants.gs` | "NYC rehearsal" project only | Rehearsal pins; tracker name must start `SCRATCH-` |
+| `rehearsal/constants.gs` | "NYC rehearsal 2" project only | Rehearsal pins (Neon project nyc-rehearsal, SCRATCH tracker, rehearsal status sheet and folders); tracker name must start `SCRATCH-` |
+| `rehearsal/harness.gs` | "NYC rehearsal 2" project only | Rehearsal rebuild proofs from the editor: `rehearsalWhoami` (P3c), `rehearsalS7b` (P3d), `exportRehearsal` (P3e). Refuses unless the pins match and `TOKEN.kid` is `nyc-rehearsal-2` (the one hand edit; key `db/jwks/nyc-rehearsal-2.json`) |
 | `queue.gs` | both | Stub queue tick (part 2 replaces it at cutover item 10) |
 
 - Pins: the writer refuses before any call when `DB_URL`, `TRACKER_ID` or `STATUS_SHEET_ID` name anything but the pins, when

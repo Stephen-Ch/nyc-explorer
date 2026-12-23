@@ -93,7 +93,7 @@ test('pull.mjs settings: only nyc_reader, only the pinned production endpoint, t
   const c = connectionFor(cfg, 'prod', 'pw');
   assert.equal(c.user, 'nyc_reader'); assert.deepEqual(c.ssl, { rejectUnauthorized: true }); assert.equal(c.host, cfg.targets.prod.host);
   assert.throws(() => connectionFor({ ...cfg, user: 'importer' }, 'prod', 'pw'), /nyc_reader/);
-  assert.throws(() => connectionFor(cfg, 'prod', ''), /NYC_READER_PW/);
+  assert.throws(() => connectionFor(cfg, 'prod', ''), /no password received/);   // plan 60 part 2: message changed on purpose (review 2 m11)
   assert.throws(() => connectionFor(cfg, 'staging', 'pw'), /try or prod/);
   assert.throws(() => connectionFor({ ...cfg, targets: { ...cfg.targets, try: cfg.targets.prod } }, 'try', 'pw'), /try host is the production endpoint/);
   assert.throws(() => connectionFor({ ...cfg, targets: { ...cfg.targets, prod: cfg.targets.try } }, 'prod', 'pw'), /not the production endpoint/);
@@ -146,4 +146,74 @@ test('9 must-fail (unit): a writer tab whose rows differ from the view, or that 
 test('9 (unit): a snapshot from a database without 0009 (no writer list) behaves exactly as before', () => {
   const a = buildPull(snap(), { expectedTabs: ['STORY_TEXT'] }), b = buildPull({ ...snap(), writer: [] }, { expectedTabs: ['STORY_TEXT'] });
   assert.deepEqual(a, b);
+});
+
+// ---- plan 60 part 2: the dry run verdict, the password line, the identity check, the rehearsal config ----
+import { dryRunVerdict, passwordLine, checkIdentity, NOT_PERMITTED } from '../lib.mjs';
+import fs from 'node:fs';
+test('rule V: DRY RUN OK only on 28000 with exactly the NOLOGIN message; anything else, a connection included, is STOP', () => {
+  assert.equal(dryRunVerdict({ code: '28000', message: NOT_PERMITTED }), 'DRY RUN OK (28000)');
+  assert.equal(dryRunVerdict({ code: '28000', message: 'role "nyc_reader" does not exist' }), 'STOP 28000');
+  assert.equal(dryRunVerdict({ code: '28P01', message: 'password authentication failed for user "nyc_reader"' }), 'STOP 28P01');
+  assert.equal(dryRunVerdict({ code: undefined, message: 'getaddrinfo ENOTFOUND' }), 'STOP no-sqlstate');
+  assert.match(dryRunVerdict(null), /^STOP connected/);
+});
+test('rule W: the password line shows length and npg_ only; a TEST_ text also shows 8 hex of its sha256; never the text', () => {
+  assert.equal(passwordLine('npg_abc123'), 'password received: 10 chars, starts with npg_');
+  assert.equal(passwordLine('abc'), 'password received: 3 chars, does NOT start with npg_');
+  const t = 'TEST_a^b&c%d!e"f|g<h>i';
+  const line = passwordLine(t);
+  assert.match(line, /^password received: 22 chars, does NOT start with npg_, test sha256 [0-9a-f]{8}$/);
+  assert.ok(!line.includes('a^b'));
+  assert.ok(!passwordLine('npg_SECRETVALUE').includes('SECRET'));
+});
+test('rule U: identity must be nyc_reader / nyc_reader / the configured database', () => {
+  assert.deepEqual(checkIdentity({ session_user: 'nyc_reader', current_user: 'nyc_reader', current_database: 'neondb' }, 'neondb'),
+    { session_user: 'nyc_reader', current_user: 'nyc_reader', current_database: 'neondb' });
+  for (const r of [{ session_user: 'neondb_owner', current_user: 'nyc_reader', current_database: 'neondb' },
+    { session_user: 'nyc_reader', current_user: 'nyc_loader', current_database: 'neondb' },
+    { session_user: 'nyc_reader', current_user: 'nyc_reader', current_database: 'postgres' }, undefined]) {
+    assert.throws(() => checkIdentity(r, 'neondb'), /refused: connected as/);
+  }
+});
+test('plan 60 part 2: config try is the rehearsal endpoint, prod still the pinned production endpoint, and they pass connectionFor', () => {
+  const cfg = JSON.parse(fs.readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
+  assert.match(cfg.targets.try.host, /^ep-wild-violet-bo4ha81e\./);
+  assert.match(cfg.targets.prod.host, /^ep-morning-hill-b4nfx1pk\./);
+  assert.equal(connectionFor(cfg, 'try', 'x').host, cfg.targets.try.host);
+});
+test('launchers: three double-click files call _launch.cmd with real, dry, selftest; CRLF; the core always clears the variable first', () => {
+  const rd = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'latin1');
+  for (const [f, m] of [['pull-try.cmd', 'real'], ['pull-try-dry.cmd', 'dry'], ['pull-selftest.cmd', 'selftest']]) {
+    const t = rd(f);
+    assert.ok(t.includes(`call "%~dp0_launch.cmd" ${m}\r\n`), f);
+    assert.ok(!/\r?\n/.test(t.replace(/\r\n/g, '')), `${f} CRLF only`);
+  }
+  const core = rd('_launch.cmd');
+  assert.ok(core.indexOf('set "NYC_READER_PW="') < core.indexOf('Read-Host -AsSecureString'), 'cleared before asking');
+  assert.ok(core.indexOf('npm ci') < core.indexOf('Read-Host'), 'install before the prompt');
+  assert.match(core, /choice \/c G \/n/);
+  assert.ok(core.includes('if not "%ERRORLEVEL%"=="1" goto :nogo'), 'only G (errorlevel exactly 1) goes on');
+  assert.ok(core.includes('if not defined NODEMAJOR goto :nonode'));
+  assert.ok(!/echo[^\r\n]*%NYC_READER_PW%/i.test(core), 'never echoes the password');
+  assert.ok(!/set \/p/i.test(core), 'no visible prompt');
+  assert.match(core, /node pull\.mjs try --dry/);
+});
+
+import { spawnSync } from 'node:child_process';
+test('rule W: --selftest prints only the line, exits 0, never loads pg (a stub that throws on load), and removes the variable', () => {
+  const dir = fs.mkdtempSync(new URL('../', import.meta.url).pathname + '.st-');
+  try {
+    fs.mkdirSync(dir + '/node_modules/pg', { recursive: true });
+    fs.writeFileSync(dir + '/node_modules/pg/package.json', '{"name":"pg","main":"i.js"}');
+    fs.writeFileSync(dir + '/node_modules/pg/i.js', 'throw new Error("pg loaded")');
+    for (const f of ['pull.mjs', 'lib.mjs', 'config.json']) fs.copyFileSync(new URL('../' + f, import.meta.url), dir + '/' + f);
+    fs.appendFileSync(dir + '/pull.mjs', '\nif (process.env.NYC_READER_PW !== undefined) console.log("LEAK");\n');
+    const r = spawnSync(process.execPath, ['pull.mjs', '--selftest'], { cwd: dir, env: { ...process.env, NYC_READER_PW: 'TEST_abc!' }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^ {2}password received: 9 chars, does NOT start with npg_, test sha256 [0-9a-f]{8}\n$/);
+    assert.ok(!r.stdout.includes('abc!'));
+    const d = spawnSync(process.execPath, ['pull.mjs', 'try', '--dry'], { cwd: dir, env: { ...process.env, NYC_READER_PW: '' }, encoding: 'utf8' });
+    assert.equal(d.status, 1); assert.match(d.stdout.trim().split('\n').pop().trim(), /^STOP /, 'last line is STOP even before pg');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
