@@ -1,5 +1,5 @@
 {
- "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix.",
+ "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area).",
  "fixes": [
   {
    "id": "ST773",
@@ -84,6 +84,45 @@
    "where": "hook",
    "old": "$22,739",
    "new": "about $22,700"
+  },
+  {
+   "id": "ST856",
+   "where": "hook",
+   "old": "$45",
+   "new": "$95"
+  },
+  {
+   "id": "ST517",
+   "where": "hook",
+   "old": "a man named Roberts",
+   "new": "the Hon. Samuel S. Roberts"
+  },
+  {
+   "id": "ST517",
+   "where": "text",
+   "old": "a man named Roberts",
+   "new": "the Hon. Samuel S. Roberts"
+  },
+  {
+   "id": "ST517",
+   "where": "text",
+   "old": " His first name cannot be read in the scan.",
+   "new": ""
+  },
+  {
+   "id": "ST843",
+   "where": "hook",
+   "old": "Harvey Bertholf",
+   "new": "Harry Bertholf"
+  },
+  {
+   "id": "ST843",
+   "where": "text",
+   "old": "Harvey Bertholf",
+   "new": "Harry Bertholf"
   }
+ ],
+ "drop": [
+  "B2-K467c53"
  ]
 }

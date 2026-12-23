@@ -82,9 +82,12 @@ function applyFactfix(d) {
   }
 }
 // b18 small fixes (Stephen "Yes, all 10" Dec 23 12:48Z): exact phrase swaps, each must match once.
-const B18 = JSON.parse(fs.readFileSync(new URL('./polish/b18-fixes.json', import.meta.url), 'utf8')).fixes;
+const B18F = JSON.parse(fs.readFileSync(new URL('./polish/b18-fixes.json', import.meta.url), 'utf8'));
+const B18 = B18F.fixes; const B18DROP = B18F.drop || []; const b18Dropped = new Map(); // b19: dropped stories (wrong place)
 const b18Seen = new Map();
 function applyB18(d) {
+  for (const g of d.groups) g.stories = g.stories.filter((st) => { if (B18DROP.includes(st.id)) { b18Dropped.set(st.id, (b18Dropped.get(st.id) || 0) + 1); return false; } return true; });
+  d.groups = d.groups.filter((g) => g.stories.length);
   for (const g of d.groups) for (const s of g.stories) for (const [i, f] of B18.entries()) {
     if (f.id !== s.id) continue;
     const v = s[f.where] || '';
@@ -173,7 +176,7 @@ const FILES = [
 const clipRefs = new Set();
 for (const e of ['1852', '1877', '1902']) {
   for (const g of JSON.parse(fs.readFileSync(path.join(work, 'out-a2', `stories.${e}.v1.json`), 'utf8')).groups) {
-    for (const s of g.stories) if (s.clip && !FW.drop.includes(s.id)) clipRefs.add(s.clip); // dropped stories (Five Ws) ship no clip
+    for (const s of g.stories) if (s.clip && !FW.drop.includes(s.id) && !B18DROP.includes(s.id)) clipRefs.add(s.clip); // dropped stories (Five Ws) ship no clip
   }
 }
 for (const rel of [...clipRefs].sort()) FILES.push([rel, () => fs.readFileSync(path.join(work, 'out-a2', rel))]);
@@ -187,6 +190,7 @@ for (const [rel, make] of FILES) {
   list.push(`${crypto.createHash('sha256').update(data).digest('hex')}  ${rel}`);
 }
 for (const id of [...Object.keys(FW.replace), ...FW.drop]) if (fwSeen.get(id) !== 1) die(`Five Ws: ${id} found ${fwSeen.get(id) || 0} times`);
+B18DROP.forEach((id) => { if (b18Dropped.get(id) !== 1) die(`b19 drop: ${id} found ${b18Dropped.get(id) || 0} times`); });
 B18.forEach((f, i) => { if (b18Seen.get(i) !== 1) die(`b18: ${f.id} ${f.where} applied ${b18Seen.get(i) || 0} times`); });
 for (const id of Object.keys(FACTFIX)) if (!factSeen.has(id)) die(`Factfix: ${id} not found`);
 for (const id of Object.keys(POLISH)) if (!polishSeen.has(id)) die(`Polish: ${id} not found`);

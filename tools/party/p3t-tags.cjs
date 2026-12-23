@@ -25,7 +25,8 @@ for (const [era, f] of Object.entries(files)) {
   for (const b of before.values()) b.stories.forEach((st) => { const f = PO[st.id]; if (!f) return; if (f.hook !== null) { st.hook = f.hook; delete st.short_hook; } if (f.text !== null) st.text = f.text; });
   const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'polish', 'factfix.json'), 'utf8')); // fact re-check
   for (const b of before.values()) b.stories.forEach((st) => { const f = FX[st.id]; if (!f) return; if (f.hook !== null) { st.hook = f.hook; delete st.short_hook; } if (f.text !== null) st.text = f.text; });
-  const B18 = JSON.parse(fs.readFileSync(path.join(__dirname, 'polish', 'b18-fixes.json'), 'utf8')).fixes; // b18 small fixes
+  const B18F = JSON.parse(fs.readFileSync(path.join(__dirname, 'polish', 'b18-fixes.json'), 'utf8')); const B18 = B18F.fixes; // b18 small fixes
+  for (const [id, b] of [...before]) { b.stories = b.stories.filter((st) => !(B18F.drop || []).includes(st.id)); if (!b.stories.length) before.delete(id); }
   for (const b of before.values()) b.stories.forEach((st) => { for (const f of B18) if (f.id === st.id) { st[f.where] = (st[f.where] || '').replace(f.old, () => f.new); if (f.where === 'hook') delete st.short_hook; } });
   // Name fixes: the same approved place-name corrections
   for (const f of JSON.parse(fs.readFileSync(path.join(__dirname, 'storyfix', 'name-fixes.json'), 'utf8')).filter((x) => x.era === era)) { const b = before.get(f.id); if (b && b.name === f.from) b.name = f.to; }
