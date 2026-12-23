@@ -89,8 +89,8 @@ function applyFiveWs(d) {
   d.groups = d.groups.filter((g) => g.stories.length);
 }
 // Sizzle: approved extra stories on existing pins (tools/party/sizzle/stories-add.json). Each place must exist once.
-const SZ = JSON.parse(fs.readFileSync(path.join(here, 'sizzle', 'stories-add.json'), 'utf8')).stories;
-const A7 = ['box2-add.json', 'box2r2-add.json'].flatMap((f) => JSON.parse(fs.readFileSync(path.join(here, 'a7', f), 'utf8')).groups); // round 2 added Dec 22
+const SZ = [path.join(here, 'sizzle', 'stories-add.json'), path.join(here, 'best12', 'best12-stories-add.json')].flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).stories); // best12 added Dec 23
+const A7 = ['a7/box2-add.json', 'a7/box2r2-add.json', 'best12/best12-groups-add.json'].flatMap((f) => JSON.parse(fs.readFileSync(path.join(here, f), 'utf8')).groups); // round 2 added Dec 22
 function withTags(era) {
   const raw = fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8');
   const d = JSON.parse(raw);
@@ -106,7 +106,7 @@ function withTags(era) {
     const { era: _e, ...rest } = g;
     d.groups.push(rest);
   }
-  A7.forEach((g) => { if (g.era !== '1852' && g.era !== '1902') die(`A7: bad era ${g.era}`); });
+  A7.forEach((g) => { if (!['1852', '1877', '1902'].includes(g.era)) die(`A7: bad era ${g.era}`); }); // best12 adds 1877 pins
   for (const e of SZ.filter((x) => x.era === era)) {
     const hits = d.groups.filter((g) => g.id === e.place_id);
     if (hits.length !== 1) die(`Sizzle: ${era} ${e.place_id} found ${hits.length} times`);

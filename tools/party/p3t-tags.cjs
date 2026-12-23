@@ -13,9 +13,9 @@ for (const [era, f] of Object.entries(files)) {
   const built = JSON.parse(fs.readFileSync(path.join(work, 'site', 'content', f), 'utf8')).groups;
   const before = new Map(JSON.parse(fs.readFileSync(path.join(work, 'out-a2', `stories.${era}.v1.json`), 'utf8')).groups.map((g) => [g.id, g]));
   // A7: the corner groups must equal tools/party/a7/box2-add.json exactly (tags included).
-  for (const g of ['box2-add.json', 'box2r2-add.json'].flatMap((f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'a7', f), 'utf8')).groups).filter((x) => x.era === era)) { const { era: _e, ...rest } = g; before.set(g.id, rest); }
+  for (const g of ['a7/box2-add.json', 'a7/box2r2-add.json', 'best12/best12-groups-add.json'].flatMap((f) => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')).groups).filter((x) => x.era === era)) { const { era: _e, ...rest } = g; before.set(g.id, rest); }
   // Sizzle: extra stories on existing pins (tools/party/sizzle/stories-add.json), added before the hook swaps, as in the build.
-  for (const e of JSON.parse(fs.readFileSync(path.join(__dirname, 'sizzle', 'stories-add.json'), 'utf8')).stories.filter((x) => x.era === era)) { const b = before.get(e.place_id); if (b) b.stories = [...b.stories, e.story]; }
+  for (const e of [path.join(__dirname, 'sizzle', 'stories-add.json'), path.join(__dirname, 'best12', 'best12-stories-add.json')].flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).stories).filter((x) => x.era === era)) { const b = before.get(e.place_id); if (b) b.stories = [...b.stories, e.story]; }
   // Five Ws: apply the same approved hook swaps and drops to the before data.
   const FW = JSON.parse(fs.readFileSync(path.join(__dirname, 'five-ws', 'hooks.json'), 'utf8'));
   for (const [id, b] of [...before]) { b.stories = b.stories.filter((st) => !FW.drop.includes(st.id)); b.stories.forEach((st) => { if (FW.replace[st.id]) { st.hook = FW.replace[st.id]; delete st.short_hook; } }); if (!b.stories.length) before.delete(id); }

@@ -1,0 +1,268 @@
+{
+ "note": "Best 12 of the Dec 23 story hunts, approved by Stephen. Same format as a7/box2r2-add.json. | Party build: BV-01 and BV-06 links removed (hosts outside the NYE-1 publication allowlist); source line kept.",
+ "groups": [
+  {
+   "era": "1902",
+   "id": "lunacy-law-league-10-east-14th-street",
+   "name": "10 East 14th Street",
+   "lat": 40.73561,
+   "lng": -73.993055,
+   "approx": true,
+   "interests": [
+    "charity-welfare",
+    "health-medicine",
+    "womens-history"
+   ],
+   "address": "10 East 14th Street",
+   "stories": [
+    {
+     "id": "BV-01",
+     "hook": "In 1892 a league to protect sane people from unjust asylum confinement had its office at 10 East 14th Street. Its secretary, Clarissa Lathrop, had been locked up herself.",
+     "text": "The Lunacy Law Reform and Anti-Kidnapping League gave legal and other advice to rich or poor. A book of 1893 said Lathrop, a former teacher, was held in the Utica asylum for twenty-six months. It said a judge pronounced her sane in December 1882, and that she later told her story in her own book, \"A Secret Institution.\"",
+     "source": "New York Charities Directory, 1892, p. 85",
+     "link": "",
+     "source_label": "New York Charities Directory, 1892, p. 85",
+     "link_label": ""
+    }
+   ]
+  },
+  {
+   "era": "1877",
+   "id": "eden-musee-55-west-23rd-street",
+   "name": "Eden Musée",
+   "lat": 40.742575,
+   "lng": -73.991616,
+   "approx": true,
+   "interests": [
+    "theater-entertainment"
+   ],
+   "address": "55 West 23rd Street",
+   "stories": [
+    {
+     "id": "BV-02",
+     "hook": "On September 15, 1884, an estimated 6,000 people came to see Sitting Bull, a Native American leader, at the Eden Musée wax museum on West 23rd Street.",
+     "text": "Eight years earlier, the Lakota and their allies had defeated the U.S. cavalry officer George Custer at the Battle of the Little Bighorn. Now Sitting Bull was a show, along with people the museum called his \"celebrated tribe of Sioux warriors.\" The museum's newspaper advertisement also offered wax figures and a Chamber of Horrors. It was open from 11 in the morning to 11 at night. Tickets cost 50 cents, or 25 cents for children.",
+     "source": "New York Times, 16 September 1884",
+     "link": "https://archive.org/details/sim_new-york-times_1884-09-16_33_10307",
+     "source_label": "New York Times, 16 September 1884",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1877",
+   "id": "union-square-hotel-union-square-east",
+   "name": "Union Square Hotel",
+   "lat": 40.735109,
+   "lng": -73.989776,
+   "approx": true,
+   "interests": [
+    "commerce-industry"
+   ],
+   "address": "Union Square East, about 15th Street",
+   "stories": [
+    {
+     "id": "BV-03",
+     "hook": "On 19 September 1867 Mrs. Lincoln, Abraham Lincoln's widow, checked in to the Union Square Hotel as \"Mrs. Clarke\", but her trunk still showed her real name, the Herald reported.",
+     "text": "Someone had evidently tried to rub the name out, but \"Mrs. Lincoln, Springfield, Ill.\" could still be read. The Herald called the Black woman with her a servant; she was Elizabeth Keckley, a dressmaker. Mrs. Lincoln had come to New York to sell some of her belongings, because her income did not cover her needs. Keckley later wrote that they had come from the St. Denis Hotel, where Mrs. Lincoln used the same false name.",
+     "source": "New York Herald, 4 October 1867, p. 7",
+     "link": "https://www.loc.gov/resource/sn83030313/1867-10-04/ed-1/?sp=7",
+     "source_label": "New York Herald, 4 October 1867, p. 7",
+     "link_label": "See the full page (Library of Congress)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "charities-building-105-east-22nd-street",
+   "name": "Charities Building",
+   "lat": 40.739445,
+   "lng": -73.9864,
+   "approx": true,
+   "interests": [
+    "african-american-history",
+    "politics-civic"
+   ],
+   "address": "Fourth Avenue (now Park Avenue South) and 22nd Street",
+   "stories": [
+    {
+     "id": "BV-04",
+     "hook": "On 31 May 1909, at a New York conference that led to the NAACP, a Cornell professor displayed pickled brains to argue that Black brains had not been proved inferior.",
+     "text": "Burt G. Wilder was speaking of the brain's structure, the Sun reported. He told his audience that nobody could tell the brain of a Black man from that of a white man with certainty. He held up half the brain of a friend, the mathematician James Edward Oliver, and joked that it was kept in alcohol, which Oliver never touched while alive. The Black scholar W. E. B. Du Bois spoke that afternoon. The Public magazine said Ida Wells Barnett, a Black journalist, spoke on lynching the next morning.",
+     "source": "The Sun (New York), 1 June 1909, p. 3",
+     "link": "https://www.loc.gov/resource/sn83030272/1909-06-01/ed-1/?sp=3",
+     "source_label": "The Sun (New York), 1 June 1909, p. 3",
+     "link_label": "See the full page (Library of Congress)"
+    }
+   ]
+  },
+  {
+   "era": "1877",
+   "id": "church-of-the-puritans-union-square",
+   "name": "Church of the Puritans",
+   "lat": 40.73603,
+   "lng": -73.99133,
+   "approx": true,
+   "interests": [
+    "african-american-history",
+    "womens-history",
+    "protest-activism",
+    "religion"
+   ],
+   "address": "Broadway and 15th Street, Union Square",
+   "stories": [
+    {
+     "id": "BV-05",
+     "hook": "At the Church of the Puritans, Union Square, Sojourner Truth warned on 9 May 1867 of \"a bad time\" if Black men got their rights and Black women did not.",
+     "text": "Truth, who said she came from \"the country of the slave,\" was speaking to the American Equal Rights Association. \"There is a great stir about colored men getting their rights, but not a word about the colored women,\" she said, in the Tribune's report. She said she had done as much work as a man but was not paid as much. She also sang for the audience.",
+     "source": "New-York Tribune, 10 May 1867, p. 8",
+     "link": "https://www.loc.gov/resource/sn83030214/1867-05-10/ed-1/?sp=8",
+     "source_label": "New-York Tribune, 10 May 1867, p. 8",
+     "link_label": "See the full page (Library of Congress)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "union-square-bank-8-union-square-east",
+   "name": "8 Union Square",
+   "lat": 40.73482,
+   "lng": -73.98998,
+   "approx": true,
+   "interests": [
+    "religion",
+    "immigration"
+   ],
+   "address": "8 Union Square (east side, between 14th and 15th Streets)",
+   "stories": [
+    {
+     "id": "BV-07",
+     "hook": "On 10 December 1893 a man gave the Muslim call to prayer at 8 Union Square, the first in America, the New-York Tribune said, \"except for show purposes.\"",
+     "text": "The New-York Tribune named him as Emin L. Nabokoff, wearing a fez, and said he chanted the call in Arabic, then in English. It said all who heard it were deeply impressed. Muhammad Webb, who led another Muslim group in the city, told the Sun that Nabokoff had no authority and that it was the wrong hour for prayer.",
+     "source": "The Sun (New York), 11 December 1893, p. 1; New-York Tribune, 11 December 1893",
+     "link": "https://www.loc.gov/resource/sn83030272/1893-12-11/ed-1/?sp=1",
+     "source_label": "The Sun (New York), 11 December 1893, p. 1; New-York Tribune, 11 December 1893",
+     "link_label": "See the full page (Library of Congress)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "irving-hall-irving-place-15th-street",
+   "name": "Irving Hall",
+   "lat": 40.734918,
+   "lng": -73.988271,
+   "approx": true,
+   "interests": [
+    "music-nightlife",
+    "womens-history"
+   ],
+   "address": "Irving Place and 15th Street",
+   "stories": [
+    {
+     "id": "BV-08",
+     "hook": "Venezuelan pianist Teresa Carreño played so well at New York's Irving Hall in 1862 that many doubted she was eight, but a Spanish consul's certificate said so.",
+     "text": "A letter from New York, dated December 9 and printed in Dwight's Journal of Music on December 13, 1862, said that many had questioned the correctness of the child's age. It called her playing \"so wonderful\" and reported a certificate from the Spanish consul saying she was eight. It said the last of her concerts would take place that evening at Irving Hall. A month earlier the New York Times had said she played with extraordinary power for a child who could not yet reach the pedals with her toes.",
+     "source": "Dwight's Journal of Music, 13 December 1862, p. 294",
+     "link": "https://archive.org/details/sim_dwights-journal-of-music-a-paper-of-art-and-literature_1862-12-13_22_11",
+     "source_label": "Dwight's Journal of Music, 13 December 1862, p. 294",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "murray-hall-house-145-sixth-avenue",
+   "name": "145 Sixth Avenue (old number)",
+   "lat": 40.735178,
+   "lng": -73.998654,
+   "approx": true,
+   "interests": [
+    "lgbtq-history",
+    "politics-civic"
+   ],
+   "address": "145 Sixth Avenue, near 10th Street (today: about 453-457 Sixth Avenue)",
+   "stories": [
+    {
+     "id": "BV-09",
+     "hook": "In January 1901 the Tribune reported neighbors' astonishment that the late Murray Hall, a political worker who had lived as a man on Sixth Avenue, was \"a woman.\"",
+     "text": "Hall had come to the neighborhood about thirty years earlier, dressed as a man, with a woman known as Hall's wife, and later married another woman. Hall lived at 145 Sixth Avenue, near Tenth Street, drank, played cards, and was friendly with the men of Tammany, the city's Democratic political machine. State Senator \"Barney\" Martin read the news in Albany: \"She's dead, the poor fellow! My old friend Murray Hall's dead!\" The report does not say how Hall would have put it.",
+     "source": "New-York Tribune, 19 January 1901, p. 5",
+     "link": "https://www.loc.gov/resource/sn83030214/1901-01-19/ed-1/?sp=5",
+     "source_label": "New-York Tribune, 19 January 1901, p. 5",
+     "link_label": "See the full page (Library of Congress)"
+    }
+   ]
+  },
+  {
+   "era": "1877",
+   "id": "corner-1877-parkaves-22ndst",
+   "name": "Corner of Park Avenue South and 22nd Street",
+   "lat": 40.7395265,
+   "lng": -73.986856,
+   "approx": false,
+   "interests": [
+    "charity-welfare"
+   ],
+   "address": "Park Avenue South (then Fourth Avenue) and 22nd Street",
+   "stories": [
+    {
+     "id": "BV-10",
+     "hook": "In 1873 New York's animal protection society kept free ambulances for horses at Fourth Avenue and Twenty-second Street. They had been called out 250 times, its report said.",
+     "text": "The American Society for the Prevention of Cruelty to Animals lent the ambulances to remove sick and disabled horses from the streets. The owner had to supply the team to pull them. Henry Bergh, the president, led the annual meeting in the same building in May 1873.",
+     "source": "ASPCA annual report, 1873",
+     "link": "https://archive.org/details/ldpd_11899118_007",
+     "source_label": "ASPCA annual report, 1873",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-5thave-23rdst",
+   "name": "Corner of Fifth Avenue and 23rd Street",
+   "lat": 40.741551,
+   "lng": -73.989597,
+   "approx": false,
+   "interests": [
+    "womens-history",
+    "protest-activism"
+   ],
+   "address": "Fifth Avenue and 23rd Street",
+   "stories": [
+    {
+     "id": "BV-11",
+     "hook": "Holding back crowds at 23rd Street during New York's suffrage parade on 4 May 1912, police inspector McClusky said of votes for women: \"I'd be with 'em.\"",
+     "text": "The New York Tribune quoted him, and a suffrage magazine, The Woman Voter, reprinted it. People so anxious to cheer and see would not make room for the marchers. \"It's about time to give them the vote,\" McClusky said. \"I wish to God they would.\" The New York Press put the crowd at more than half a million.",
+     "source": "The Woman Voter, June 1912, quoting the New York Tribune",
+     "link": "https://archive.org/details/womanvoter00woma_21",
+     "source_label": "The Woman Voter, June 1912, quoting the New York Tribune",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1877",
+   "id": "union-square-theatre-58-east-14th-street",
+   "name": "Union Square Theatre",
+   "lat": 40.7346,
+   "lng": -73.99045,
+   "approx": true,
+   "interests": [
+    "theater-entertainment"
+   ],
+   "address": "58 East 14th Street, Union Square",
+   "stories": [
+    {
+     "id": "BV-12",
+     "hook": "On 20 August 1883 some Union Square Theatre playgoers tittered at \"Vera,\" Irish writer Oscar Wilde's first staged play, about a Russian peasant who swears to kill the Czar.",
+     "text": "In the play, Vera falls in love with a student who proves to be the Czar's heir. When he becomes Czar she is chosen to kill him, but kills herself to save him. The New York Clipper said the two lovers sighed so often in the last act that people in the audience tittered or smirked, and that this hurt the play. Wilde declined to appear when called for after the first act, but came out after the third and again at the end. It had suddenly turned hot, and the paper joked that people who had expected a literary treat \"were at least given a Russian bath.\"",
+     "source": "New York Clipper, 25 August 1883, p. 372",
+     "link": "https://archive.org/details/per_new-york-clipper_new-york-clipper_1883-08-25_31_23",
+     "source_label": "New York Clipper, 25 August 1883, p. 372",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  }
+ ]
+}
