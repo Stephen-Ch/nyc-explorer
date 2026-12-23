@@ -4,6 +4,7 @@ Builds 3D models of row houses from a table, one row per house, and draws them i
 
 - `houses-first.csv`, `houses-second.csv`, `houses-union.csv`, `houses-more.csv`: one row per house. Each field has a value, its lowest and highest likely value, its source and a grade. `_proof` = y only when the source shows that part in the year itself.
 - `build.py`: table to one model file per house, with checks. A house whose shape is impossible is not built, and the reason is written down.
+- `plain.py`: gives a plain cornice, marked as a guess, to houses whose photo shows one from after 1854.
 - `labels.py`: what each picture may claim. Most parts are read from much later photos and records, so every label lists what is not proven for the year shown.
 - `render.py`: free pictures with Blender. `unreal/batch.py`: the same view in Unreal.
 - `go.ps1`, `go.py`: one start line for a whole session on a rented Windows computer, with its own shutdown deadline.

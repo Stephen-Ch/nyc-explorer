@@ -4,7 +4,7 @@ name: House kit test
 # compares every size with the cloud's, and practises the drawing session with a pretend Unreal.
 on:
   push:
-    branches: [ 'claude/project-thread-vu6930' ]
+    branches: [ 'claude/project-thread-vu6930', 'claude/project-thread-wjrjbp' ]
     paths: [ 'tools/house-kit/**', '.github/workflows/house-kit-test.yml', 'tools/render-proof/**' ]
 
 permissions:
