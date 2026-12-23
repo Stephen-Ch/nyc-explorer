@@ -512,5 +512,84 @@ test('review m6: the file records stay under 2 KB with many files in backoff', (
   s.d.cap = 1000;
   for (let i = 0; i < 60; i++) s.drop(`qedit__20261210-1200__e${i}.json`, qedit());
   for (let i = 0; i < 25; i++) { s.tick(); s.later(10); }
-  assert.ok(s.w.props['q47.files'].length < 2048, String(s.w.props['q47.files'].length));
+  const keys = Object.keys(s.w.props).filter(k => k.startsWith('q47.files'));
+  assert.ok(keys.length >= 1);
+  for (const k of keys) assert.ok(s.w.props[k].length < 2048, k + ' ' + s.w.props[k].length);
+});
+
+// ---- fresh review 2 (PR B): each test failed on the second queue.gs ----
+
+test('review 2 P1: slow pause call: cancelled assignment file stranded, cache forgets it', () => {
+  const s = world(); s.prime();
+  s.at('2026-12-11T00:05:00Z'); s.tick();
+  assert.deepEqual(s.names('assignments'), ['assignment__A1.json']);
+  s.drop('qpause__20261210-1910__stephen.json', qpause(true));
+  s.d.callMs = 6000; s.later(5);
+  const r = s.tick();
+  s.d.callMs = 300;
+  s.d.wakes = 5; // only 3 wakes left today: rule c for a pause(true) file not allowed
+  s.later(10); const r2 = s.tick();
+  // at the slot: the night run finds a cancelled assignment file
+  assert.deepEqual(s.names('assignments'), [], 'cancelled file should not remain');
+});
+
+test('review 2 P1b: done folder move failure after pause: file stranded', () => {
+  const s = world(); s.prime();
+  s.at('2026-12-11T00:05:00Z'); s.tick();
+  s.drop('qpause__20261210-1910__stephen.json', qpause(true));
+  s.w.moveError = (f, dest) => f.name.startsWith('assignment__');
+  s.later(5); s.tick();
+  s.w.moveError = null;
+  for (let i=0;i<3;i++){ s.later(10); s.tick(); }
+  assert.deepEqual(s.names('assignments'), []);
+});
+
+test('review 2 P2: a transport error on a paused edit wake clears the stop-note alarm', () => {
+  const s = world({ paused: true });
+  s.prime({ 'q47.pausedChangedUtc': '2026-12-10T12:00:00Z' });
+  const n = s.drop('stop__run-x.json', '{}', 'overnight'); n.created = Date.parse('2026-12-10T14:00:00Z');
+  let r = s.tick();
+  assert.match(r.alarmText, /night run fired/);
+  s.drop('qedit__20261210-1500__stephen.json', qedit());
+  s.d.override.put_queue_edit = () => ({ transport: 'HTTP 502' });
+  s.later(10); r = s.tick();
+  assert.match(r.alarmText, /night run fired/, 'alarm lost: ' + JSON.stringify(r.alarmText));
+});
+
+test('review 2 P2b: a failed stopped-folder search drops the refused-pause alarm', () => {
+  const s = world({ paused: false }); s.prime();
+  s.drop('qpause__20261210-1300__stephen.json', qpause(true), 'queue-edits/stopped');
+  let r = s.tick(); assert.match(r.alarmText, /pause request refused/);
+  s.w.searchError = (f) => f.getId() === s.F['queue-edits/stopped'].getId();
+  s.later(10); r = s.tick();
+  assert.match(r.alarmText, /pause request refused/, 'alarm lost: ' + JSON.stringify(r.alarmText));
+});
+
+test('review 2 P3: record cap: a RETRY file is retried inside its 30-minute backoff', () => {
+  const s = world({ paused: true }); s.prime();
+  s.d.override.put_queue_edit = () => ({ status: 'RETRY', reason: 'lock timeout' });
+  s.d.cap = 1000;
+  for (let i = 0; i < 40; i++) s.drop(`qedit__20261210-1200__e${String(i).padStart(2,'0')}.json`, qedit());
+  const sends = {};
+  for (let i = 0; i < 12; i++) { s.tick(); s.later(1); }
+  for (const c of s.calls('put_queue_edit')) (sends[c.args.file_name] ||= []).push(c.at);
+  const early = Object.entries(sends).filter(([, t]) => t.some((x, k) => k && x - t[k-1] < 30*MIN));
+  assert.equal(early.length, 0);
+});
+
+test('review 2 P3b: not paused, idle, 3 edit wakes used: a 4th edit (cap raise, S10) has no nextDueUtc and waits for tomorrow silently', () => {
+  const s = world({ idle: true }); s.prime({ 'q47.idle': 'true', 'q47.slots': JSON.stringify(SLOTS) });
+  s.at('2026-12-10T19:00:00Z');
+  for (let i = 0; i < 4; i++) { s.drop(`qedit__20261210-140${i}__stephen.json`, qedit()); s.tick(); s.later(15); }
+  const r = s.tick();
+  assert.notEqual(r.nextDueUtc, null);
+});
+
+test('review 2 m4: a copied pause file ("Copy of qpause__...") is not sent but blocks hand-outs and raises the alarm', () => {
+  const s = world(); s.prime();
+  s.drop('Copy of qpause__20261210-1300__stephen.json', qpause(true));
+  s.at('2026-12-11T00:10:00Z');
+  const r = s.tick();
+  assert.equal(s.calls().length, 0);
+  assert.match(r.alarmText, /hand-outs blocked: Copy of qpause__/);
 });

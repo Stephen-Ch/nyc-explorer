@@ -39,6 +39,7 @@ var QUEUE = {
   STOP_NOTE_MS: 24 * 3600000,
   TZ: 'America/New_York',
   PAUSE_NAME: /^qpause__/,
+  PAUSE_ANY: /qpause__/,       // a copy ("Copy of qpause__...") is not sent, but still blocks hand-outs until fixed
   EDIT_NAME: /^qedit__/,
   ASSIGNMENT_NAME: /^assignment__(A[0-9]+)\.json$/,
 };
@@ -49,18 +50,27 @@ function queueTick_(ctx) {
             editQueue: [], stoppedPauses: [], newStoppedPauses: [], misnamed: [], movedIds: {}, stopNotes: [] };
   q.cache = qLoad_(props);
   try {
+    qSweep_(q);                                    // cancelled assignments' files leave first (Drive only)
     qPauseFiles_(q);
     if (!q.pauseWaiting) qRewriteOpen_(q);
     qNeon_(q);
-    if (q.cache.paused) qStopNotes_(q);
+    qSweep_(q);
   } catch (e) {
     // the cap, a stop, or a Drive or Properties error: the run stops here; what it learned is still saved (review 1 M3)
     if (e.qCap) q.capHit = true;
     else if (!e.qStop) q.notes.push('tick stopped: ' + e.message);
-  } finally {
-    try { qSave_(props, q.cache); } catch (e) { q.notes.push('cache not saved: ' + e.message); }
+  }
+  // the stop-note scan runs even after a stopped run, so an alarm never vanishes with it (review 2 M1)
+  if (q.cache.paused) {
+    try { qStopNotes_(q, true); } catch (e) { q.alarmPartial = true; q.notes.push('stop-note scan failed: ' + e.message); }
   }
   var alarm = qAlarm_(q);
+  // a run that could not look everywhere keeps the last alarm lines too, so writer.gs never stores an empty alarm by mistake
+  if (q.alarmPartial) {
+    (q.cache.alarm || []).forEach(function (l) { if (alarm.indexOf(l) < 0) alarm.push(l); });
+  }
+  q.cache.alarm = alarm;
+  try { qSave_(props, q.cache); } catch (e) { q.notes.push('cache not saved: ' + e.message); }
   return { nextDueUtc: qNextDue_(q), statusText: qStatus_(q), alarmText: alarm.join('; '), tickMs: Date.now() - t0, capHit: q.capHit };
 }
 
@@ -77,11 +87,18 @@ function qLoad_(props) {
     idleReason: props.getProperty('q47.idleReason') || '',
     staleSeenUtc: props.getProperty('q47.staleSeenUtc') || null,
     decided: j('q47.decided', []),             // slots this tick saw decided (assigned, a nothing answer, or summary)
-    files: j('q47.files', {}),                 // queue edit files seen: { driveId: { next: ms, t: tries } }
+    files: qLoadFiles_(j),                     // queue edit files seen: { driveId: { next: ms, t: tries } }
     editWakes: j('q47.editWakes', { day: '', n: 0 }),
     ruleDDay: props.getProperty('q47.ruleDDay') || '',
     lastAnswer: props.getProperty('q47.lastAnswer') || '',
+    cancel: j('q47.cancel', []),               // ids of cancelled assignments whose files must still leave assignments
+    alarm: j('q47.alarm', []),                 // the last alarm lines (kept when a run could not look everywhere)
   };
+}
+function qLoadFiles_(j) {
+  var out = {};
+  for (var k = 0; k < 4; k++) { var p = j('q47.files.' + k, {}); Object.keys(p).forEach(function (id) { out[id] = p[id]; }); }
+  return out;
 }
 function qSave_(props, c) {
   var set = function (k, v) {
@@ -96,14 +113,20 @@ function qSave_(props, c) {
   set('q47.idleReason', c.idleReason);
   set('q47.staleSeenUtc', c.staleSeenUtc);
   set('q47.decided', c.decided.filter(function (s) { return Date.parse(s) > keepFrom; }));   // the key stays small
-  // at most 25 records (about 1.5 KB): the ones due soonest are kept (review 1 m6)
-  var ids = Object.keys(c.files).sort(function (a, b) { return (c.files[a].next || 0) - (c.files[b].next || 0); });
-  var keep = {};
-  ids.slice(0, 25).forEach(function (id) { keep[id] = c.files[id]; });
-  set('q47.files', keep);
+  // file records in keys q47.files.0 to .3, 20 records each (each key under 2 KB): up to 80 files. Past 80 the ones
+  // whose backoff ends latest are kept; a dropped one ends soonest, so resending it early costs least (reviews 1, 2)
+  var ids = Object.keys(c.files).sort(function (a, b) { return (c.files[b].next || 0) - (c.files[a].next || 0); }).slice(0, 80);
+  props.deleteProperty('q47.files');
+  for (var k = 0; k < 4; k++) {
+    var part = {};
+    ids.slice(k * 20, k * 20 + 20).forEach(function (id) { part[id] = { next: c.files[id].next || 0, t: c.files[id].t || 0 }; });
+    set('q47.files.' + k, Object.keys(part).length ? part : null);
+  }
   set('q47.editWakes', c.editWakes);
   set('q47.ruleDDay', c.ruleDDay);
   set('q47.lastAnswer', c.lastAnswer);
+  set('q47.cancel', c.cancel.length ? c.cancel.slice(-20) : null);
+  set('q47.alarm', c.alarm.length ? c.alarm.map(function (l) { return l.slice(0, 200); }).slice(0, 8) : null);
 }
 
 // ---------------------------------------------------------------- helpers
@@ -155,7 +178,7 @@ function qPauseFiles_(q) {
       .filter(function (f) { return QUEUE.PAUSE_NAME.test(f.name); });
   } catch (e) {
     if (e.qCap) throw e;
-    q.pauseSearchFailed = true; q.notes.push('stopped pause search failed: ' + e.message);
+    q.pauseSearchFailed = true; q.alarmPartial = true; q.notes.push('stopped pause search failed: ' + e.message);
   }
   var edits = [], listed = false, more = false;
   try {
@@ -169,7 +192,7 @@ function qPauseFiles_(q) {
       if (QUEUE.EDIT_NAME.test(f.name)) edits.push(f);
       // a pause file the search has not indexed yet still counts (Drive search can lag the listing; review 1 M2)
       else if (QUEUE.PAUSE_NAME.test(f.name)) { if (!seen[f.id]) { pauses.push(f); seen[f.id] = true; } }
-      else q.misnamed.push(f.name);
+      else { q.misnamed.push(f.name); if (QUEUE.PAUSE_ANY.test(f.name)) q.badPause = true; }
     });
     pauses.sort(function (a, b) { return a.created - b.created || (a.name < b.name ? -1 : 1); });
     listed = true;
@@ -189,7 +212,7 @@ function qPauseFiles_(q) {
 // a pause file still in queue-edits, a refused one in stopped, or a failed search keeps the handout gate shut
 function qPauseRecount_(q) {
   var left = q.editQueue.filter(function (f) { return QUEUE.PAUSE_NAME.test(f.name) && !q.movedIds[f.id]; });
-  q.pauseWaiting = left.length > 0 || q.stoppedPauses.length > 0 || q.newStoppedPauses.length > 0 || q.pauseSearchFailed;
+  q.pauseWaiting = left.length > 0 || q.stoppedPauses.length > 0 || q.newStoppedPauses.length > 0 || q.pauseSearchFailed || q.badPause === true;
 }
 
 // ---------------------------------------------------------------- 2. the open assignment's file
@@ -227,12 +250,18 @@ function qNeon_(q) {
   var due = q.editQueue.filter(function (f) { var r = c.files[f.id]; return !r || (r.next && r.next <= now); });
   if (!rule && due.length) {
     if (c.paused) {
-      var unpause = due.some(function (f) { return QUEUE.PAUSE_NAME.test(f.name) && qPausedValue_(f) === 'false'; });
       var left = ctx.wakeLeft();
+      // a pause file's content is read only when it decides something (under 5 wakes left; review 2 m3)
+      var unpause = left < QUEUE.SLOT_RESERVE && left > 0 && due.some(function (f) {
+        if (!QUEUE.PAUSE_NAME.test(f.name)) return false;
+        qCheck_(q);
+        return qPausedValue_(f) === 'false';
+      });
       if (left >= QUEUE.SLOT_RESERVE || (unpause && left > 0)) rule = 'c';
-      else { q.editHold = 'tomorrow'; q.ruleWhy = unpause ? 'unpause waits for tomorrow (no queue wake left today)'
+      else { q.editHold = 'tomorrow'; q.ruleWhy = left === 0 && due.some(function (f) { return QUEUE.PAUSE_NAME.test(f.name); }) ? 'unpause waits for tomorrow (no queue wake left today)'
                                                           : 'queue edits wait: the last ' + QUEUE.SLOT_RESERVE + ' wakes are kept for slots'; }
     } else if (c.editWakes.n < QUEUE.EDIT_WAKES) rule = 'c';
+    else if (c.idle || !qFutureSlot_(q)) { q.editHold = 'tomorrow'; q.ruleWhy = 'queue edits wait for tomorrow: ' + QUEUE.EDIT_WAKES + ' edit wakes used today and no slot call coming'; }
     else { q.editHold = 'slot'; q.ruleWhy = 'queue edits wait for the next slot call: ' + QUEUE.EDIT_WAKES + ' edit wakes used today'; }
   }
   if (!rule && !c.paused && !c.idle && !qFutureSlot_(q) && c.ruleDDay !== day) rule = 'd';
@@ -297,9 +326,10 @@ function qEdit_(q, f) {
   if (r && r.transport) { q.notes.push('queue edit ' + f.name + ': transport error: ' + r.transport); throw qStop_(); }
   if (r && r.budget) { q.notes.push('queue wake budget used up: ' + f.name + ' waits'); throw qStop_(); }
   var status = r && r.status, rec = c.files[f.id] || { t: 0 };
-  if (r && typeof r.paused === 'boolean') qPausedFrom_(q, r.paused);
   // the record is dropped only once the file has moved; a file that could not move waits 30 minutes (review 1 m7)
   var hold = function () { rec.next = now + QUEUE.BACKOFF_MS; c.files[f.id] = rec; };
+  hold();
+  if (r && typeof r.paused === 'boolean') qPausedFrom_(q, r.paused);
   if (status === 'PASS' || status === 'ALREADY') {
     q.notes.push(f.name + ' ' + status + (r.applied != null ? ' (' + r.applied + ' changes)' : ''));
     hold();
@@ -340,13 +370,22 @@ function qPausedFrom_(q, paused) {
   if (c.paused !== paused) c.pausedChangedUtc = new Date(q.now).toISOString();
   c.paused = paused;
   if (paused && c.open && Date.parse(c.open.slot_utc) > q.now) {
-    var name = 'assignment__' + c.open.assignment_id + '.json';
+    if (c.cancel.indexOf(c.open.assignment_id) < 0) c.cancel.push(c.open.assignment_id);
     c.open = null;
-    qCheck_(q);
-    qList_(qFolder_(q, 'assignments').getFiles(), 200).files.forEach(function (f) {
-      if (f.name === name) qMove_(q, f, 'assignments', 'done');
-    });
   }
+}
+// files of cancelled assignments leave assignments; an id stays in q47.cancel until its file has moved (review 2 B1).
+// Drive only, no Neon; the first thing every run does, and again after the call session
+function qSweep_(q) {
+  var c = q.cache;
+  if (!c.cancel.length) return;
+  qCheck_(q);
+  var files = qList_(qFolder_(q, 'assignments').getFiles(), 200).files, left = [];
+  c.cancel.forEach(function (id) {
+    var f = files.filter(function (x) { return x.name === 'assignment__' + id + '.json'; })[0];
+    if (f && !qMove_(q, f, 'assignments', 'done')) left.push(id);
+  });
+  c.cancel = left;
 }
 
 // next_assignment's answer: cache refreshed; the assignments folder kept to the one open assignment's file
@@ -389,15 +428,16 @@ function qFileJson_(h) {
 
 // ---------------------------------------------------------------- 4. stop notes while paused
 
-function qStopNotes_(q) {
+function qStopNotes_(q, late) {
   var since = Math.max(q.now - QUEUE.STOP_NOTE_MS, Date.parse(q.cache.pausedChangedUtc || '') || 0);
   try {
-    qCheck_(q);
+    if (!late) qCheck_(q);                         // after a stopped run it still runs: one search, names only
     var d = new Date(q.now - QUEUE.STOP_NOTE_MS).toISOString();
     qList_(qFolder_(q, 'overnight').searchFiles('title contains "stop__" and modifiedDate > "' + d + '" and trashed = false'), 50).files
       .forEach(function (f) { if (/^stop__/.test(f.name) && f.created > since) q.stopNotes.push(f); });
   } catch (e) {
     if (e.qCap) throw e;
+    q.alarmPartial = true;
     q.notes.push('stop-note scan failed: ' + e.message);
   }
 }
@@ -408,7 +448,9 @@ function qAlarm_(q) {
   var out = [];
   if (q.cache.paused) q.stopNotes.forEach(function (f) { out.push('paused but a night run fired at ' + new Date(f.created).toISOString()); });
   q.stoppedPauses.concat(q.newStoppedPauses).forEach(function (f) { out.push('pause request refused: ' + f.name); });
-  q.misnamed.forEach(function (n) { out.push('queue-edits file not read (name must start qedit__ or qpause__): ' + n); });
+  q.misnamed.forEach(function (n) {
+    out.push('queue-edits file not read (name must start qedit__ or qpause__)' + (QUEUE.PAUSE_ANY.test(n) ? ', hand-outs blocked' : '') + ': ' + n);
+  });
   return out;
 }
 function qStatus_(q) {
@@ -442,7 +484,8 @@ function qNextDue_(q) {
 }
 // the next day's first writer run: 6:45am New York (writer.gs quiet hours end)
 function qTomorrowFirstRun_(now) {
-  var off = Date.parse(Utilities.formatDate(new Date(now), QUEUE.TZ, "yyyy-MM-dd'T'HH:mm:ss") + 'Z') - now;
+  var offAt = function (t) { return Date.parse(Utilities.formatDate(new Date(t), QUEUE.TZ, "yyyy-MM-dd'T'HH:mm:ss") + 'Z') - t; };
   var day = Utilities.formatDate(new Date(now + 24 * 3600000), QUEUE.TZ, 'yyyy-MM-dd');
-  return Date.parse(day + 'T06:45:00Z') - off;
+  var guess = Date.parse(day + 'T06:45:00Z') - offAt(now);
+  return Date.parse(day + 'T06:45:00Z') - offAt(guess);          // the offset of that morning (clock changes)
 }
