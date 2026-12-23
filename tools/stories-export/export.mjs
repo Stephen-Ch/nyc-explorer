@@ -33,7 +33,10 @@ if (args['no-previous'] && fs.existsSync(args.out)) stop(`--no-previous, but ${a
 let previous = null, previousHash = null;
 if (args.previous) {
   try { previous = JSON.parse(fs.readFileSync(args.previous, 'utf8')); } catch (e) { stop(`--previous ${args.previous} can't be read: ${e.message}`); }
-  if (!Array.isArray(previous?.groups) || !previous.groups.every(g => Array.isArray(g?.stories))) stop(`--previous ${args.previous} is not a stories export file`);
+  const isStory = s => typeof s?.id === 'string' && (s.text === null || typeof s.text === 'string');
+  // an empty or odd file has no texts to lose, so it would pass the check below without checking anything
+  if (previous?.version !== 1 || !Number.isInteger(previous.era) || !Array.isArray(previous.groups) || !previous.groups.length ||
+      !previous.groups.every(g => Array.isArray(g?.stories) && g.stories.length && g.stories.every(isStory))) stop(`--previous ${args.previous} is not a stories export file`);
   previousHash = sha256File(args.previous);      // before the first write: it may be the --out file
 }
 

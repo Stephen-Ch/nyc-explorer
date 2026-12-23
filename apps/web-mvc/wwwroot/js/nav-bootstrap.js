@@ -656,6 +656,8 @@
   // Typing in From or To replaces an earlier search-box pick. Values set by the page itself do not fire 'input'.
   fromInput.addEventListener('input', () => { clearGeoInputValues(geoFromInput); hideGeoList(true); });
   toInput.addEventListener('input', () => { clearGeoInputValues(geoToInput); hideGeoToList(true); });
+  // An answer still on its way was for the ends as they were before this edit.
+  [fromInput, toInput, geoFromInput, geoToInput].forEach((input) => input.addEventListener('input', () => { findNumber += 1; }));
   if (typeof window.__nycOnEra === 'function') {
     window.__nycOnEra(() => {
       const kept = lastSegment;

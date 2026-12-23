@@ -142,6 +142,24 @@ test.describe('Panel plan 3 — Find Route uses the newest From and To', () => {
     }
   });
 
+  test('editing any of the four boxes drops an answer that is still on its way', async ({ page }) => {
+    for (const box of ['route-from', 'route-to', 'geo-from', 'geo-to']) {
+      await open(page);
+      await pickTrip(page);
+      await page.evaluate(() => { (window as any).__hold = true; });
+      await find(page);
+      await page.waitForFunction(() => (window as any).__held.length === 1);
+      const url = page.url();
+      await page.getByTestId(box).fill('Un');
+      await page.evaluate(async () => {
+        (window as any).__held.forEach((go: () => void) => go());
+        await new Promise((r) => setTimeout(r, 200));
+      });
+      await expect(line(page)).toHaveCount(0);
+      expect(page.url()).toBe(url);
+    }
+  });
+
   test('Back to the empty page drops an answer that is still on its way', async ({ page }) => {
     await open(page);
     await pickTrip(page);

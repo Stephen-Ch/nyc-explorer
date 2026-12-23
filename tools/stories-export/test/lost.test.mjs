@@ -93,11 +93,17 @@ test('every run lists the stories without text, also a first export', () => {
 test('a previous file that is missing, unreadable, not an export or of another era stops the run', () => {
   const w = world().first();
   fs.writeFileSync(w.f('broken.json'), '{'); fs.writeFileSync(w.f('other.json'), '{"a":1}'); fs.writeFileSync(w.f('null.json'), 'null');
-  fs.writeFileSync(w.f('1902.json'), JSON.stringify({ version: 1, era: 1902, groups: [] }));
+  fs.writeFileSync(w.f('1902.json'), JSON.stringify({ version: 1, era: 1902, groups: [{ stories: [{ id: 'ST9', text: null }] }] }));
   stops(w, ['--previous', w.f('none.json')], 2, /can't be read/);
   stops(w, ['--previous', w.f('broken.json')], 2, /can't be read/);
   stops(w, ['--previous', w.f('other.json')], 2, /not a stories export file/);
   stops(w, ['--previous', w.f('null.json')], 2, /not a stories export file/);
+  const good = JSON.parse(fs.readFileSync(w.out, 'utf8')), noText = structuredClone(good);
+  delete noText.groups[0].stories[0].text;
+  for (const bad of [{ ...good, groups: [] }, { ...good, version: undefined }, { ...good, era: undefined }, { ...good, groups: [{ stories: [] }] }, noText]) {
+    fs.writeFileSync(w.f('bad.json'), JSON.stringify(bad));
+    stops(w, ['--previous', w.f('bad.json')], 2, /not a stories export file/);
+  }
   stops(w, ['--previous', w.f('1902.json')], 2, /era 1902, this export is for 1877/);
 });
 
