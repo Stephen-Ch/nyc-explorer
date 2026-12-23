@@ -1,0 +1,89 @@
+{
+ "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix.",
+ "fixes": [
+  {
+   "id": "ST773",
+   "where": "hook",
+   "old": "ruled on 24 November 1885",
+   "new": "ruled on 23 November 1885"
+  },
+  {
+   "id": "ST773",
+   "where": "text",
+   "old": "On 24 November 1885 Judge O'Gorman",
+   "new": "On 23 November 1885 Judge O'Gorman"
+  },
+  {
+   "id": "ST877",
+   "where": "hook",
+   "old": "Rev. Dr. Charles H. Robinson",
+   "new": "Rev. Dr. Charles S. Robinson"
+  },
+  {
+   "id": "ST877",
+   "where": "text",
+   "old": "Rev. Dr. Charles H. Robinson",
+   "new": "Rev. Dr. Charles S. Robinson"
+  },
+  {
+   "id": "SZ-S81e3d7",
+   "where": "text",
+   "old": "on a raft before he was rescued",
+   "new": "on an overturned lifeboat before he was rescued"
+  },
+  {
+   "id": "ST397",
+   "where": "text",
+   "old": ", and said it would seat an audience of three thousand",
+   "new": ""
+  },
+  {
+   "id": "ST064",
+   "where": "hook",
+   "old": ", eleven feet tall and holding the Emancipation Proclamation,",
+   "new": ", holding the Emancipation Proclamation,"
+  },
+  {
+   "id": "ST399",
+   "where": "hook",
+   "old": "William Elliott Griffis",
+   "new": "William Elliot Griffis"
+  },
+  {
+   "id": "ST399",
+   "where": "text",
+   "old": "William Elliott Griffis",
+   "new": "William Elliot Griffis"
+  },
+  {
+   "id": "B2-K47aa91",
+   "where": "text",
+   "old": "The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+   "new": "The Masons opened a new hall next door, on West 24th Street, in 1909, and then replaced this one with an office building, finished in 1913, whose rents help pay for their charities (Wikipedia, \"Masonic Hall (Manhattan)\")."
+  },
+  {
+   "id": "B2-K048487",
+   "where": "text",
+   "old": "It gave no price, and said only that Ewing was from Pittsburgh.",
+   "new": "It gave no price, and said only that Ewing was from Pittsburgh. The city's landmarks report instead names the buyer as Herbert Du Puy, a Pittsburgh industrialist."
+  },
+  {
+   "id": "ST418",
+   "where": "hook",
+   "old": "formerly pastor of the Church of the Redemption",
+   "new": "pastor of the Church of the Redemption"
+  },
+  {
+   "id": "ST418",
+   "where": "text",
+   "old": "formerly pastor of the Church of the Redemption",
+   "new": "pastor of the Church of the Redemption"
+  },
+  {
+   "id": "B2-K886433",
+   "where": "hook",
+   "old": "$22,739",
+   "new": "about $22,700"
+  }
+ ]
+}

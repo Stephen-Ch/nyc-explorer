@@ -81,6 +81,18 @@ function applyFactfix(d) {
     factSeen.add(s.id);
   }
 }
+// b18 small fixes (Stephen "Yes, all 10" Dec 23 12:48Z): exact phrase swaps, each must match once.
+const B18 = JSON.parse(fs.readFileSync(new URL('./polish/b18-fixes.json', import.meta.url), 'utf8')).fixes;
+const b18Seen = new Map();
+function applyB18(d) {
+  for (const g of d.groups) for (const s of g.stories) for (const [i, f] of B18.entries()) {
+    if (f.id !== s.id) continue;
+    const v = s[f.where] || '';
+    if (v.split(f.old).length !== 2) die(`b18: ${f.id} ${f.where} phrase found ${v.split(f.old).length - 1} times`);
+    s[f.where] = v.replace(f.old, () => f.new); if (f.where === 'hook') delete s.short_hook;
+    b18Seen.set(i, (b18Seen.get(i) || 0) + 1);
+  }
+}
 function applyFiveWs(d) {
   for (const g of d.groups) {
     g.stories = g.stories.filter((st) => { if (FW.drop.includes(st.id)) { fwSeen.set(st.id, (fwSeen.get(st.id) || 0) + 1); return false; } return true; });
@@ -117,6 +129,7 @@ function withTags(era) {
   applyStoryfix(d);
   applyPolish(d);
   applyFactfix(d);
+  applyB18(d);
   applyNamefix(d, era);
   return JSON.stringify(d, null, 2) + (raw.endsWith('\n') ? '\n' : '');
 }
@@ -174,6 +187,7 @@ for (const [rel, make] of FILES) {
   list.push(`${crypto.createHash('sha256').update(data).digest('hex')}  ${rel}`);
 }
 for (const id of [...Object.keys(FW.replace), ...FW.drop]) if (fwSeen.get(id) !== 1) die(`Five Ws: ${id} found ${fwSeen.get(id) || 0} times`);
+B18.forEach((f, i) => { if (b18Seen.get(i) !== 1) die(`b18: ${f.id} ${f.where} applied ${b18Seen.get(i) || 0} times`); });
 for (const id of Object.keys(FACTFIX)) if (!factSeen.has(id)) die(`Factfix: ${id} not found`);
 for (const id of Object.keys(POLISH)) if (!polishSeen.has(id)) die(`Polish: ${id} not found`);
 for (const id of Object.keys(STORYFIX)) if (!storyfixSeen.has(id)) die(`Story fix: ${id} not found`);
