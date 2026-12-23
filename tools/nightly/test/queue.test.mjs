@@ -388,7 +388,9 @@ test('10: the 5 s cap is checked before each call; a slow call over the cap stil
     'the move after the slow call is itself a Drive call past the cap: it waits');
   assert.equal(r.capHit, true);
   s.d.callMs = 300; s.later(10); s.tick();
-  assert.equal(s.d.edits.filter(n => n === 'qedit__20261210-1201__stephen.json').length, 2, 'sent again: ALREADY on the real door');
+  assert.equal(s.d.edits.filter(n => n === 'qedit__20261210-1201__stephen.json').length, 1, 'the unmoved file waits 30 minutes');
+  s.later(21); s.tick();
+  assert.equal(s.d.edits.filter(n => n === 'qedit__20261210-1201__stephen.json').length, 2, 'sent again: ALREADY on the real door, then moved');
 });
 
 test('S22: a writer run 9 minutes late and one skipped still decide the slot inside S - 40 to S + 2; two skipped plus one late lose it', () => {
@@ -424,4 +426,91 @@ test('M5 (amendment 1): an idle answer writes no assignment file and keeps no ca
   assert.match(r.statusText, /idle: nothing: queue finished/);
   s.later(10); s.tick();
   assert.equal(s.calls('next_assignment').length, 1, 'idle: no more wakes');
+});
+
+// ---- fresh review 1 (PR B): each test failed on the first queue.gs ----
+
+test('review B1, S16: a pause applied while the handout gate is shut still moves the cancelled assignment file at once; no rewrite while paused', () => {
+  const s = world();
+  s.prime();
+  s.at('2026-12-11T00:05:00Z');
+  s.tick();
+  assert.deepEqual(s.names('assignments'), ['assignment__A1.json']);
+  s.drop('qpause__20261210-1910__stephen.json', qpause(true));
+  s.pendingResults = ['A0'];                      // the gate is shut: no next_assignment this run
+  s.later(5); s.tick();
+  assert.equal(s.calls('next_assignment').length, 1);
+  assert.deepEqual(s.names('assignments'), []);
+  assert.equal(s.w.props['q47.open'], undefined);
+  s.later(40); s.tick();
+  assert.deepEqual(s.names('assignments'), [], 'never rewritten while paused');
+});
+
+test('review M2: a pause file the listing sees but the search has not indexed still blocks the hand-out and is sent first', () => {
+  const s = world();
+  s.prime();
+  s.w.searchError = () => false;
+  const realSearch = s.F['queue-edits'].searchFiles;
+  s.F['queue-edits'].searchFiles = () => ({ hasNext: () => false, next: () => null });   // search lags: finds nothing
+  s.drop('qedit__20261210-1800__stephen.json', qedit());
+  s.drop('qpause__20261210-1905__stephen.json', qpause(true));
+  s.at('2026-12-11T00:10:00Z');
+  s.awake = true;
+  s.tick();
+  assert.equal(s.d.edits[0], 'qpause__20261210-1905__stephen.json');
+  assert.deepEqual(s.names('assignments'), []);
+  s.F['queue-edits'].searchFiles = realSearch;
+});
+
+test('review M3: a Drive error after an answer still saves the cache: no second wake for the same assignment; rule d stays once a day', () => {
+  const s = world();
+  s.prime();
+  s.at('2026-12-11T00:05:00Z');
+  const real = s.F.assignments.createFile;
+  s.F.assignments.createFile = () => { throw new Error('Drive create failed'); };
+  let r = s.tick();
+  assert.match(r.statusText, /tick stopped: Drive create failed/);
+  assert.equal(JSON.parse(s.w.props['q47.open']).assignment_id, 'A1');
+  s.F.assignments.createFile = real;
+  s.later(10); s.tick();
+  assert.equal(s.d.wakes, 1);
+  assert.deepEqual(s.names('assignments'), ['assignment__A1.json'], 'rewritten from the saved cache');
+  const t = world(); t.prime({ 'q47.slots': '[]' });
+  t.F.assignments.getFiles = () => { throw new Error('Drive listing failed'); };
+  for (let i = 0; i < 3; i++) { t.tick(); t.later(10); }
+  assert.equal(t.d.wakes, 1, 'rule d once a day even when the run fails after the call');
+});
+
+test('review M4: a failed listing keeps every 30-minute backoff', () => {
+  const s = world({ paused: true });
+  s.prime();
+  s.d.override.put_queue_edit = () => ({ status: 'RETRY', reason: 'lock timeout' });
+  s.drop('qedit__20261210-1300__stephen.json', qedit());
+  s.tick();
+  assert.equal(s.calls('put_queue_edit').length, 1);
+  const real = s.F['queue-edits'].getFiles;
+  s.F['queue-edits'].getFiles = () => { throw new Error('Drive listing failed'); };
+  s.later(5); s.tick();
+  s.F['queue-edits'].getFiles = real;
+  s.later(5); s.tick();
+  assert.equal(s.calls('put_queue_edit').length, 1, 'still in backoff at +10 minutes');
+});
+
+test('review m5, 10: with 0 wakes left an unpause is not tried and nextDueUtc is the next day\'s first writer run (6:45am New York)', () => {
+  const s = world({ paused: true });
+  s.prime();
+  s.d.wakes = 8;
+  s.drop('qpause__20261210-1300__stephen.json', qpause(false));
+  const r = s.tick();
+  assert.equal(r.nextDueUtc, '2026-12-11T11:45:00.000Z');
+});
+
+test('review m6: the file records stay under 2 KB with many files in backoff', () => {
+  const s = world({ paused: true });
+  s.prime();
+  s.d.override.put_queue_edit = () => ({ status: 'RETRY', reason: 'lock timeout' });
+  s.d.cap = 1000;
+  for (let i = 0; i < 60; i++) s.drop(`qedit__20261210-1200__e${i}.json`, qedit());
+  for (let i = 0; i < 25; i++) { s.tick(); s.later(10); }
+  assert.ok(s.w.props['q47.files'].length < 2048, String(s.w.props['q47.files'].length));
 });
