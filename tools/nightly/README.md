@@ -54,6 +54,11 @@ Session start (NYC): Claude reads both tabs of the status sheet (`status`, `alar
   `STORIES,DELIGHTS,INDEX,STORY_TEXT,PLACE_HOOKS,PEOPLE,NAME_LINKS,NUMBER_MAP,AREAS,AREA_HOOKS`, and the session-check
   `expected` list the same, in the same hour the tabs are enabled. Until then both stay at 8.
 
+## Big change warning (panel plan 2)
+When one copy replaces at least 20 rows and at least 5% of the rows sent, the copy still goes ahead and the status row gets a
+`big change in <TAB>: ...` line in the stuck-claim column, repeated in each later row until the next 7:00am, so the alarm
+emails it. Normal after a planned big edit or a repair; otherwise the tab may be wrecked (old versions are kept).
+
 To pause: Script Property `paused` = yes in the export project (stops `nightly`, `verifyNow`, `selfTest` and `drillStop`). `verifyNow` writes verify rows only after a fresh copy came back good for every tab. To shut the door at once: `REVOKE nyc_loader FROM authenticator` (attended).
 
 ## Plan 47 stage 4: the writer (part 1 PR 2)
@@ -71,6 +76,8 @@ C8). Until then nothing here runs: the writer is installed with `writer_paused` 
 
 - Pins: the writer refuses before any call when `DB_URL`, `TRACKER_ID` or `STATUS_SHEET_ID` name anything but the pins, when
   the folders are not pinned, and after its first call when `api.whoami()` is not the pinned environment.
+- `mirrorCheck` names files still waiting in `results` and `edits`: a good name made before 12:25am today, or any other name over
+  60 minutes old (up to 10 names per folder, in the problem column the 7:00am alarm emails). It moves and renames nothing.
 - Token: role `nyc_writer`, sub `nyc-writer` (same key, kid and audience as the export).
 - `export.gs`: leaves writer-owned tabs out of the to-do, the verify tools and its own all-good (`tonight()` now names each
   tab's `owner`); marks them `o:"w"` in the status row. The night lock wait is 30 seconds.

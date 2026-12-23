@@ -28,7 +28,7 @@ function exportWorld({ files = ['export.gs'], owner = 'writer', now = '2026-12-1
     if (fn === 'tonight') return { code: 200, json: { export_group: '2026-12-10', statement_timeout: '8s', open_batches: [],
       tabs: Object.entries(state).map(([tab, s]) => ({ tab, status: s, hours_since_good: GOOD.includes(s) || s === 'MIRROR_OK' ? 0.2 : null,
         copy_id: 'c-20261210T060500Z-abcd1234', ...(withOwner ? { owner: tab === 'STORIES' ? owner : 'copy' } : {}) })) } };
-    if (fn === 'put_tab') { puts.push(body); state[body.tab] = 'PASS'; return { code: 200, json: { status: 'PASS' } }; }
+    if (fn === 'put_tab') { puts.push(body); state[body.tab] = 'PASS'; return { code: 200, json: { status: 'PASS', counts: { tab_rows_retired: 0 } } }; }
     return { code: 200, json: { status: 'LOGGED', count: 1 } };
   };
   const ctx = files.length === 1 ? load(w, files[0]) : loadAll(w, files);

@@ -166,10 +166,27 @@ export function newestTexts(rows) {
   return out;
 }
 
+const textOk = t => /^ok\b/i.test(t.style_check.trim());
+// Why a story goes out without its text (panel plan 3, A34). Leaving out a failed text is on purpose; saying nothing was not.
+function noTextReason(newest, rows) {
+  if (!newest) return 'no text row';
+  const older = rows.filter(r => r !== newest && textOk(r) && r.story_text.trim()).map(r => r.run_id).sort().pop();
+  return (textOk(newest) ? `newest text ok but blank (${newest.run_id})` : `newest text not ok (${newest.run_id}: "${newest.style_check.trim()}")`) +
+    (older ? `; an older ok text exists (${older})` : '');
+}
+
+/** The ids that had a text in the previous export file and have none in the new groups (also when the story is gone). */
+export function lostTexts(previous, groups) {
+  const withText = gs => new Set(gs.flatMap(g => g.stories).filter(s => String(s.text ?? '').trim()).map(s => s.id));
+  const now = withText(groups);
+  return [...withText(previous.groups)].filter(id => !now.has(id)).sort();
+}
+
 export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, latlonCsv, eraNamesCsv, indexCsv, extraInterestsCsv }) {
   const { era, ids } = readList(storyList);
   const stories = uniqueBy(readCsv(storiesCsv, 'stories'), 'story_id', 'stories');
-  const newestText = newestTexts(readCsv(storyTextCsv, 'text'));
+  const textRows = readCsv(storyTextCsv, 'text');
+  const newestText = newestTexts(textRows);
   const key = r => r.kind + '|' + r.id;
   const points = uniqueBy(readCsv(pointsCsv, 'points').map(r => ({ ...r, k: key(r) })), 'k', 'points');
   const latlon = uniqueBy(readCsv(latlonCsv, 'latlon').map(r => ({ ...r, k: key(r) })), 'k', 'latlon');
@@ -179,7 +196,7 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
   const interests = indexCsv ? readInterests(indexCsv, era) : null;
   // Plan 64: extra tags only when the tags file is given (export.mjs always gives it).
   const extra = extraInterestsCsv ? readExtra(extraInterestsCsv, era, points) : null;
-  const dropped = [], linksDropped = [], groups = new Map();
+  const dropped = [], linksDropped = [], noText = [], groups = new Map();
   for (const id of ids) {
     const s = stories.get(id);
     if (!s) throw new Error(`${id}: listed but not in STORIES pull`);
@@ -198,7 +215,8 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
     const link = cleanLink(s.original_link);
     if (!link) linksDropped.push({ id, link: s.original_link });
     const t = newestText.get(id);
-    const text = t && /^ok\b/i.test(t.style_check.trim()) && t.story_text.trim() ? t.story_text : null;
+    const text = t && textOk(t) && t.story_text.trim() ? t.story_text : null;
+    if (!text) noText.push({ id, reason: noTextReason(t, textRows.filter(x => x.story_id === id)) });
 
     if (!groups.has(gid)) {
       const lat = gl.lat.trim() === '' ? NaN : Number(gl.lat), lng = gl.lon.trim() === '' ? NaN : Number(gl.lon);
@@ -223,7 +241,7 @@ export function exportStories({ storyList, storiesCsv, storyTextCsv, pointsCsv, 
   }
   const sorted = [...groups.values()].sort((a, b) => a.id.localeCompare(b.id));
   for (const g of sorted) g.stories.sort((a, b) => a.id.localeCompare(b.id));
-  return { version: 1, era, groups: sorted, dropped, linksDropped, namesReplaced, extraSkipped };
+  return { version: 1, era, groups: sorted, dropped, linksDropped, noText, namesReplaced, extraSkipped };
 }
 
 // ---------------------------------------------------------------- plan 60: hashes and the all-era file

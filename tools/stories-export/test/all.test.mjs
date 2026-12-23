@@ -102,7 +102,7 @@ test('CLI: --all-out writes stories-all.v1.json and a manifest with the SHA-256 
   const extra = path.join(w.dir, 'extra.csv');
   fs.writeFileSync(extra, 'era,place_id,slugs\n');
   execFileSync(process.execPath, [path.join(HERE, '..', 'export.mjs'), '--story-list', w.list, '--stories', w.args.storiesCsv, '--story-text', w.args.storyTextCsv,
-    '--points', w.args.pointsCsv, '--latlon', w.args.latlonCsv, '--era-names', w.names, '--index', index, '--extra-interests', extra, '--out', out, '--areas', w.args.areasCsv, '--area-hooks', w.args.areaHooksCsv, '--all-out', all], { encoding: 'utf8' });
+    '--points', w.args.pointsCsv, '--latlon', w.args.latlonCsv, '--era-names', w.names, '--index', index, '--extra-interests', extra, '--out', out, '--areas', w.args.areasCsv, '--area-hooks', w.args.areaHooksCsv, '--all-out', all, '--no-previous'], { encoding: 'utf8' });
   const m = JSON.parse(fs.readFileSync(out + '.manifest.json', 'utf8'));
   const want = inputHashes({ 'story-list': w.list, stories: w.args.storiesCsv, 'story-text': w.args.storyTextCsv, points: w.args.pointsCsv,
     latlon: w.args.latlonCsv, 'era-names': w.names, index, 'extra-interests': extra, areas: w.args.areasCsv, 'area-hooks': w.args.areaHooksCsv });

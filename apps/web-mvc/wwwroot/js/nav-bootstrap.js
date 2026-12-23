@@ -115,7 +115,7 @@
     poiError.style.removeProperty('display');
   };
   
-  let currentList = [], deepLinkPending = true, lastSegment = [], mapEventsBound = false, isPopState = false, shareActive = false, poiErrorState = window.__nycPoiErrorState ?? null;
+  let currentList = [], deepLinkPending = true, lastSegment = [], mapEventsBound = false, isPopState = false, shareActive = false, findNumber = 0, poiErrorState = window.__nycPoiErrorState ?? null;
   
   const syncShareState = () => {
     if (!shareButton) return;
@@ -297,6 +297,7 @@
       if (!overlayContainer || filtered.length < 2 || !mapInstance || typeof mapInstance.latLngToContainerPoint !== 'function') { lastSegment = []; return; }
       if (!mapEventsBound && typeof mapInstance.on === 'function') { ['move', 'zoom', 'resize'].forEach((evt) => mapInstance.on(evt, () => lastSegment.length >= 2 && drawRouteGraphics(lastSegment))); mapEventsBound = true; }
       lastSegment = filtered.map((poi) => poi);
+      if (typeof window.__nycGetEra === 'function' && window.__nycGetEra() !== 'today') return; // kept, drawn again on return to Today
       const bounds = overlayContainer.getBoundingClientRect();
       const viewport = {
         width: bounds.width || overlayContainer.clientWidth || 1,
@@ -551,7 +552,7 @@
       pushGeoHistory(fromGeo, toGeo);
       return true;
     },
-    attemptProviderRoute = async () => {
+    attemptProviderRoute = async (isStale) => {
       if (!hasGeoSelection(geoFromInput) || !hasGeoSelection(geoToInput)) return false;
       const adapter = window.App?.adapters?.route;
       const findFn = typeof adapter?.find === 'function' ? adapter.find : null;
@@ -564,10 +565,12 @@
         const raw = findFn
           ? await (findFn.length >= 1 ? findFn({ from: fromGeo, to: toGeo }) : findFn(fromGeo, toGeo))
           : await (pathFn.length >= 2 ? pathFn(fromGeo, toGeo) : pathFn({ from: fromGeo, to: toGeo }));
+        if (isStale()) return true;
         const normalized = normalizeRouteResult(raw);
         if (!normalized || (!normalized.path.length && !normalized.steps.length)) return false;
         return renderProviderRoute(normalized, fromGeo, toGeo);
       } catch (error) {
+        if (isStale()) return true;
         if (error && (error.name === 'ProviderTimeoutError' || error.code === 'TIMEOUT')) {
           handleAdapterFailure();
           return true;
@@ -576,6 +579,9 @@
       }
     },
     applySegment = async () => {
+      findNumber += 1;
+      const mine = findNumber;
+      const isStale = () => mine !== findNumber; // a newer Find was clicked: drop this answer
       const fromValue = (fromInput.value ?? '').trim();
       const toValue = (toInput.value ?? '').trim();
       const fromHasCoords = hasGeoSelection(geoFromInput);
@@ -592,9 +598,10 @@
         return;
       }
       const segmentResult = await getSegment(base, fromValue, toValue);
+      if (isStale()) return;
       const seg = Array.isArray(segmentResult?.steps) ? segmentResult.steps : [];
-      const providerHandled = await attemptProviderRoute();
-      if (providerHandled) return;
+      const providerHandled = await attemptProviderRoute(isStale);
+      if (providerHandled || isStale()) return;
       if (!seg.length) {
         if (segmentResult?.adapterFailed) {
           handleAdapterFailure();
@@ -646,6 +653,20 @@
   updatePoiErrorState(poiErrorState);
   if (typeof pois !== 'undefined' && Array.isArray(pois)) currentList = pois;
   
+  // Typing in From or To replaces an earlier search-box pick. Values set by the page itself do not fire 'input'.
+  fromInput.addEventListener('input', () => { clearGeoInputValues(geoFromInput); hideGeoList(true); });
+  toInput.addEventListener('input', () => { clearGeoInputValues(geoToInput); hideGeoToList(true); });
+  // An answer still on its way was for the ends as they were before this edit.
+  [fromInput, toInput, geoFromInput, geoToInput].forEach((input) => input.addEventListener('input', () => { findNumber += 1; }));
+  if (typeof window.__nycOnEra === 'function') {
+    window.__nycOnEra(() => {
+      const kept = lastSegment;
+      if (kept.length < 2) return;
+      clearRouteGraphics();
+      drawRouteGraphics(kept);
+    });
+  }
+  
   findButton.addEventListener('click', async (event) => {
     event.preventDefault();
     await applySegment();
@@ -664,6 +685,7 @@
       findButton.dispatchEvent(new Event('click', { bubbles: true }));
       isPopState = false;
     } else {
+      findNumber += 1; // an answer still on its way belongs to the page we left
       clearRouteUI('Select both From and To to see steps.');
     }
   });

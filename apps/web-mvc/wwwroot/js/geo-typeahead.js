@@ -87,7 +87,13 @@
       currentOptions = [];
       activeIndex = -1;
       setFromExpanded(false);
-      if (clearStatus) setStatus('');
+      if (clearStatus) {
+        // also drop a search that is waiting or on its way, or its answer would open the list again
+        if (geoSearchTimer) global.clearTimeout(geoSearchTimer);
+        geoSearchTimer = 0;
+        geoQueryId++;
+        setStatus('');
+      }
     };
     hideFromList();
 
@@ -223,7 +229,13 @@
       geoToOptions = [];
       geoToActiveIndex = -1;
       setToExpanded(false);
-      if (clearStatus) setStatus('');
+      if (clearStatus) {
+        // also drop a search that is waiting or on its way, or its answer would open the list again
+        if (geoToSearchTimer) global.clearTimeout(geoToSearchTimer);
+        geoToSearchTimer = 0;
+        geoToQueryId++;
+        setStatus('');
+      }
     };
     hideToList();
 

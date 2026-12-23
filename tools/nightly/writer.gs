@@ -37,6 +37,7 @@ var WRITER = {
   CAPS: { part1: 18, queue: 8 },
   QUIET_FROM: 45, QUIET_TO: 405,   // minutes after midnight New York: no writer run 0:45 to 6:45am
   HEARTBEAT_HOURS: 8,
+  STRAY_MS: 3600000,        // mirrorCheck names an inbox file with an unknown name after 60 minutes
   TIMEOUT_S: 30,
   CHUNK_ROWS: 200,          // rows per write in rebuildTab
   FOLDERS: ['results', 'results/done', 'results/stopped', 'edits', 'edits/done', 'edits/stopped',
@@ -771,7 +772,7 @@ function wTrackerHashes_(cfg, tab) {
   return out;
 }
 
-/** The problems mirrorCheck puts in the stuck-claim column (contract C7): health, inbox stopped folders, backoff, logs,
+/** The problems mirrorCheck puts in the stuck-claim column (contract C7): health, inbox stopped folders, files still waiting, backoff, logs,
  *  wake budgets, fence, queue_alarm(), and the tick's stored alarmText (no Neon for that). */
 function wHealthProblems_(run, cfg, health) {
   var props = run.props, out = [], now = Date.now();
@@ -796,6 +797,24 @@ function wHealthProblems_(run, cfg, health) {
       while (it.hasNext()) names.push(it.next().getName());     // files only: stopped/seen is a subfolder
       if (names.length) out.push(key + ': ' + names.slice(0, 10).join(', ') + (names.length > 10 ? ' and ' + (names.length - 10) + ' more' : ''));
     } catch (e) { out.push(key + ' not listed: ' + e.message); }
+  });
+  // files still waiting in the inbox. A good name: made before 12:25am today, so a writer run (until 0:45am) had its chance.
+  // Any other name the writer never takes: over 60 minutes old (a stage file is renamed within its run).
+  // Made time only: a failed move rewrites the description first, which may refresh the modified time.
+  var cutoff = Utilities.formatDate(new Date(now), TZ, 'yyyy-MM-dd') + ' 00:25';
+  [['results', WRITER.RESULT_NAME], ['edits', WRITER.EDIT_NAME]].forEach(function (f) {
+    try {
+      var it = DriveApp.getFolderById(WRITER_PINS.folders[f[0]]).getFiles(), names = [];
+      while (it.hasNext()) {
+        var file = it.next(), name = file.getName(), made = file.getDateCreated(), known = f[1].test(name);
+        if (known ? Utilities.formatDate(made, TZ, 'yyyy-MM-dd HH:mm') >= cutoff : now - made.getTime() <= WRITER.STRAY_MS) continue;
+        names.push(name.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').slice(0, 100) + (known ? '' : ' (name not recognized)'));
+      }
+      if (names.length) {
+        out.push(f[0] + ': ' + names.length + ' file' + (names.length > 1 ? 's' : '') + ' still waiting: ' + names.slice(0, 10).join(', ') +
+          (names.length > 10 ? ' and ' + (names.length - 10) + ' more' : ''));
+      }
+    } catch (e) { out.push(f[0] + ' not listed: ' + e.message); }
   });
   var all = props.getProperties(), backoff = [];
   Object.keys(all).forEach(function (k) {

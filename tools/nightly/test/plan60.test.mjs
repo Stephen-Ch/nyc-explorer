@@ -52,7 +52,7 @@ function setup({ now = '2026-12-01T06:05:00Z', enabled = TEN_DB_ORDER, replies =
         hours_since_good: GOOD.includes(state[t]) ? 0.1 : null })) } };
     if (fn === 'put_tab') {
       puts.push(body);
-      const r = (replies[body.tab] || []).shift() || { code: 200, json: { status: 'PASS' } };
+      const r = (replies[body.tab] || []).shift() || { code: 200, json: { status: 'PASS', counts: { tab_rows_retired: 0 } } };
       if (r.code === 200 && GOOD.includes(r.json.status)) state[body.tab] = r.json.status;
       return r;
     }
