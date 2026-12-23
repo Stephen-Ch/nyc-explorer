@@ -66,7 +66,8 @@ C8). Until then nothing here runs: the writer is installed with `writer_paused` 
 | `constants.gs` | production project only | Pins: endpoint, tracker, status sheet, inbox folders (folders filled at install) |
 | `rehearsal/constants.gs` | "NYC rehearsal 2" project only | Rehearsal pins (Neon project nyc-rehearsal, SCRATCH tracker, rehearsal status sheet and folders); tracker name must start `SCRATCH-` |
 | `rehearsal/harness.gs` | "NYC rehearsal 2" project only | Rehearsal rebuild proofs from the editor: `rehearsalWhoami` (P3c), `rehearsalS7b` (P3d), `exportRehearsal` (P3e). Refuses unless the pins match and `TOKEN.kid` is `nyc-rehearsal-2` (the one hand edit; key `db/jwks/nyc-rehearsal-2.json`) |
-| `queue.gs` | both | Stub queue tick (part 2 replaces it at cutover item 10) |
+| `queue.gs` | rehearsal (production from cutover item 10) | The queue tick (plan 47 part 2 section 4): pause and queue edit files to `api.put_queue_edit`, `api.next_assignment`, the assignment file, stop notes while paused. Tests: `test/queue.test.mjs` (shim), `test/queue.db.test.mjs` (real 0010 door) |
+| `queue.stub.gs` | production (pasted as `queue.gs`) | Stub queue tick, kept in production until cutover item 10 (part 2 section 12); the writer tests load it |
 
 - Pins: the writer refuses before any call when `DB_URL`, `TRACKER_ID` or `STATUS_SHEET_ID` name anything but the pins, when
   the folders are not pinned, and after its first call when `api.whoami()` is not the pinned environment.
