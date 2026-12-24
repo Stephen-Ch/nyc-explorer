@@ -6,7 +6,12 @@ import bpy  # first: it brings bmesh and mathutils with it
 import bmesh
 from mathutils import Vector
 
+import grime
+
 HERE = os.path.dirname(os.path.abspath(__file__))
+WORN = os.environ.get('KIT_WEAR', '1') != '0'      # Dec 24 2026: every surface as worn as Stephen picked (grime.py); 0 = clean, as before
+WORN_AT = ''        # folder with the worn pictures that street.py makes
+SHIFT = 0.          # metres the worn pictures are moved sideways, so that two houses never show the same stains
 # name: picture set (base = the set its bump and roughness come from; bake.py makes the colored ones), colour, roughness, metres per picture, bump strength, roughness picture, metal, glass
 MATERIALS = {
     'brick': dict(tex='brick', tile=4., rtex=True, nor=.9),
@@ -34,6 +39,14 @@ MATERIALS = {
     'linen': dict(col=(.72, .68, .58), rough=.95),
     'roof': dict(col=(.09, .085, .08), rough=.7),
     'dark': dict(col=(.012, .012, .013), rough=.35),
+    'dung': dict(col=(.075, .05, .022), rough=.95),
+    'straw': dict(col=(.36, .27, .115), rough=.85),
+    'rubbish': dict(col=(.11, .085, .06), rough=.95),
+    'ash': dict(col=(.13, .125, .118), rough=1.),
+    'old_wood': dict(col=(.135, .072, .036), rough=.85),
+    'hoop': dict(col=(.035, .028, .024), rough=.7),
+    'flags': dict(tex='bluestone', tile=2.4, rough=.85, nor=.7),
+    'streak': dict(col=(.045, .036, .028), rough=.95),
     'glass': dict(col=(.97, 1, .985), rough=0., tile=1.3, nor=.12, glass=True),
 }
 
@@ -61,6 +74,9 @@ def materials(textures):
                 t.image.colorspace_settings.name = 'Non-Color'
             return t.outputs[0]
         tex = s.get('tex')
+        if WORN and n in grime.ALL:
+            grime.connect(nt, b, n, s, WORN_AT)
+            continue
         if tex:
             nt.links.new(img(tex + '_diff.jpg', 1), b.inputs['Base Color'])
         if s.get('rtex'):
@@ -78,7 +94,7 @@ def materials(textures):
 
 class Part:
     def __init__(s, name, mat, bevel=0, flat=False):
-        s.n, s.m, s.b, s.flat, s.v, s.f, s.bow, s.split = name, mat, bevel, flat, [], [], None, True
+        s.n, s.m, s.b, s.flat, s.v, s.f, s.bow, s.split, s.uv = name, mat, bevel, flat, [], [], None, True, []
 
     def poly(s, *p):
         i = len(s.v)
@@ -141,6 +157,9 @@ class Part:
             return None
         me = bpy.data.meshes.new(s.n)
         me.from_pydata(s.v, [], s.f)
+        if s.uv:
+            layer = me.uv_layers.new(name='UVMap')
+            layer.data.foreach_set('uv', [q for c in s.uv for q in c])
         me.validate()
         ob = bpy.data.objects.new(s.n, me)
         bpy.context.collection.objects.link(ob)
@@ -153,13 +172,19 @@ class Part:
         if s.b:
             ed = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .5]
             bmesh.ops.bevel(bm, geom=ed, offset=s.b, segments=2, affect='EDGES', profile=.5, clamp_overlap=True)
-        uv = bm.loops.layers.uv.new('UVMap')
-        t = MATERIALS[s.m].get('tile', 1.)
-        for f in bm.faces:
-            a = max(range(3), key=lambda k: abs(f.normal[k]))
-            for l in f.loops:
-                c = l.vert.co
-                l[uv].uv = ((c.y / t, c.z / t) if a == 0 else (c.x / t, c.z / t) if a == 1 else (c.x / t, c.y / t))
+        if not s.uv:
+            uv = bm.loops.layers.uv.new('UVMap')
+            t = MATERIALS[s.m].get('tile', 1.)
+            worn = WORN and grime.place(s.m)
+            for f in bm.faces:
+                a = max(range(3), key=lambda k: abs(f.normal[k]))
+                low = min(l.vert.co.y for l in f.loops)
+                for l in f.loops:
+                    c = l.vert.co
+                    if worn:
+                        l[uv].uv = worn(c, a, low, SHIFT)
+                    else:
+                        l[uv].uv = ((c.y / t, c.z / t) if a == 0 else (c.x / t, c.z / t) if a == 1 else (c.x / t, c.y / t))
         bm.to_mesh(me)
         bm.free()
         me.materials.append(mats[s.m])

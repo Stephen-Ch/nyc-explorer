@@ -16,7 +16,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 CLOSE = .955             # free pictures more alike than this form a tie group
-LEAST, LEAD = .905, .01   # a picture must be this much like its free picture, and this much more than like any house outside its group (calibrate.py)
+# For the worn look of Dec 24 2026, set before any worn Unreal picture exists: the 113 clean Unreal pictures of session 5 against the worn free ones, harder than what is to come,
+# give .819 and up for the right house, and the right house still leads by .009 (one) or .02 and more. Session 5 itself was checked with .905 against the clean free pictures; its 113 stay counted.
+LEAST, LEAD = .80, .01   # a picture must be this much like its free picture, and this much more than like any house outside its group (calibrate.py)
 GOAL = 225               # frozen houses with a verified picture
 LAST_START = 62.         # minute after which no house is started
 COVERED = .5             # an open window less like itself in the free picture than this has gone. Session 5: covered ones -.06 to .27, good ones .59 and up, 900 with brick pasted over at most .38

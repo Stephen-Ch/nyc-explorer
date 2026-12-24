@@ -23,7 +23,7 @@ QUEUE_LIMIT = 200.0            # seconds one picture may take
 FIRST_WAIT, WAIT = 45.0, 10.0  # seconds for surfaces to settle, first house and later ones
 LIGHT = {'A': (0.0, 6500.0), 'B': (-0.4, 6500.0), 'C': (-0.8, 6500.0), 'D': (-1.2, 6500.0), 'E': (-0.8, 5500.0), 'F': (-0.8, 5000.0)}      # exposure in stops, white balance in kelvin
 DEFAULT = 'A'                  # what a line without a letter gets
-FLAT = ('front_brick', 'basement_stone')      # parts drawn without Nanite
+FLAT = ('front_brick', 'basement_stone', 'rain_streaks')      # parts drawn without Nanite
 SPARE = 90.0                   # a house is started only if this many seconds are left
 A = {'models': None, 'run': None, 'list': None, 'until': '0', 'wait': str(WAIT), 'first': str(FIRST_WAIT)}
 S = {'done': False, 'handle': None, 'gen': None, 'log': None, 'exec': None, 'queue': None}
@@ -158,6 +158,23 @@ def pictures_of(mi):
             if v is not None:
                 t.append(v.get_name())
     return t
+
+
+def see_through(m):
+    """Rain streaks are dirt on nothing. If Unreal took their surface for a solid one they would be dark plates on the wall, so then they are left out."""
+    q = None
+    try:
+        while isinstance(m, unreal.MaterialInstanceConstant):      # the nearest one up the line that says so decides
+            q = m.get_editor_property('base_property_overrides')
+            if q.get_editor_property('override_blend_mode'):
+                break
+            m, q = m.get_editor_property('parent'), None
+        kind = str((q or m).get_editor_property('blend_mode')).upper()
+        log('STREAKS surface is %s' % kind)
+        return 'TRANSLUCENT' in kind or 'MASKED' in kind
+    except Exception as e:  # noqa: BLE001
+        log('STREAKS not known: %r' % (e,))
+        return False
 
 
 # ---------------------------------------------------------------- light and camera
@@ -318,6 +335,9 @@ def one(line, level, street, right, right_at, surface, first):
     glb = A['models'] + '/' + hid + '/house.glb'
     try:
         parts = import_glb(glb, '/Game/Houses/%s_%s' % (name, S['stamp']))
+        if not S['streaks']:
+            parts.pop('rain_streaks', None)
+            info['parts'].pop('rain_streaks', None)
         full_detail(parts)
         place(parts, acts)
         for n, a in acts.items():
@@ -352,7 +372,7 @@ def one(line, level, street, right, right_at, surface, first):
         p, took = S['shot']
         if os.path.getmtime(p) < t0 - 2:
             raise RuntimeError('picture is older than its start')
-        write(folder + '/done.txt', json.dumps(dict(house_id=hid, light=used, queue_settings=S['queue_settings'], picture=os.path.basename(p), sha256=sha(p), model=sha(glb), started=round(t0), seconds=round(time.time() - t0, 1), queue_seconds=round(took, 1))))
+        write(folder + '/done.txt', json.dumps(dict(house_id=hid, light=used, streaks=S['streaks'], queue_settings=S['queue_settings'], picture=os.path.basename(p), sha256=sha(p), model=sha(glb), started=round(t0), seconds=round(time.time() - t0, 1), queue_seconds=round(took, 1))))
         log('PICTURE %s %.0f s' % (key, time.time() - t0))
     finally:
         eas = sub(unreal.EditorActorSubsystem)
@@ -381,6 +401,8 @@ def work():
         if pics.get(n[7:]) and not any(pics[n[7:]] + '_diff' in t.lower() for t in pictures_of(m)):
             raise RuntimeError('surface %s has no picture' % n[7:])
         sub(unreal.EditorActorSubsystem).destroy_actor(a)
+    S['streaks'] = 'streak' in surface and see_through(surface['streak'])
+    log('STREAKS %s' % ('on' if S['streaks'] else 'LEFT OUT, their surface is not see-through'))
     log('STREET %d parts, %d surfaces, all with their pictures' % (len(street), len(surface)))
     right = {n: a for n, a in street.items() if n.startswith('R_')}
     right_at = {n: want[n] for n in right}

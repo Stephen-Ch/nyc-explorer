@@ -2,6 +2,8 @@
 import math
 import random
 
+import geo
+import grime
 from geo import Part, arc, rise_of, wall
 
 REV = .13        # how far windows sit back from the wall
@@ -51,6 +53,7 @@ def panes_of(t):
 
 def build(h, mats):
     flags = []
+    geo.SHIFT = grime.shift_of(h['house_id'])
     rnd = random.Random('kit ' + h['house_id'])
     W, H = h['width'], h['height_cornice']
     base = h['base_height']
@@ -119,6 +122,8 @@ def build(h, mats):
                 left = max([q[1] for q in solid if q[1] <= w[0]], default=None)
                 right = min([q[0] for q in solid if q[0] >= w[1]], default=None)
                 shutters(SH, w, w[0] - .02 if left is None else (w[0] - left) / 2 - .015, W - w[1] - .02 if right is None else (right - w[1]) / 2 - .015)
+    if geo.WORN:
+        grime.streaks(P('rain_streaks', 'streak', flat=True), h, win, fz, door)
     rooms(RM, h, win, W, door)
     irons(P, h, win, W, flags)
     if h.get('rain_pipe', 'none') != 'none':

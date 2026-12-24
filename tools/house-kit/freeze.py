@@ -8,7 +8,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIST = os.path.join(HERE, 'frozen-250.txt')
 FILES = '''ids-250.txt houses-250.csv ties-250.json houses-s5.csv houses-s6.csv light-patches-2.json surfaces.json
-house.py build.py geo.py table.py checks.py street.py view.py labels.py idcheck.py calibrate.py light2.py go.py go.ps1 unreal/batch.py'''.split()
+house.py grime.py build.py geo.py table.py checks.py street.py view.py labels.py idcheck.py calibrate.py light2.py go.py go.ps1 unreal/batch.py'''.split()
 
 
 def sha(b):

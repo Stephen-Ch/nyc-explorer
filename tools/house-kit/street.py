@@ -7,6 +7,7 @@ import random
 import sys
 
 import geo
+import grime
 from geo import Part
 from house import fence
 
@@ -18,6 +19,7 @@ def plain(mats, tag, x, w, o, sgn, h, m, stoop=True, flip=False, near=False, doo
     B, S = Part(f'{tag}_house', m, flat=True), Part(f'{tag}_trim', 'brownstone', .004 if near else 0)
     D, P, IR, DR = Part(f'{tag}_dark', 'dark'), Part(f'{tag}_sash', 'paint_sash'), Part(f'{tag}_iron', 'iron'), Part(f'{tag}_door', 'paint_door', .004)
     k = h / 11.58
+    geo.SHIFT = grime.shift_of(tag)
     xs = [((a + b) / 2 * w - .47, (a + b) / 2 * w + .47) for a, b in ((.11, .26), (.435, .585), (.762, .912))]
     if flip:
         xs = [(w - b, w - a) for a, b in xs][::-1]
@@ -110,7 +112,8 @@ def build(mats):
         i += 1
     r = random.Random(17)
     X0, X1 = -34, 74
-    g = Part('S_sidewalk_flags', 'bluestone', .006)
+    geo.SHIFT = 0.
+    g = Part('S_sidewalk_flags', 'flags' if geo.WORN else 'bluestone', .006)
     for lo, hi in ((FO + .14, 4.35), (13.95, 18.2)):
         o = lo
         for rw in (.9, 1.05, hi - lo - 1.95):
@@ -147,6 +150,9 @@ def build(mats):
         a, b = 4.5 + 9.3 * k / n, 4.5 + 9.3 * (k + 1) / n
         g.poly((X0, b, zf(b)), (X1, b, zf(b)), (X1, a, zf(a)), (X0, a, zf(a)))
     g.done(mats)
+    if geo.WORN:
+        grime.litter(Part, mats)
+        grime.barrels(Part, mats)
     for i, m in enumerate(geo.MATERIALS):      # samples, under the ground
         p = Part('swatch_' + m, m)
         p.box(i * .5, i * .5 + .3, 8, 8.3, -3, -2.7)
@@ -155,10 +161,13 @@ def build(mats):
 
 if __name__ == '__main__':
     import bpy
+    if geo.WORN:
+        geo.WORN_AT = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'worn')
+        grime.bake(geo.WORN_AT, geo.MATERIALS)
     geo.reset()
     build(geo.materials(True))
     json.dump({o.name: geo.extent(o) for o in bpy.data.objects}, open(sys.argv[2], 'w'))
     geo.export(sys.argv[1], True)
     # which surfaces must come with a picture, so that the Unreal side can check
-    json.dump({n: m.get('tex') for n, m in geo.MATERIALS.items()}, open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'surfaces.json'), 'w'))
+    json.dump({n: 'worn_' + n if geo.WORN and n in grime.ALL else m.get('tex') for n, m in geo.MATERIALS.items()}, open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'surfaces.json'), 'w'))
     print('street parts', len(bpy.data.objects))

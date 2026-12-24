@@ -1,5 +1,5 @@
 """A pretend Unreal for practice runs: only knows the calls batch.py may use, keeps no memory of engines it can't have, and misbehaves on request.
-FAKE_BAD=<what>:<house>[;...]  what: hang, crash (first time only with hang1/crash1), moved, nosurface, queuefail, nopicture; light:<setting name> is a camera setting that ignores what it is told"""
+FAKE_BAD=<what>:<house>[;...]  what: hang, crash (first time only with hang1/crash1), moved, nosurface, queuefail, nopicture; solid:streak: rain streaks come in as a solid surface; light:<setting name> is a camera setting that ignores what it is told"""
 import hashlib
 import importlib.util
 import json
@@ -57,6 +57,11 @@ class MI(Obj):
     def __init__(s, n, tex):
         super().__init__()
         s.n, s.tex = n, tex
+        if n in ('streak', 'parent of streak'):      # as Unreal does it: the setting sits on a parent, not on the surface itself
+            q = s.p['base_property_overrides'] = Obj()
+            q.p.update(override_blend_mode=n != 'streak', blend_mode='BLEND_OPAQUE' if BAD.get('streak') == 'solid' else 'BLEND_TRANSLUCENT')
+            if n == 'streak':
+                s.p['parent'] = MI('parent of streak', [])
 
     def get_name(s):
         return s.n

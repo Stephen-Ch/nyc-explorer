@@ -75,7 +75,20 @@ for p in s.sent:
         res = z.read('result.json')
 say('every picture is in a zip, with the hash the session wrote', pics == {k: v['jpg_sha256'] for k, v in json.loads(res)['houses'].items()} and hashlib.sha256(res).hexdigest() in t)
 
-models = s.models
+first_models = s.models
+s = session('s6')
+go.run(s)
+r = json.load(open(s.run + '/result.json'))['houses']
+six = [q['house_id'] for q in csv.DictReader(open(s.table, encoding='utf-8'))]
+say('session 6: every house in setting E', len(r) == len(six) and all(v['state'] == 'drawn' for v in r.values()), text(s)[-1500:])
+say('rain streaks are on', 'STREAKS on' in open(s.run + '/unreal.log').read())
+os.environ['FAKE_BAD'] = 'solid:streak'
+s = session('s6', s.models)
+s.draw(go.long_lines('s6', six[:2], six))
+t = open(s.run + '/unreal.log').read()
+say('streaks that come in solid are left out, and the houses are drawn all the same', 'STREAKS LEFT OUT' in t and t.count('PICTURE') == 2 and 'FLAG' not in t, t)
+os.environ['FAKE_BAD'] = ''
+models = first_models
 flag = os.path.join(models, go.WRONG)
 keep = go.Session.set_wrong
 

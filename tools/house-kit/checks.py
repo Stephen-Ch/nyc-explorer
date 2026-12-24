@@ -373,7 +373,7 @@ def table(h):
 
 ALWAYS = {'front_brick', 'basement_stone', 'shell', 'roof', 'window_lintels', 'window_sills', 'cornice_frieze', 'cornice', 'window_frames_and_sash', 'window_glass', 'rooms_behind', 'areaway'}
 DOOR = {'entrance_surround', 'doorway_lining', 'front_door', 'door_knob_and_plate', 'hall_behind', 'stoop_steps'}
-MAYBE = {'curtains', 'transom_glass', 'transom_bars', 'areaway_fence', 'window_shutters', 'chimney', 'stoop_railings', 'basement_window_grilles', 'parlour_window_guards', 'balcony_floor', 'balcony_railing', 'carved_band', 'canopy', 'canopy_brackets'}
+MAYBE = {'curtains', 'transom_glass', 'transom_bars', 'areaway_fence', 'window_shutters', 'chimney', 'stoop_railings', 'basement_window_grilles', 'parlour_window_guards', 'balcony_floor', 'balcony_railing', 'carved_band', 'canopy', 'canopy_brackets', 'rain_streaks'}
 
 
 def near(a, b, t=.01):
