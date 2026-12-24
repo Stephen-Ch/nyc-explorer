@@ -112,6 +112,8 @@ jobs:
       - name: Place points tests (plan 61 step 1, no network)
         run: npm test
         working-directory: tools/place-points
+      - name: Queue tools tests (plan 47 part 2 PR C, no database; the database runs are in db-tests)
+        run: python3 --version && python3 -m unittest discover -s tools/queue -v
 
   db-tests:
     # plan 47 stage 4 PR 1: the migration tests (0006-0009) on throwaway PostgreSQL + PostGIS, 16 (local) and 18 (Neon)

@@ -16,8 +16,8 @@ export const applyFile = (db, f) => q(db, mig(f));
 
 // ---- a database with 0001-0010 ----
 // stories: STORIES rows loaded as a copy batch (TAB-STORIES) before the tabs become writer-owned (cutover item 11).
-export async function freshDb10({ apply10 = true, stories = [], writerOwned = true, clock = true, seq = 2000 } = {}) {
-  const db = await freshDb9({ env: 'local', apply9: true, writer: false });
+export async function freshDb10({ apply10 = true, stories = [], writerOwned = true, clock = true, seq = 2000, env = 'local' } = {}) {
+  const db = await freshDb9({ env, apply9: true, writer: false });
   if (stories.length) await loadStories(db, stories);
   if (writerOwned) await setWriterOwned(db, seq);
   if (apply10) {

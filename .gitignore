@@ -27,3 +27,6 @@ scripts/draft/__pycache__/
 CURRENT-STATE*.backup*.md
 CURRENT-STATE.before-close-*.md
 PR-CHECK-REPORT.md
+
+# Python bytecode (tools/queue tests)
+__pycache__/
