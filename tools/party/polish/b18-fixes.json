@@ -1,5 +1,5 @@
 {
- "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area). | b23 (Dec 24): \"NYC Landmarks Preservation Commission\" written out in ST418 and B2-K048487 (Stephen: no \"NYC\" anywhere, 15:04Z).",
+ "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area). | b23 (Dec 24): \"NYC Landmarks Preservation Commission\" written out in ST418 and B2-K048487 (Stephen: no \"NYC\" anywhere, 15:04Z). | b24 adds overstatement-check fixes ST553, ST657, ST811 (Stephen \"Yes, all 12\" Dec 24 20:07Z; research/overstatement-check/party-wording-changes.json). ST418 held: it reverses the b18 fix.",
  "fixes": [
   {
    "id": "ST773",
@@ -132,6 +132,24 @@
    "where": "text",
    "old": "NYC Landmarks Preservation Commission",
    "new": "New York City Landmarks Preservation Commission"
+  },
+  {
+   "id": "ST553",
+   "where": "text",
+   "old": "He was taken to the New York Hospital with a fractured skull.",
+   "new": "He was taken to the New York Hospital, where, the paper said, he was found to have a fractured skull and to be suffering from alcoholism."
+  },
+  {
+   "id": "ST657",
+   "where": "text",
+   "old": "and Samuel Ward, another Black speaker, followed him.",
+   "new": "and Samuel Ward, another Black speaker, followed him. The hecklers came back that evening and again the next morning, and broke up both sessions with police present."
+  },
+  {
+   "id": "ST811",
+   "where": "hook",
+   "old": "closed after its leading actor",
+   "new": "closed for the time being after its leading actor"
   }
  ],
  "drop": [
