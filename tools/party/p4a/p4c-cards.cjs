@@ -48,7 +48,7 @@ const fail = (m) => { fails.push(m); if (fails.length < 40) console.log('FAIL', 
       if (info.items.length !== g.stories.length) { fail(`${era} ${g.id}: story count`); }
       // Tab cycle with everything closed: focus never leaves the card.
       for (let i = 0; i < g.stories.length * 2 + 4; i++) {
-        await p.keyboard.press('Tab');
+        await p.keyboard.press(process.env.PW_BROWSER === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari's Tab skips links unless Option is held
         const inside = await p.evaluate(() => { const c = document.querySelector('[data-testid="story-card"]'); return !!c && c.contains(document.activeElement) && !document.activeElement.closest('[hidden]'); });
         if (!inside) { fail(`${era} ${g.id}: Tab left the card or reached a closed panel`); break; }
       }

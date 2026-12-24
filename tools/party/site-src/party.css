@@ -6,7 +6,7 @@ h2 { font-size: 1.1rem; margin: 0.5rem 0 0.25rem; }
 .note { font-size: 0.72rem; font-style: italic; color: #555; }
 #map-wrap { position: relative; }
 #map { height: 55vh; min-height: 260px; border-radius: 6px; }
-select, button { font: inherit; min-height: 44px; }
+select, button { font: inherit; color: inherit; min-height: 44px; } /* color: iPhone Safari paints button text blue unless told */
 #era-select { min-width: 8rem; }
 [data-testid="walk-panel"] label { display: block; font-weight: 600; margin-top: 0.4rem; }
 [data-testid="walk-panel"] select { width: 100%; }
