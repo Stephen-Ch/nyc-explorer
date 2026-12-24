@@ -4,7 +4,8 @@
 (function () {
   const ERAS = ['1852', '1877', '1902'];
   const START = '1877';
-  const ERA_LABEL = { 1852: '1852 (points of interest 1815-1864)', 1877: '1877 (points of interest 1865-1889)', 1902: '1902 (points of interest 1890-1913)' };
+  // Stephen, Dec 24: show only the range, not the map year. The keys stay 1852/1877/1902 inside.
+  const ERA_LABEL = { 1852: '1815 to 1864', 1877: '1865 to 1889', 1902: '1890 to 1913' };
 
   const map = L.map('map').setView([40.735, -73.99], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -20,7 +21,7 @@
   eraRow.className = 'era-row';
   const eraLabel = document.createElement('label');
   eraLabel.htmlFor = 'era-select';
-  eraLabel.textContent = 'Year ';
+  eraLabel.textContent = 'Years ';
   const eraSelect = document.createElement('select');
   eraSelect.id = 'era-select';
   eraSelect.setAttribute('data-testid', 'era-picker');
@@ -38,6 +39,7 @@
 
   window.__nycMap = map;
   window.__nycGetEra = () => currentEra;
+  window.__nycEraLabel = (era) => ERA_LABEL[era] || era;
   window.__nycOnEra = (fn) => {
     eraListeners.push(fn);
     return () => {

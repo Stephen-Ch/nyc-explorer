@@ -495,7 +495,9 @@
   function buildPanel() {
     const mapWrap = document.getElementById('map-wrap');
     panel = el('section', { 'data-testid': 'walk-panel', 'aria-labelledby': 'walk-title' });
-    panel.appendChild(el('h2', { id: 'walk-title' }, `Make a route in ${window.__nycGetEra()}`));
+    const routeTitle = () => `Make a route, ${window.__nycEraLabel ? window.__nycEraLabel(window.__nycGetEra()) : window.__nycGetEra()}`;
+    panel.appendChild(el('h2', { id: 'walk-title' }, routeTitle()));
+    window.__nycOnEra(() => { const t = document.getElementById('walk-title'); if (t) t.textContent = routeTitle(); });
     // From and To first (like a maps app), then interests
     const from = endBlock('from', 'From');
     const to = endBlock('to', 'To');
