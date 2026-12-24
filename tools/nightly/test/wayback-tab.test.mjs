@@ -27,7 +27,7 @@ function fileText(v, over = {}) {
   return JSON.stringify({ range: 'STORY_QUEUE!A1:P', env: 'production', final_queue_event: 180, sha256: sha(v), values: v, ...over });
 }
 
-function world({ paused = 'yes', env = 'production', fence = { closed: true, final_queue_event: 180 }, oldRows = 4 } = {}) {
+function world({ paused = 'yes', env = 'production', healthEnv = null, fence = { closed: true, final_queue_event: 180 }, oldRows = 4 } = {}) {
   const w = makeWorld({ now: '2026-12-26T15:00:00Z' });
   const old = [[...COLS, '120']];
   for (let i = 0; i < oldRows; i++) old.push([`OLD${i}`, 'z', '1877', 'open', '0', '0', '0', '', '', '', '0', '0', 'n', '', '', '']);
@@ -44,7 +44,7 @@ function world({ paused = 'yes', env = 'production', fence = { closed: true, fin
   w.db = fn => {
     calls.push(fn);
     if (fn === 'whoami') return { code: 200, json: env };
-    if (fn === 'writer_health') return { code: 200, json: { status: 'PASS', env, fence } };
+    if (fn === 'writer_health') return { code: 200, json: { status: 'PASS', env: healthEnv || env, fence } };
     return { code: 500, text: 'not expected here' };
   };
   const sheet = () => tr.sheets.STORY_QUEUE.map(r => r.map(c => c.v));
@@ -99,6 +99,7 @@ const refusals = [
   ['a cell that is not text', { rows: v => { v[2][4] = 3; } }, /row 3 cell 5 is not text/, []],
   ['a control character Sheets cannot keep', { rows: v => { v[2][12] = 'a\u0000b'; } }, /row 3 cell 13 holds a control character/, []],
   ['database in another environment', { world: { env: 'rehearsal' } }, /whoami\(\) answered "rehearsal"/, ['whoami']],
+  ['writer_health names another environment', { world: { healthEnv: 'rehearsal' } }, /writer_health answered env "rehearsal"/, ['whoami', 'writer_health']],
   ['fence open', { world: { fence: { closed: false, final_queue_event: null } } }, /fence is open/, ['whoami', 'writer_health']],
   ['queue changed after the file was made', { world: { fence: { closed: true, final_queue_event: 181 } } }, /the fence holds 181/, ['whoami', 'writer_health']],
 ];

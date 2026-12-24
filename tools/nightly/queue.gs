@@ -586,6 +586,7 @@ function writeQueueTab(fileId, sha256) {
     var who = wCall_(run, cfg, 'writer_health', {}, null);           // whoami() first, inside wCall_
     var fence = who && who.fence;
     if (!who || who.status !== 'PASS' || !fence) throw new Error('writeQueueTab: writer_health did not answer: nothing written');
+    if (who.env !== WRITER_PINS.env) throw new Error('writeQueueTab: writer_health answered env ' + JSON.stringify(who.env) + ', not ' + WRITER_PINS.env + ': nothing written');
     if (fence.closed !== true) throw new Error('writeQueueTab: the writer fence is open (section 11 step 2): nothing written');
     if (String(fence.final_queue_event) !== String(file.final_queue_event)) {
       throw new Error('writeQueueTab: the file is for final_queue_event ' + file.final_queue_event + ', the fence holds ' +
