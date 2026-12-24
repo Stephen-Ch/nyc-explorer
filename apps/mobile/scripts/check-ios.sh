@@ -30,7 +30,7 @@ trap 'kill $launch 2>/dev/null || true' EXIT
 
 wait_for 'SELFCHECK first-page DONE' 180
 xcrun simctl io "$phone" screenshot "$OUT/ios-first-page.png"
-wait_for 'SELFCHECK second-page' 30 || true
+wait_for 'SELFCHECK second-page' 90 || true
 sleep 1
 xcrun simctl io "$phone" screenshot "$OUT/ios-second-page.png"
 

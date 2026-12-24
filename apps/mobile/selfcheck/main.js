@@ -109,7 +109,7 @@ async function run() {
   await checkLocation();
   checkNoOutsideRequests();
   console.log(`SELFCHECK first-page DONE ${Capacitor.getPlatform()}`);
-  await wait(10000); // time for a picture
+  await wait(30000); // time for a picture; GitHub's Mac can be slow
   // Nobody can tap on GitHub's pretend iPhone, so there the page follows its own link.
   if (Capacitor.getPlatform() === 'ios' && !sessionStorage.getItem('followed-link')) {
     sessionStorage.setItem('followed-link', '1');
