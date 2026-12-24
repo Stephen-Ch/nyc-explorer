@@ -1,5 +1,5 @@
 {
- "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area).",
+ "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area). | b23 (Dec 24): \"NYC Landmarks Preservation Commission\" written out in ST418 and B2-K048487 (Stephen: no \"NYC\" anywhere, 15:04Z).",
  "fixes": [
   {
    "id": "ST773",
@@ -120,6 +120,18 @@
    "where": "text",
    "old": "Harvey Bertholf",
    "new": "Harry Bertholf"
+  },
+  {
+   "id": "ST418",
+   "where": "text",
+   "old": "NYC Landmarks Preservation Commission",
+   "new": "New York City Landmarks Preservation Commission"
+  },
+  {
+   "id": "B2-K048487",
+   "where": "text",
+   "old": "NYC Landmarks Preservation Commission",
+   "new": "New York City Landmarks Preservation Commission"
   }
  ],
  "drop": [
