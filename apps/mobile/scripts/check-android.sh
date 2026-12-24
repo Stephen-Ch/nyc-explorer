@@ -16,8 +16,14 @@ adb shell pm grant $APP android.permission.ACCESS_COARSE_LOCATION
 adb shell pm grant $APP android.permission.ACCESS_FINE_LOCATION
 adb shell settings put secure location_mode 3
 adb shell cmd connectivity airplane-mode enable
-sleep 3
-if adb shell ping -c 1 -W 3 8.8.8.8 >/dev/null 2>&1; then
+# Just after start-up the phone can take a while to let go of its network.
+offline=no
+for i in $(seq 15); do
+  if ! adb shell ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then offline=yes; break; fi
+  adb shell cmd connectivity airplane-mode enable
+  sleep 2
+done
+if [ $offline = no ]; then
   echo "STOP: the pretend phone still has a network"
   exit 1
 fi
