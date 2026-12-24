@@ -46,7 +46,7 @@ class Rot(V):
 
 
 u.Rotator = Rot
-for n in 'PostProcessVolume LevelSequence LevelSequenceFactoryNew CineCameraActor DirectionalLight DirectionalLightComponent SkyAtmosphere SkyLight SkyLightComponent MovieSceneCameraCutTrack MoviePipelineDeferredPassBase MoviePipelineImageSequenceOutput_PNG MoviePipelineOutputSetting MoviePipelineAntiAliasingSetting MoviePipelineExecutorJob EditorActorSubsystem LevelEditorSubsystem UnrealEditorSubsystem MoviePipelineQueueSubsystem'.split():
+for n in 'PostProcessVolume LevelSequence LevelSequenceFactoryNew CineCameraActor DirectionalLight DirectionalLightComponent SkyAtmosphere SkyLight SkyLightComponent MovieSceneCameraCutTrack MoviePipelineDeferredPassBase MoviePipelineImageSequenceOutput_PNG MoviePipelineOutputSetting MoviePipelineAntiAliasingSetting MoviePipelineExecutorJob EditorActorSubsystem LevelEditorSubsystem StaticMeshEditorSubsystem UnrealEditorSubsystem MoviePipelineQueueSubsystem'.split():
     setattr(u, n, type(n, (Obj,), {}))
 u.DirectoryPath = u.SoftObjectPath = lambda p: p
 u.FrameRate = u.IntPoint = lambda a, b: (a, b)
@@ -270,7 +270,21 @@ class Render(Obj):
         ex.on_executor_finished_delegate.f[0](ex, bad != 'queuefail')
 
 
-here = dict(EditorActorSubsystem=Actors(), LevelEditorSubsystem=Levels(), UnrealEditorSubsystem=type('W', (Obj,), dict(get_editor_world=lambda s: 'world'))(), MoviePipelineQueueSubsystem=Render())
+class Detail(Obj):
+    """FAKE_BAD=nanite:any refuses the call"""
+    def get_nanite_settings(s, m):
+        q = Obj()
+        q.p['enabled'] = getattr(m, 'nanite', True)
+        return q
+
+    def set_nanite_settings(s, m, q, apply_changes):
+        if BAD.get('any') == 'nanite':
+            raise RuntimeError('refused')
+        assert isinstance(m, Mesh) and apply_changes is True
+        m.nanite = q.p['enabled']
+
+
+here = dict(StaticMeshEditorSubsystem=Detail(), EditorActorSubsystem=Actors(), LevelEditorSubsystem=Levels(), UnrealEditorSubsystem=type('W', (Obj,), dict(get_editor_world=lambda s: 'world'))(), MoviePipelineQueueSubsystem=Render())
 u.get_editor_subsystem = lambda c: here[c.__name__]
 
 

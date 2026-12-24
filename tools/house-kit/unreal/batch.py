@@ -23,6 +23,7 @@ QUEUE_LIMIT = 200.0            # seconds one picture may take
 FIRST_WAIT, WAIT = 45.0, 10.0  # seconds for surfaces to settle, first house and later ones
 LIGHT = {'A': (0.0, 6500.0), 'B': (-0.4, 6500.0), 'C': (-0.8, 6500.0), 'D': (-1.2, 6500.0), 'E': (-0.8, 5500.0), 'F': (-0.8, 5000.0)}      # exposure in stops, white balance in kelvin
 DEFAULT = 'A'                  # what a line without a letter gets
+FLAT = ('front_brick', 'basement_stone')      # parts drawn without Nanite
 SPARE = 90.0                   # a house is started only if this many seconds are left
 A = {'models': None, 'run': None, 'list': None, 'until': '0', 'wait': str(WAIT), 'first': str(FIRST_WAIT)}
 S = {'done': False, 'handle': None, 'gen': None, 'log': None, 'exec': None, 'queue': None}
@@ -109,6 +110,20 @@ def import_glb(path, folder):
             out[a.get_name()] = a
     log('IMPORT %s: %d parts in %.1f s' % (os.path.basename(path), len(out), time.time() - t))
     return out
+
+
+def full_detail(meshes):
+    """Unreal's Nanite makes a coarser copy of a part with over 128 triangles. For a flat wall with openings that copy is the likely reason for brick over windows in session 5 (2 of 120 houses).
+    So the front wall is drawn as it is. If Unreal refuses, the house is drawn all the same: idcheck.py looks for covered windows in every picture."""
+    for n in [n for n in FLAT if n in meshes]:
+        try:
+            m, tool = meshes[n], sub(unreal.StaticMeshEditorSubsystem)
+            q = tool.get_nanite_settings(m)
+            q.set_editor_property('enabled', False)
+            tool.set_nanite_settings(m, q, True)
+            log('NANITE %s off: %s' % (n, not tool.get_nanite_settings(m).get_editor_property('enabled')))
+        except Exception as e:  # noqa: BLE001
+            log('NANITE %s not changed: %r' % (n, e))
 
 
 def place(meshes, made):
@@ -302,7 +317,9 @@ def one(line, level, street, right, right_at, surface, first):
     acts, cam = {}, None
     glb = A['models'] + '/' + hid + '/house.glb'
     try:
-        place(import_glb(glb, '/Game/Houses/%s_%s' % (name, S['stamp'])), acts)
+        parts = import_glb(glb, '/Game/Houses/%s_%s' % (name, S['stamp']))
+        full_detail(parts)
+        place(parts, acts)
         for n, a in acts.items():
             m = surface.get(info['materials'].get(n))
             if m is None:

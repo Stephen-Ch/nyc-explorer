@@ -10,6 +10,7 @@ d=T+'/pictures';H={}
 for i,h in enumerate(ids):
     os.makedirs(f'{d}/{h}');im=Image.open(f'new/{h}/free.png' if i!=5 else f'new/{ids[1]}/free.png').convert('RGB')
     if i==6: im=Image.new('RGB',im.size)
+    if i==7: im.paste(im.crop((20,20,24,24)).resize((150,200)),(255,50))      # brick over windows
     im.save(f'{d}/{h}.jpg',quality=92);b=open(f'{d}/{h}.jpg','rb').read()
     H[h]={'jpg_sha256':hashlib.sha256(b).hexdigest() if i!=2 else 'x'}
     L=dict(letter='E',exposure=-.8,white_balance=5500.,metering='<AutoExposureMethod.AEM_MANUAL: 2>')
@@ -18,7 +19,8 @@ for i,h in enumerate(ids):
     json.dump({'light':L},open(f'{d}/{h}/done.txt','w'))
 json.dump({'houses':H},open(d+'/result.json','w'))
 r=idcheck.check('new','ties-250.json','houses-s5.csv',T+'/out.json',[d])
-assert set(r['verified'])==set(ids)-{ids[k] for k in (2,3,4,5,6)}, r['verified']
+assert set(r['verified'])==set(ids)-{ids[k] for k in (2,3,4,5,6,7)}, r['verified']
+assert 'covered' in r['refused'][ids[7]][0], r['refused']
 print('SYN OK')
 def g(v,t,sh=None,*a):
     json.dump(dict(verified=['']*v,missing=['']*(250-v),shifted=v,shifted_refused=v if sh is None else sh,house=v,group=0),open(T+'/g.json','w'));return idcheck.gate(T+'/g.json',t,*a)

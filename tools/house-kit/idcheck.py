@@ -7,6 +7,7 @@ import glob
 import hashlib
 import io
 import json
+import math
 import os
 import sys
 import zipfile
@@ -18,6 +19,8 @@ CLOSE = .955             # free pictures more alike than this form a tie group
 LEAST, LEAD = .905, .01   # a picture must be this much like its free picture, and this much more than like any house outside its group (calibrate.py)
 GOAL = 225               # frozen houses with a verified picture
 LAST_START = 62.         # minute after which no house is started
+COVERED = .5             # an open window less like itself in the free picture than this has gone. Session 5: covered ones -.06 to .27, good ones .59 and up, 900 with brick pasted over at most .38
+W, H, PAN, CAMERA_AT = 1920, 1080, 29., (-5.92, 16.09, 1.65)       # as in unreal/batch.py, in metres
 SETTING = dict(letter='E', exposure=-.8, white_balance=5500.)      # Setting 1, as read back from the camera of each picture
 SAME = .01               # metres: models with every part closer than this do too
 
@@ -56,6 +59,32 @@ def ties(folder, table, out):
         near[b].append(a)
     json.dump(dict(close=CLOSE, pairs=pairs, near=near), open(out, 'w'), indent=1)
     print(len(pairs), 'close pairs;', sum(not v for v in near.values()), 'houses have none; most for one house', max(map(len, near.values())))
+
+
+def least_window(im, free, row, camera):
+    """The open window that looks least like itself in the free picture: 1 = the same, about 0 = bare wall. Curved fronts are measured as if flat."""
+    pan, worst = math.radians(PAN), (1., '')
+    pics = [q.convert('L').crop((0, 0, q.width, round(q.width * 9 / 16))) for q in (im, free)]
+
+    def at(x, z):
+        dx, dy = x - CAMERA_AT[0], -CAMERA_AT[1]
+        far, across = dx * math.sin(pan) - dy * math.cos(pan), dx * math.cos(pan) + dy * math.sin(pan)
+        return .5 + camera['lens'] / 36 * across / far, .5 - (camera['lens'] / 36 * (z - CAMERA_AT[2]) / far - camera['shift']) * 16 / 9
+
+    for f in ('f1', 'f2', 'f3', 'f4'):
+        if not (row.get(f + '_win_x') and row.get(f + '_sill') and row.get(f + '_head') and row.get(f + '_win_width')):
+            continue
+        half, low, high = float(row[f + '_win_width']) / 2, float(row[f + '_sill']), float(row[f + '_head'])
+        for n, x in enumerate(row[f + '_win_x'].split(';'), 1):
+            if str(n) in (row.get(f + '_closed') or '').split('+'):      # shutters closed
+                continue
+            c = [at(float(x) + dx, z) for dx in (-half, half) for z in (low, high)]
+            u, v = [q[0] for q in c], [q[1] for q in c]
+            box = min(u) + 6 / W, min(v) + 14 / H, max(u) - 6 / W, max(v) - 14 / H
+            g = [np.asarray(q.crop([round(t * k) for t, k in zip(box, q.size * 2)]).resize((24, 40)), float).ravel() for q in pics]
+            like = float(np.corrcoef(*g)[0, 1]) if g[0].std() > 0 and g[1].std() > 0 else 0.
+            worst = min(worst, (round(like, 2), '%s window %d' % (f, n)))
+    return worst
 
 
 def pictures(paths):
@@ -107,7 +136,8 @@ def check(folder, tie, order, out, paths):
     ids = sorted(near)
     files, want, light = pictures(paths)
     F = free_features(folder, ids)
-    got, bytes_bad, light_bad = {}, [], []
+    table = {r['house_id']: r for r in csv.DictReader(open(order, encoding='utf-8'))}
+    got, gone, bytes_bad, light_bad = {}, {}, [], []
     for k, b in files.items():
         h = k.replace('-lightE', '')
         if h not in near:
@@ -118,16 +148,18 @@ def check(folder, tie, order, out, paths):
         if not setting_ok(light.get(k, {})):
             light_bad.append(h)
             continue
-        got[h] = feature(Image.open(io.BytesIO(b)))
+        im = Image.open(io.BytesIO(b))
+        got[h], gone[h] = feature(im), least_window(im, Image.open('%s/%s/free.png' % (folder, h)), table[h], json.load(open('%s/%s/expected.json' % (folder, h)))['camera'])
     names = list(got)
     C = dict(zip(names, np.array([got[n] for n in names]) @ F.T))
     v = {n: verdict(C[n], n, ids, near) for n in names}
+    v = {n: ('REFUSED, covered: %s (%s)' % gone[n][::-1],) + q[1:] if gone[n][0] < COVERED else q for n, q in v.items()}
     good = sorted(h for h, q in v.items() if not q[0].startswith('REFUSED'))
     # the same eyes on the same picture, told that it is the house next to it in the frozen order (the last one: the house before)
     row = [r['house_id'] for r in csv.DictReader(open(order, encoding='utf-8')) if r['house_id'] in near]
     moved = {h: verdict(C[h], row[row.index(h) + 1] if h != row[-1] else row[-2], ids, near) for h in good}
     res = dict(of=len(ids), received=len(names) + len(bytes_bad) + len(light_bad), other_bytes=bytes_bad, other_light=light_bad, group_size={h: 1 + len(near[h]) for h in good if v[h][0] == 'group'}, house=sum(v[h][0] == 'house' for h in good), group=sum(v[h][0] == 'group' for h in good),
-               refused={h: q for h, q in v.items() if h not in good}, least_like=min((v[h][1] for h in good), default=0), smallest_lead=min((v[h][2] for h in good), default=0),
+               refused={h: q for h, q in v.items() if h not in good}, least_window=min((gone[h] for h in good), default=0), least_like=min((v[h][1] for h in good), default=0), smallest_lead=min((v[h][2] for h in good), default=0),
                shifted=len(moved), shifted_refused=sum(q[0].startswith('REFUSED') for q in moved.values()), verified=good, missing=sorted(set(ids) - set(good)), each=v, each_shifted=moved)
     json.dump(res, open(out, 'w'), indent=1)
     print({k: q for k, q in res.items() if k not in ('each', 'each_shifted', 'missing', 'verified', 'group_size')}, 'missing', len(res['missing']))

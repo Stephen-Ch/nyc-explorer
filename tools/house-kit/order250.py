@@ -1,5 +1,5 @@
 """The two frozen lists for sessions 5 and 6: nearest sides first, and no two houses that look alike or borrow the same front within 5 places.
-python order250.py <ties.json> <light house ids, comma> [houses session 5 missed, comma]      writes houses-s5.csv (unless missed houses are given) and houses-s6.csv"""
+python order250.py <ties.json> <light house ids, comma> [houses session 5 missed, comma] [those of them that can wait to the end, comma]      writes houses-s5.csv (unless missed houses are given) and houses-s6.csv"""
 import csv
 import json
 import sys
@@ -37,13 +37,14 @@ def main():
     near = json.load(open(sys.argv[1]))['near']
     light = sys.argv[2].split(',')
     missed = sys.argv[3].split(',') if len(sys.argv) > 3 else []
+    late = sys.argv[4].split(',') if len(sys.argv) > 4 else []
     rows = list(csv.DictReader(open('houses-250.csv', encoding='utf-8')))
     front = {r['house_id']: r['f1_win_x_source'] for r in rows}
     old = {r['house_id']: r for t in ('first', 'second', 'union', 'more') for r in csv.DictReader(open('houses-%s.csv' % t, encoding='utf-8'))}
     half = len(rows) // 2
     if not missed:
         write('houses-s5.csv', [old[h] for h in light] + spread(rows[:half], near, front))
-    write('houses-s6.csv', spread(rows[half:] + [r for r in rows if r['house_id'] in missed], near, front))
+    write('houses-s6.csv', spread([r for r in rows if r['house_id'] in missed and r['house_id'] not in late] + rows[half:] + [r for r in rows if r['house_id'] in late], near, front))
     print('s5', half, 's6', len(rows) - half + len(missed))
 
 
