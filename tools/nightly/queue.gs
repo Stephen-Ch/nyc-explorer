@@ -526,7 +526,7 @@ function qTomorrowFirstRun_(now) {
  *  queue-tab__<sha256>.json. The editor's Run button passes no arguments, so this entry finds that one file by name;
  *  the sha256 in the name is the one wayback_queue.py printed. Zero files or more than one: refused, nothing written. */
 function writeQueueTabNow() {
-  var it = DriveApp.getFolderById(WRITER_PINS.folders.reports).getFiles(), found = [];
+  var it = DriveApp.getFolderById(WRITER_PINS.folders.reports).searchFiles('title contains "queue-tab__" and trashed = false'), found = [];
   while (it.hasNext()) {
     var f = it.next(), m = QTAB.FILE_NAME.exec(f.getName());
     if (m && !(f.isTrashed && f.isTrashed())) found.push({ id: f.getId(), sha: m[1] });
@@ -552,8 +552,12 @@ var QTAB = {
  *   - the shape: header row = the 15 queue columns plus P1, every other row 15 cells, every cell text;
  *   - whoami() answers the pinned environment (wCall_), and writer_health() shows the fence closed with the same
  *     final_queue_event as the file (so the file is from this fence and nothing in the queue changed after it).
- *  Then: the tab as it was is saved to a report first, A1:P is cleared and written as text, and read back cell for
- *  cell (rows below the file must read empty). Columns right of P are not touched. Returns a summary. */
+ *  - nothing right of column P (wayback_queue.py check counts it; read TAB.json back as STORY_QUEUE!A1:P).
+ *  Then: the tab as it was (display values) is saved to a report first, A1:P is cleared and written as text, and read
+ *  back cell for cell (rows below the file must read empty). The sha256 covers the values only; env and
+ *  final_queue_event are checked against the live database instead. Returns a summary with the full sha256: compare it
+ *  with the one noted in the C12 checklist (C12 step 8). The rows file is the one wayback_queue.py "rows" makes from the
+ *  saved queue snapshot. */
 function writeQueueTab(fileId, sha256) {
   if (typeof fileId !== 'string' || !fileId) throw new Error('writeQueueTab: give the file id');
   if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256)) throw new Error('writeQueueTab: give the 64-character sha256');
@@ -577,19 +581,25 @@ function writeQueueTab(fileId, sha256) {
     if (!sheet) throw new Error('writeQueueTab: the tracker has no ' + QTAB.TAB + ' tab: nothing written');
     if (sheet.getMaxColumns() < QTAB.WIDTH) throw new Error('writeQueueTab: ' + QTAB.TAB + ' has fewer than 16 columns: nothing written');
     var rows = file.values, n = rows.length, last = Math.max(sheet.getLastRow(), 1);
+    if (sheet.getMaxColumns() > QTAB.WIDTH) {                         // wayback_queue.py check counts anything right of P
+      var right = sheet.getRange(1, QTAB.WIDTH + 1, last, sheet.getMaxColumns() - QTAB.WIDTH).getDisplayValues(), at = null;
+      right.forEach(function (r, i) { r.forEach(function (c, k) { if (at === null && String(c) !== '') at = 'R' + (i + 1) + 'C' + (QTAB.WIDTH + 1 + k); }); });
+      if (at) throw new Error('writeQueueTab: ' + QTAB.TAB + ' has text right of column P (first at ' + at + '); the way-back check counts it: clear it by hand first: nothing written');
+    }
     var before = sheet.getRange(1, 1, last, QTAB.WIDTH).getDisplayValues();
     var report = wReport_(cfg, 'queue-tab-before', { tab: QTAB.TAB, range: 'A1:P' + last, file_id: fileId, sha256: sha256, values: before });
-    if (n > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), n - sheet.getMaxRows());
-    sheet.getRange(1, 1, Math.max(last, n), QTAB.WIDTH).clearContent();
-    var range = sheet.getRange(1, 1, n, QTAB.WIDTH);
-    range.setNumberFormat('@');                                       // text stays text: no dates or numbers made
-    range.setRichTextValues(rows.map(function (r) {
-      var full = r.length < QTAB.WIDTH ? r.concat(Array(QTAB.WIDTH - r.length).fill('')) : r;
-      return full.map(function (t) {                                    // a script write drops one leading apostrophe
-        return SpreadsheetApp.newRichTextValue().setText(t.charAt(0) === "'" ? "'" + t : t).build();
-      });
-    }));
-    SpreadsheetApp.flush();
+    try {
+      if (n > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), n - sheet.getMaxRows());
+      sheet.getRange(1, 1, Math.max(last, n), QTAB.WIDTH).clearContent();
+      // rich text values are always text (no dates or numbers made); a script write drops one leading apostrophe
+      sheet.getRange(1, 1, n, QTAB.WIDTH).setRichTextValues(rows.map(function (r) {
+        var full = r.length < QTAB.WIDTH ? r.concat(Array(QTAB.WIDTH - r.length).fill('')) : r;
+        return full.map(function (t) { return SpreadsheetApp.newRichTextValue().setText(t.charAt(0) === "'" ? "'" + t : t).build(); });
+      }));
+      SpreadsheetApp.flush();
+    } catch (e) {
+      throw new Error('writeQueueTab: the write failed (' + e.message + '); run it again with the same file. The tab as it was is in reports/' + report);
+    }
     var height = Math.max(sheet.getLastRow(), n, last);
     var back = sheet.getRange(1, 1, height, QTAB.WIDTH).getDisplayValues(), bad = [];
     for (var i = 0; i < height; i++) {
@@ -629,6 +639,7 @@ function qTabFile_(fileId, sha256) {
     if (!Array.isArray(v[i]) || (i > 0 && v[i].length !== QTAB.COLS.length)) throw new Error('writeQueueTab: row ' + (i + 1) + ' does not have 15 cells: nothing written');
     for (var k = 0; k < v[i].length; k++) {
       if (typeof v[i][k] !== 'string') throw new Error('writeQueueTab: row ' + (i + 1) + ' cell ' + (k + 1) + ' is not text: nothing written');
+      if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(v[i][k])) throw new Error('writeQueueTab: row ' + (i + 1) + ' cell ' + (k + 1) + ' holds a control character Sheets cannot keep: nothing written');
     }
   }
   return obj;

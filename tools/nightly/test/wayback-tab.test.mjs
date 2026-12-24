@@ -29,8 +29,8 @@ function fileText(v, over = {}) {
 
 function world({ paused = 'yes', env = 'production', fence = { closed: true, final_queue_event: 180 }, oldRows = 4 } = {}) {
   const w = makeWorld({ now: '2026-12-26T15:00:00Z' });
-  const old = [[...COLS, '120', 'right of P']];
-  for (let i = 0; i < oldRows; i++) old.push([`OLD${i}`, 'z', '1877', 'open', '0', '0', '0', '', '', '', '0', '0', 'n', '', '', '', 'keep me']);
+  const old = [[...COLS, '120']];
+  for (let i = 0; i < oldRows; i++) old.push([`OLD${i}`, 'z', '1877', 'open', '0', '0', '0', '', '', '', '0', '0', 'n', '', '', '']);
   const tr = tracker(w, { STORY_QUEUE: old, RUNLOG: [['time_utc', 'run_id', 'unit_id', 'note']] });
   const status = w.makeSpreadsheet('NYC nightly status', { status: [[cell('run_utc')]] });
   const F = {};
@@ -53,7 +53,7 @@ function world({ paused = 'yes', env = 'production', fence = { closed: true, fin
   return { w, ctx, tr, F, calls, sheet, reports, put };
 }
 
-test('writes STORY_QUEUE A1:P from the rows file as text, clears old rows, keeps columns right of P, reads back', () => {
+test('writes STORY_QUEUE A1:P from the rows file as text, clears old rows, reads back', () => {
   const s = world(), v = rowsOf(2);
   const f = s.put(v);
   const out = plain(s.ctx.writeQueueTab(f.getId(), sha(v)));
@@ -64,7 +64,6 @@ test('writes STORY_QUEUE A1:P from the rows file as text, clears old rows, keeps
   assert.deepEqual(got[1].slice(0, 15), v[1], "a leading apostrophe, dates and numbers stay as written");
   assert.deepEqual(got[2].slice(0, 15), v[2]);
   for (let r = 3; r < 5; r++) assert.ok(got[r].slice(0, 16).every(c => c === ''), `old row ${r + 1} cleared in A:P`);
-  assert.equal(got[0][16], 'right of P'); assert.equal(got[1][16], 'keep me', 'column Q not touched');
   const rep = s.reports().filter(r => /^queue-tab-before__/.test(r.name));
   assert.equal(rep.length, 1, 'the tab as it was is saved first');
   assert.equal(JSON.parse(rep[0].bytes.toString('utf8')).values[1][0], 'OLD0');
@@ -98,6 +97,7 @@ const refusals = [
   ['round cap not a number', { rows: v => { v[0][15] = 'x'; } }, /header row/, []],
   ['a unit row with 16 cells', { rows: v => { v[1].push(''); } }, /row 2 does not have 15 cells/, []],
   ['a cell that is not text', { rows: v => { v[2][4] = 3; } }, /row 3 cell 5 is not text/, []],
+  ['a control character Sheets cannot keep', { rows: v => { v[2][12] = 'a\u0000b'; } }, /row 3 cell 13 holds a control character/, []],
   ['database in another environment', { world: { env: 'rehearsal' } }, /whoami\(\) answered "rehearsal"/, ['whoami']],
   ['fence open', { world: { fence: { closed: false, final_queue_event: null } } }, /fence is open/, ['whoami', 'writer_health']],
   ['queue changed after the file was made', { world: { fence: { closed: true, final_queue_event: 181 } } }, /the fence holds 181/, ['whoami', 'writer_health']],
@@ -115,6 +115,25 @@ for (const [name, c, re, calls] of refusals) {
     assert.equal(s.w.lockHeld, false);
   });
 }
+
+test('text right of column P: refused before anything is written (the way-back check counts it)', () => {
+  const s = world(), v = rowsOf(2);
+  s.tr.sheets.STORY_QUEUE[2][16] = cell('keep me');
+  const f = s.put(v);
+  assert.throws(() => s.ctx.writeQueueTab(f.getId(), sha(v)), /right of column P \(first at R3C17\)/);
+  assert.equal(s.sheet()[1][0], 'OLD0'); assert.equal(s.reports().filter(r => /^queue-tab-before__/.test(r.name)).length, 0);
+});
+
+test('a failed write names the before report; a second run with the same file finishes', () => {
+  const s = world(), v = rowsOf(2);
+  const f = s.put(v);
+  s.w.richFailAt = 1;
+  assert.throws(() => s.ctx.writeQueueTab(f.getId(), sha(v)), /write failed .*run it again .*queue-tab-before__/);
+  assert.equal(s.w.lockHeld, false);
+  s.w.richFailAt = 0;
+  assert.equal(plain(s.ctx.writeQueueTab(f.getId(), sha(v))).units, 2);
+  assert.deepEqual(s.sheet()[2].slice(0, 15), v[2]);
+});
 
 test('bad arguments are refused before the lock', () => {
   const s = world();
