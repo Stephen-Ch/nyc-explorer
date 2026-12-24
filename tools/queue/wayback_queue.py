@@ -101,10 +101,11 @@ def check(snap, tab, runlog, stories, rows, target):
     fenced(snap, target)
     if rows != tab_rows(snap, target):
         bad.append('the written rows are not the rows this snapshot makes')
-    pad = lambda r: [str(c) for c in r] + [''] * (16 - len(r))
+    width = max([16] + [len(r) for r in tab] + [len(r) for r in rows])     # anything right of P counts too
+    pad = lambda r: [str(c) for c in r] + [''] * (width - len(r))
     diff = [(i + 1, j + 1) for i in range(max(len(tab), len(rows)))
-            for j in range(16)
-            if (pad(tab[i]) if i < len(tab) else [None] * 16)[j] != (pad(rows[i]) if i < len(rows) else [None] * 16)[j]]
+            for j in range(width)
+            if (pad(tab[i]) if i < len(tab) else [None] * width)[j] != (pad(rows[i]) if i < len(rows) else [None] * width)[j]]
     if diff:
         bad.append(f'read-back differs from the written file at {len(diff)} cells; first (row, column) {diff[:5]}')
     p1 = tab[0][15] if len(tab[0]) > 15 else None

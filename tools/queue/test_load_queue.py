@@ -261,6 +261,10 @@ class Wayback(unittest.TestCase):
         t[1][3] = 'done'
         bad, _ = wq.check(self.snap(), t, runlog, [], rows, 'rehearsal')
         self.assertTrue(any('read-back' in b for b in bad))
+        t2 = copy.deepcopy(rows)
+        t2[1].append('stray in column Q')
+        bad, _ = wq.check(self.snap(), t2, runlog, [], rows, 'rehearsal')
+        self.assertTrue(any('read-back' in b for b in bad))
         bad, _ = wq.check(self.snap(), t, runlog, [], t, 'rehearsal')    # tab and rows changed together: still caught
         self.assertTrue(any('not the rows this snapshot makes' in b for b in bad))
         self.assertTrue(any(b.startswith('next:') for b in bad))

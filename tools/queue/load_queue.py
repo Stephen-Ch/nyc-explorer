@@ -295,6 +295,8 @@ def build_sql(p, target, slots, started_utc, editor):
     RAISE EXCEPTION 'load: run as the owner of schema research';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM core.schema_migrations WHERE version = '0010') THEN RAISE EXCEPTION 'load: 0010 not applied'; END IF;
+  -- the queue lock first (as research.q_lock()), so the fence cannot close between these checks and the writes
+  PERFORM 1 FROM research.queue_state WHERE id = 1 FOR UPDATE;
   IF EXISTS (SELECT 1 FROM research.story_unit) OR EXISTS (SELECT 1 FROM research.assignment) OR EXISTS (SELECT 1 FROM research.story_slot)
      OR EXISTS (SELECT 1 FROM research.prescreen_seen) OR EXISTS (SELECT 1 FROM research.story_hold) OR EXISTS (SELECT 1 FROM research.queue_event)
      OR EXISTS (SELECT 1 FROM research.slot_log) THEN
