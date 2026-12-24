@@ -1,5 +1,5 @@
 // One line per result. The build jobs read these lines from the phone's log and fail on anything but OK.
-export function report(name, ok, detail, required = true) {
+export function report(name, ok, detail) {
   console.log(`SELFCHECK ${name} ${ok ? 'OK' : 'FAIL'} ${detail}`);
   const list = document.getElementById('results');
   if (!list) return;
@@ -11,5 +11,5 @@ export function report(name, ok, detail, required = true) {
     list.appendChild(line);
   }
   line.className = ok ? 'ok' : 'bad';
-  line.textContent = `${ok ? '✓' : '✗'} ${name}: ${detail}${required ? '' : ' (for information)'}`;
+  line.textContent = `${ok ? '✓' : '✗'} ${name}: ${detail}`;
 }

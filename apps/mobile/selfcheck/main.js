@@ -18,42 +18,61 @@ let marker = null;
 // Capacitor's App plugin makes Android's back button go to the previous page. Loading it is enough.
 void App;
 
+// Loads the map file once, then hands out slices of it. Asking the app for byte ranges works on iPhone,
+// but Capacitor 9.2.1 on Android answers with the wrong bytes and most of the map stays blank.
+function mapFile(url) {
+  const file = fetch(url).then((response) => {
+    if (!response.ok) throw new Error(`map file: status ${response.status}`);
+    return response.blob();
+  });
+  return {
+    getKey: () => url,
+    getBytes: async (offset, length) => ({ data: await (await file).slice(offset, offset + length).arrayBuffer() }),
+  };
+}
+
 function drawMap() {
-  // Read the map file piece by piece (byte ranges), the way the real 24 MB file would be read.
   leafletLayer({
-    url: new PMTiles('/map-crop.pmtiles'),
+    url: new PMTiles(mapFile('/map-crop.pmtiles')),
     flavor: 'light',
     lang: 'en',
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Protomaps',
   }).addTo(map);
 }
 
-// Counts the colours actually drawn. A blank or failed map is one flat colour, or none.
-function coloursDrawn() {
-  const colours = new Set();
+// Splits the visible map into 12 parts and counts those with streets or buildings drawn in them.
+// Counting the whole map at once is not enough: it passed with most of the map missing.
+const COLUMNS = 4;
+const ROWS = 3;
+function partsDrawn() {
+  const frame = document.getElementById('map').getBoundingClientRect();
+  const colours = Array.from({ length: COLUMNS * ROWS }, () => new Set());
   document.querySelectorAll('#map canvas').forEach((canvas) => {
     if (!canvas.width || !canvas.height) return;
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    for (let i = 0; i < data.length; i += 4 * 97) {
-      if (data[i + 3] > 0) colours.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+    const box = canvas.getBoundingClientRect();
+    const { data } = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height; y += 5) {
+      for (let x = 0; x < canvas.width; x += 5) {
+        const column = Math.floor(((box.left + (x / canvas.width) * box.width - frame.left) / frame.width) * COLUMNS);
+        const row = Math.floor(((box.top + (y / canvas.height) * box.height - frame.top) / frame.height) * ROWS);
+        const i = (y * canvas.width + x) * 4;
+        if (column >= 0 && column < COLUMNS && row >= 0 && row < ROWS && data[i + 3] > 0) {
+          colours[row * COLUMNS + column].add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
+        }
+      }
     }
   });
-  return colours.size;
+  return colours.filter((set) => set.size >= 5).length;
 }
 
 async function checkMap() {
-  let colours = 0;
-  for (let tries = 0; tries < 40 && colours < 5; tries += 1) {
+  const all = COLUMNS * ROWS;
+  let parts = 0;
+  for (let tries = 0; tries < 40 && parts < all; tries += 1) {
     await wait(500);
-    colours = coloursDrawn();
+    parts = partsDrawn();
   }
-  report('map', colours >= 5, `${colours} colours drawn`);
-}
-
-async function checkRanges() {
-  const response = await fetch('/map-crop.pmtiles', { headers: { Range: 'bytes=0-126' } });
-  const size = (await response.arrayBuffer()).byteLength;
-  report('map-pieces', response.status === 206 && size === 127, `asked for 127 bytes, got ${size} (status ${response.status})`);
+  report('map', parts === all, `${parts} of ${all} parts drawn`);
 }
 
 function checkNoOutsideRequests() {
@@ -80,32 +99,17 @@ async function checkLocation() {
   }
 }
 
-function checkBrowserLocation() {
-  return new Promise((resolve) => {
-    const done = (ok, detail) => { report('browser-location', ok, detail, false); resolve(); };
-    const timer = setTimeout(() => done(false, 'no answer in 15 seconds'), 15000);
-    navigator.geolocation.getCurrentPosition(
-      (position) => { clearTimeout(timer); done(true, describe(position)); },
-      (error) => { clearTimeout(timer); done(false, error.message); },
-      { ...LOCATION_OPTIONS, timeout: 10000 },
-    );
-  });
-}
-
 async function run() {
   if (sessionStorage.getItem('visited-second')) {
     sessionStorage.removeItem('visited-second');
     report('back', true, 'returned from the second page');
   }
   drawMap();
-  await checkRanges().catch((error) => report('map-pieces', false, error.message));
   await checkMap();
   await checkLocation();
   checkNoOutsideRequests();
   console.log(`SELFCHECK first-page DONE ${Capacitor.getPlatform()}`);
-  await wait(6000); // time for a picture before any browser permission question can cover the page
-  await checkBrowserLocation();
-  console.log('SELFCHECK all DONE');
+  await wait(10000); // time for a picture
   // Nobody can tap on GitHub's pretend iPhone, so there the page follows its own link.
   if (Capacitor.getPlatform() === 'ios' && !sessionStorage.getItem('followed-link')) {
     sessionStorage.setItem('followed-link', '1');

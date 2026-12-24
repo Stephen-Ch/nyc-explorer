@@ -47,7 +47,6 @@ tap() {
 adb shell am start -W -n $APP/.MainActivity
 wait_for 'SELFCHECK first-page DONE' 120
 adb exec-out screencap -p > "$OUT/android-first-page.png"
-wait_for 'SELFCHECK all DONE' 60
 
 tap 'Open second page'
 wait_for 'SELFCHECK second-page' 30
@@ -67,7 +66,6 @@ else
   FAILED=1
 fi
 
-require map-pieces
 require map
 require location "$PRETEND_LAT,$PRETEND_LON"
 require no-outside-requests

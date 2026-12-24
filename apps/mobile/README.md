@@ -7,14 +7,16 @@ Each check prints one line, `SELFCHECK <name> OK` or `FAIL`, in the phone's log.
 
 | Check | Android | iPhone |
 |---|---|---|
-| Our own street map is drawn, read piece by piece | yes, network off | yes |
+| Our own street map is drawn, in all 12 parts of the picture | yes, network off | yes |
 | The phone's location arrives | yes | yes |
 | Nothing is requested from outside the app | yes | yes |
 | A second page opens as itself | yes | yes |
 | The back button returns | yes | not proven |
 | An outside link leaves the app | yes | not proven |
 
-`browser-location` is for information: it asks for location the browser's way, without Capacitor's plugin.
+Found on Dec 24 2026, with Capacitor 9.2.1:
+- **iPhone location must go through Capacitor's plugin.** Asking the browser's way shows a second question, "localhost would like to use your current location".
+- **Android gives wrong answers when asked for part of a file** (byte ranges). So the map file is loaded once and sliced in the page.
 
 These run on pretend phones. They do not show speed on real phones, or that a store will accept the app.
 

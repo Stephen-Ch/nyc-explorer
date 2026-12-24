@@ -30,13 +30,10 @@ trap 'kill $launch 2>/dev/null || true' EXIT
 
 wait_for 'SELFCHECK first-page DONE' 180
 xcrun simctl io "$phone" screenshot "$OUT/ios-first-page.png"
-wait_for 'SELFCHECK all DONE' 60
-xcrun simctl io "$phone" screenshot "$OUT/ios-after-browser-location.png"
 wait_for 'SELFCHECK second-page' 30 || true
 sleep 1
 xcrun simctl io "$phone" screenshot "$OUT/ios-second-page.png"
 
-require map-pieces
 require map
 require location "$PRETEND_LAT,$PRETEND_LON"
 require no-outside-requests
