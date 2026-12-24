@@ -6,16 +6,23 @@ database afterwards against the same snapshot. Python 3 standard library only.
 
   load_queue.py build  --target rehearsal|production --story-queue SQ.json --runlog RL.json --stories ST.json \
                        --slots 19:45,20:45,21:45,22:45,23:45 [--hold-list plan85-rows.md] [--hold-marker "P5 only"] \
-                       [--hold-range ST1313-ST1407] [--started-utc ISO] [--expect expected.json] --out load_queue.sql
-  load_queue.py verify --story-queue SQ.json --runlog RL.json --stories ST.json [hold options] --db DB.json
+                       [--hold-range ST1313-ST1407] [--started-utc ISO] --expect expected.json --out load_queue.sql
+  load_queue.py verify --story-queue SQ.json --runlog RL.json --stories ST.json [hold options] --slots ... --db DB.json
 
 Snapshot files are what the Sheets connector returns: {"values": [[...], ...]} with the header row first. In STORY_QUEUE
 the header row's 16th cell is P1, the district round cap.
 
-The SQL starts with the contract C11 environment guard (db/guard/env_guard.sql with the target filled in), runs as the
-owner of schema research after 0010, in one transaction (top-level BEGIN; ... COMMIT; lines, which the staged method on
-Neon comments out and runs inside one DO, as for the migrations). It refuses unless the queue is empty, and checks its
-own counts before COMMIT. The queue is left paused (section 7); the first unpause is a qpause__ file (section 8).
+--expect is required: the counts a fresh agent made separately (amendment K5): units, round_cap, round_base,
+prescreen_seen, holds and holds_sha256 (sha256 of the held ids sorted by number, joined with ","). Build also refuses
+unless its own counts equal tools/queue/oracle.py's, so a counting difference stops before anything is sent.
+
+The SQL starts with the contract C11 environment guard (db/guard/env_guard.sql with the target filled in), then one
+transaction (BEGIN; ... COMMIT;) whose first step checks the environment marker and the role again, so the load cannot
+commit on the wrong database even when a client goes on past the guard's error. Run it as the owner of schema research
+(or a superuser), after 0010, with a client that stops on the first error (psql: -v ON_ERROR_STOP=1). It refuses unless
+the queue is empty and the fence open, and checks its own counts before COMMIT. The queue is left paused (section 7); the
+first unpause is a qpause__ file (section 8). Tracker text never holds a dollar-quote tag ($tag$ or $$): build refuses it,
+so the text can be staged inside dollar quotes. Amendment K7's tracker re-read is done just before the file is sent.
 
 DB.json for verify is the single value returned by db/queue/load_check.sql (the read-only check query).
 
@@ -38,7 +45,8 @@ SQ_COLS = ['unit_id', 'zone', 'year', 'status', 'runs', 'zero_runs', 'attempts',
 UNIT_RE = re.compile(r'^ST-(SQ|N|S|E|W|MN[0-9]{2})-([0-9]{4})$')
 STATUSES = ('open', 'partial', 'done', 'stopped', 'wait-paywall', 'wait-places')
 STORY_ID_RE = re.compile(r'^ST[0-9]{3,}$')
-UTC_RE = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z$')
+UTC_RE = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$')   # whole seconds: q_iso writes them back so
+DOLLAR_RE = re.compile(r'\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$')
 
 
 class LoadError(Exception):
@@ -117,7 +125,9 @@ def runlog_rows(rl_values):
     hdr = [str(h).strip() for h in rl_values[0][:4]]
     if hdr != ['time_utc', 'run_id', 'unit_id', 'note']:
         raise LoadError(f'RUNLOG header A-D is not time_utc, run_id, unit_id, note: {hdr}')
-    return [{'time_utc': cell(r, 0), 'run_id': cell(r, 1), 'unit_id': cell(r, 2), 'note': cell(r, 3)} for r in rl_values[1:]]
+    raw = lambda r, i: str(r[i]) if i < len(r) and r[i] is not None else ''
+    # cells as the tab holds them (no trimming): the oracle and the way back read RUNLOG the same way
+    return [{'time_utc': raw(r, 0), 'run_id': raw(r, 1), 'unit_id': raw(r, 2), 'note': raw(r, 3)} for r in rl_values[1:]]
 
 
 def count_round_base(runlog):
@@ -228,6 +238,14 @@ def plan_load(a):
     runlog = runlog_rows(rl_v)
     stories = story_rows(st_v)
     holds, hold_src = hold_ids(stories, a.hold_list, a.hold_marker, a.hold_range or [])
+    for u in units:
+        for c in ('notes', 'focus', 'before_focus', 'run_id'):
+            if DOLLAR_RE.search(u[c]):
+                raise LoadError(f'{u["unit_id"]} {c} holds a dollar-quote tag; fix the cell first')
+    starts = {r['run_id'] for r in runlog if r['note'].startswith('prescreen-run: start')}
+    ends = {r['run_id'] for r in runlog if r['note'].startswith('prescreen-run: end')}
+    if starts - ends:
+        raise LoadError(f'RUNLOG prescreen start rows without an end row (a run still going?): {sorted(starts - ends)[:5]}')
     known = {s['story_id'] for s in stories}
     missing = [h for h in holds if h not in known]
     p = {
@@ -237,6 +255,12 @@ def plan_load(a):
         'inputs': {k: {'path': os.path.basename(getattr(a, k)), 'sha256': sha256_file(getattr(a, k))}
                    for k in ('story_queue', 'runlog', 'stories')},
     }
+    sys.path.insert(0, HERE)
+    import oracle
+    if oracle.round_count(runlog) != p['round_base'] or oracle.prescreen_done(runlog) != p['prescreen_done']:
+        raise LoadError(f'this script and the oracle count RUNLOG differently: round_base {p["round_base"]} vs '
+                        f'{oracle.round_count(runlog)}, pre-screened {len(p["prescreen_done"])} vs {len(oracle.prescreen_done(runlog))}')
+    p['holds_sha256'] = hashlib.sha256(','.join(holds).encode('utf-8')).hexdigest()
     if a.hold_list:
         p['inputs']['hold_list'] = {'path': os.path.basename(a.hold_list), 'sha256': sha256_file(a.hold_list)}
     return p
@@ -248,9 +272,18 @@ def build_sql(p, target, slots, started_utc, editor):
          f'-- target {target}; inputs: ' + '; '.join(f"{k} {v['path']} sha256 {v['sha256']}" for k, v in p['inputs'].items()),
          f'-- units {n_units}, round_cap {p["round_cap"]}, round_base {p["round_base"]}, prescreen_seen {n_seen}, '
          f'holds {n_holds}, slots {",".join(slots)}',
-         '-- C11 environment guard first (db/guard/env_guard.sql)', guard_sql(target).rstrip(), '', 'BEGIN;',
+         '-- C11 environment guard first (db/guard/env_guard.sql)', "SET client_encoding = 'UTF8';", guard_sql(target).rstrip(), '',
+         'BEGIN;', 'SET LOCAL standard_conforming_strings = on;',
          # the queue must be exactly as 0010 left it
-         """DO $$BEGIN
+         f"""DO $$BEGIN
+  -- the guard again, inside the transaction: nothing commits on the wrong database even if a client ignores its error
+  IF to_regprocedure('research.env_now()') IS NULL OR coalesce(research.env_now(), 'unmarked') <> '{target}' THEN
+    RAISE EXCEPTION 'load: this database is not {target}; nothing loaded';
+  END IF;
+  IF NOT (SELECT r.rolsuper FROM pg_roles r WHERE r.rolname = current_user)
+     AND current_user <> (SELECT n.nspowner::regrole::text FROM pg_namespace n WHERE n.nspname = 'research') THEN
+    RAISE EXCEPTION 'load: run as the owner of schema research';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM core.schema_migrations WHERE version = '0010') THEN RAISE EXCEPTION 'load: 0010 not applied'; END IF;
   IF EXISTS (SELECT 1 FROM research.story_unit) OR EXISTS (SELECT 1 FROM research.assignment) OR EXISTS (SELECT 1 FROM research.story_slot)
      OR EXISTS (SELECT 1 FROM research.prescreen_seen) OR EXISTS (SELECT 1 FROM research.story_hold) OR EXISTS (SELECT 1 FROM research.queue_event)
@@ -302,12 +335,20 @@ END$$;""")
 
 
 # ---------- verify (read-only, after the load) ----------
-def verify(p, db, slots=None):
-    """Compare the database's check JSON (db/queue/load_check.sql) with the snapshot and the oracle. Returns problems."""
+EXPECT_KEYS = ('units', 'round_cap', 'round_base', 'prescreen_seen', 'holds', 'holds_sha256')
+VERIFY_KEYS = ('units', 'state', 'prescreen_seen', 'holds', 'slots', 'candidates_all', 'candidates_free', 'choose', 'stories')
+
+
+def verify(p, db, slots, started_utc=None):
+    """Compare the database's check JSON (db/queue/load_check.sql) with the snapshot and the oracle.
+    Returns (problems, notes). Every key of the check JSON is required: a missing key is a problem, never a skip."""
     sys.path.insert(0, HERE)
     import oracle  # written separately from the rule texts
-    bad = []
-    du = db.get('units') or []
+    bad, notes = [], []
+    missing = [k for k in VERIFY_KEYS if k not in db]
+    if missing:
+        return [f'check JSON lacks {missing}: run db/queue/load_check.sql as it is'], notes
+    du = db['units']
     if len(du) != len(p['units']):
         bad.append(f'units: database {len(du)}, snapshot {len(p["units"])}')
     for s, d in zip(p['units'], du):
@@ -317,12 +358,13 @@ def verify(p, db, slots=None):
                'last_run_id': s['run_id'] or None, 'last_start_utc': s['claimed_at_utc'] or None,
                'last_end_utc': s['finished_at_utc'] or None}
         for k, v in exp.items():
-            got = d.get(k)
-            if k.endswith('_utc') and got:
-                got = got.replace('.000Z', 'Z')
-            if got != v:
-                bad.append(f'{s["unit_id"]} {k}: database {got!r}, snapshot {v!r}')
-    st = db.get('state') or {}
+            if d.get(k) != v:
+                bad.append(f'{s["unit_id"]} {k}: database {d.get(k)!r}, snapshot {v!r}')
+        # section 7: live counts against the tab's K:L (the tab's own copy may lag: listed, not refused)
+        for k in ('delights', 'records'):
+            if k in d and str(d[k]) != (s[k] or '0'):
+                notes.append(f'{s["unit_id"]} {k}: live {d[k]}, tab {s[k] or "0"}')
+    st = db['state'] or {}
     orc_base = oracle.round_count(p['runlog'])
     if st.get('round_base') != p['round_base'] or p['round_base'] != orc_base:
         bad.append(f'round_base: database {st.get("round_base")}, script {p["round_base"]}, oracle {orc_base}')
@@ -330,37 +372,49 @@ def verify(p, db, slots=None):
         bad.append(f'round_cap: database {st.get("round_cap")}, snapshot {p["round_cap"]}')
     if st.get('paused') is not True:
         bad.append('queue is not paused')
-    orc_done = sorted(oracle.prescreen_done(p['runlog']), key=lambda s: (int(s[2:]), s))
-    if sorted(db.get('prescreen_seen') or [], key=lambda s: (int(s[2:]), s)) != orc_done or orc_done != p['prescreen_done']:
-        bad.append(f'prescreen_seen: database {len(db.get("prescreen_seen") or [])}, script {len(p["prescreen_done"])}, oracle {len(orc_done)}')
-    if sorted(db.get('holds') or []) != sorted(p['holds']):
-        bad.append(f'holds: database {len(db.get("holds") or [])}, expected {len(p["holds"])}')
-    if slots is not None and (db.get('slots') or []) != slots:
-        bad.append(f'slots: database {db.get("slots")}, expected {slots}')
-    # amendment B2 and P: the candidate query, with and without holds, against the oracle's S2 set (no skips at load)
-    # the database reads its own live STORIES rows; give the oracle the same rows when the check query sends them
-    st_rows = db.get('stories') if db.get('stories') is not None else p['stories']
+    if started_utc and st.get('started_utc') != started_utc:
+        bad.append(f'started_utc: database {st.get("started_utc")}, expected {started_utc}')
+    orc_done = oracle.prescreen_done(p['runlog'])
+    seen = db['prescreen_seen']
+    if any(x.get('assignment_id') != 'before-cutover' or not x.get('done') for x in seen):
+        bad.append('prescreen_seen holds rows that are not finished before-cutover rows')
+    seen_ids = sorted((x['story_id'] for x in seen), key=lambda s: (oracle.story_num(s), s))
+    if seen_ids != orc_done or orc_done != p['prescreen_done']:
+        bad.append(f'prescreen_seen: database {len(seen_ids)}, script {len(p["prescreen_done"])}, oracle {len(orc_done)}')
+    if sorted(db['holds']) != sorted(p['holds']):
+        bad.append(f'holds: database {len(db["holds"])}, expected {len(p["holds"])}')
+    if db['slots'] != slots:
+        bad.append(f'slots: database {db["slots"]}, expected {slots}')
+    # amendment B2 and P: the candidate query, with and without holds, against the oracle's S2 set (no skips at load).
+    # The database sends every live STORIES row, unfiltered, so the two decide "pending" each on their own.
+    st_rows = db['stories']
     orc_all = oracle.prescreen_candidates(st_rows, done=orc_done)
     orc_free = oracle.prescreen_candidates(st_rows, done=orc_done, holds=p['holds'])
     for key, want in (('candidates_all', orc_all), ('candidates_free', orc_free)):
-        got = db.get(key)
-        if got is not None and got != want:
-            bad.append(f'{key}: database {got[:12]}..., oracle {want[:12]}...')
+        if db[key] != want:
+            extra, lost = sorted(set(db[key]) - set(want)), sorted(set(want) - set(db[key]))
+            bad.append(f'{key}: database {len(db[key])}, oracle {len(want)}; only database {extra[:8]}, only oracle {lost[:8]}'
+                       + ('; same ids, other order' if not extra and not lost else ''))
+    snap = {x['story_id']: x['notes'] for x in p['stories']}
+    live = {x['story_id']: str(x.get('notes') or '').strip() for x in st_rows}
+    if snap != live:
+        diff = sorted(set(snap) ^ set(live)) + sorted(k for k in set(snap) & set(live) if snap[k] != live[k])
+        notes.append(f'live STORIES differ from the snapshot at {len(diff)} ids, first {diff[:8]} (the candidates above use the live rows)')
     # the next pick, by the oracle's step 1 on the loaded units, against the database's chooser
     ochoice = oracle.choose({'units': [{'unit_id': u['unit_id'], 'status': u['status']} for u in p['units']],
                              'round_count': orc_base, 'round_cap': p['round_cap'], 'stories': st_rows,
                              'prescreen_done': orc_done, 'prescreen_skips': {}, 'holds': p['holds']})
-    dchoice = db.get('choose')
-    if dchoice is not None:
-        keys = ('kind', 'unit_id', 'prescreen_ids', 'district_pick', 'reason')
-        if any(ochoice.get(k) != dchoice.get(k) for k in keys):
-            bad.append(f'next pick: database {json.dumps({k: dchoice.get(k) for k in keys})}, oracle {json.dumps({k: ochoice.get(k) for k in keys})}')
-    return bad
+    keys = ('kind', 'unit_id', 'prescreen_ids', 'district_pick', 'reason')
+    if any(ochoice.get(k) != db['choose'].get(k) for k in keys):
+        bad.append(f'next pick: database {json.dumps({k: db["choose"].get(k) for k in keys})}, '
+                   f'oracle {json.dumps({k: ochoice.get(k) for k in keys})}')
+    return bad, notes
 
 
 def expected_summary(p, slots):
     return {'units': len(p['units']), 'round_cap': p['round_cap'], 'round_base': p['round_base'],
-            'prescreen_seen': len(p['prescreen_done']), 'holds': len(p['holds']), 'holds_not_in_stories': p['holds_not_in_stories'],
+            'prescreen_seen': len(p['prescreen_done']), 'holds': len(p['holds']), 'holds_sha256': p['holds_sha256'],
+            'holds_not_in_stories': p['holds_not_in_stories'],
             'slots': slots, 'status_counts': {s: sum(1 for u in p['units'] if u['status'] == s) for s in STATUSES},
             'inputs': p['inputs']}
 
@@ -392,25 +446,33 @@ def main(argv=None):
             if p['holds_not_in_stories']:
                 raise LoadError(f'hold ids missing from STORIES: {p["holds_not_in_stories"][:10]}')
             summ = expected_summary(p, slots)
-            if a.expect:
-                with open(a.expect, encoding='utf-8') as f:
-                    exp = json.load(f)
-                diff = {k: (summ.get(k), v) for k, v in exp.items() if summ.get(k) != v}
-                if diff:
-                    raise LoadError(f'counts differ from --expect: {json.dumps(diff)}')
+            if not a.expect:
+                raise LoadError('build needs --expect (the separate recount, amendment K5)')
+            with open(a.expect, encoding='utf-8') as f:
+                exp = json.load(f)
+            need = [k for k in EXPECT_KEYS if k not in exp]
+            if need:
+                raise LoadError(f'--expect lacks {need}')
+            diff = {k: (summ.get(k), v) for k, v in exp.items() if summ.get(k) != v}
+            if diff:
+                raise LoadError(f'counts differ from --expect: {json.dumps(diff)}')
             editor = 'load_queue.py ' + sha256_file(__file__)[:12]
             sql = build_sql(p, a.target, slots, a.started_utc, editor)
-            with open(a.out, 'w', encoding='utf-8') as f:
-                f.write(sql)
+            try:
+                data = sql.encode('utf-8')
+            except UnicodeEncodeError as e:
+                raise LoadError(f'the snapshot holds text that is not valid Unicode: {e}')
+            with open(a.out, 'wb') as f:
+                f.write(data)
             summ['sql_sha256'] = hashlib.sha256(sql.encode('utf-8')).hexdigest()
             print(json.dumps(summ, indent=1))
         else:
-            if not a.db:
-                raise LoadError('verify needs --db')
+            if not a.db or not slots:
+                raise LoadError('verify needs --db and --slots')
             with open(a.db, encoding='utf-8') as f:
                 db = json.load(f)
-            bad = verify(p, db, slots)
-            print(json.dumps({'pass': not bad, 'problems': bad}, indent=1))
+            bad, notes = verify(p, db, slots, a.started_utc)
+            print(json.dumps({'pass': not bad, 'problems': bad, 'notes': notes}, indent=1))
             return 0 if not bad else 1
     except LoadError as e:
         print(f'load_queue: STOPPED: {e}', file=sys.stderr)

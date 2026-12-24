@@ -36,10 +36,12 @@ before(async () => {
   const db = await freshDb10({ stories: snapStories() });     // local: the hook needs the test clock
   const b = tool('load_queue.py', ['build', '--target', 'rehearsal', '--story-queue', fx('story_queue.json'), '--runlog', fx('runlog.json'),
     '--stories', fx('stories.json'), '--hold-list', fx('holds.md'), '--hold-marker', 'P5 only', '--hold-range', 'ST1085-ST1089',
-    '--slots', '19:45,20:45,21:45,22:45,23:45', '--started-utc', '2026-12-10T05:00:00Z', '--out', fx('load.sql')]);
+    '--slots', '19:45,20:45,21:45,22:45,23:45', '--started-utc', '2026-12-10T05:00:00Z', '--expect', fx('expect.json'), '--out', fx('load.sql')]);
   assert.equal(b.code, 0, b.err);
   const sql = fs.readFileSync(fx('load.sql'), 'utf8');
-  await q(db, sql.slice(sql.indexOf('BEGIN;')));               // the environment guard is test 11d's; this database is local
+  // the environment checks are test 11d's; this database is local (the hook needs the test clock), so the guard is left
+  // out and the in-transaction check is pointed at local
+  await q(db, sql.slice(sql.indexOf('BEGIN;')).replace("'unmarked') <> 'rehearsal'", "'unmarked') <> 'local'"));
   await q(db, `UPDATE research.queue_state SET paused = false`);
   const S = {};
   for (const t of ['19:45', '20:45', '21:45', '22:45']) S[t] = await nyUtc(db, DAY, t);
@@ -78,13 +80,12 @@ before(async () => {
 });
 
 function rowsFrom(snap, name = 'rows.json') {
-  const r = tool('wayback_queue.py', ['rows', '--snapshot', write(`snap-${name}`, snap), '--out', fx(name)]);
+  const r = tool('wayback_queue.py', ['rows', '--target', 'local', '--snapshot', write(`snap-${name}`, snap), '--out', fx(name)]);
   return { ...r, file: fx(name) };
 }
-function check(tab, { runlog = W.runlog, rowsFile } = {}) {
-  const args = ['check', '--snapshot', write('snap-c.json', W.snap), '--tab', write('tab.json', tab), '--runlog', write('rl.json', runlog),
-    '--stories', write('st.json', W.stories)];
-  if (rowsFile) args.push('--rows', rowsFile);
+function check(tab, { runlog = W.runlog, rowsFile = fx('rows.json') } = {}) {
+  const args = ['check', '--target', 'local', '--snapshot', write('snap-c.json', W.snap), '--tab', write('tab.json', tab), '--runlog', write('rl.json', runlog),
+    '--stories', write('st.json', W.stories), '--rows', rowsFile];
   const r = tool('wayback_queue.py', args);
   return { ...r, res: r.out ? JSON.parse(r.out) : null };
 }
@@ -98,12 +99,16 @@ test('12, S23: after the fence nothing commits; the way back refuses to write wh
   assert.equal(r.code, 2); assert.match(r.err, /fence is open/);
   const later = rowsFrom({ ...W.snap, max_queue_event: W.snap.max_queue_event + 1 }, 'later.json');
   assert.equal(later.code, 2); assert.match(later.err, /queue events after the fence/);
+  const other = tool('wayback_queue.py', ['rows', '--target', 'production', '--snapshot', write('snap-p.json', W.snap), '--out', fx('p.json')]);
+  assert.equal(other.code, 2); assert.match(other.err, /the snapshot is from 'local', the target is production/);
 });
 
 test('12, Q6: the written tab, RUNLOG and STORIES give v1.12 the database\'s round count, next pick and pre-screened set', () => {
   const r = rowsFrom(W.snap);
   assert.equal(r.code, 0, r.err);
-  const rows = read(r.file).values;
+  const file = read(r.file);
+  const rows = file.values;
+  assert.equal(file.env, 'local'); assert.equal(file.final_queue_event, W.snap.fence.final_queue_event);
   assert.equal(rows.length, 7);
   assert.equal(rows[0][15], '81');
   const mn = rows.find(x => x[0] === 'ST-MN01-1927');

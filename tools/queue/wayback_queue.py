@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """The queue's way back (plan 47 stage 4 part 2 section 11 steps 3-4; contract C12 step 8). Python 3 standard library only.
 
-  wayback_queue.py rows  --snapshot SNAP.json --out STORY_QUEUE.json
+  wayback_queue.py rows  --target production|rehearsal --snapshot SNAP.json --out STORY_QUEUE.json
       SNAP.json is the single value db/queue/wayback_snapshot.sql returns, read after the fence closed. Writes the
       STORY_QUEUE values (header row with P1 = round_cap, then one row per unit in sheet order: A-G and M-O from the
       database, H-J from the unit's last run, K:L = live counts) and prints their sha256: the file writeQueueTab writes.
-      Refuses while the fence is open or when a queue change committed after the fence.
+      Refuses while the fence is open, when a queue change committed after the fence, or when the snapshot's
+      environment marker is not --target. The file carries env, final_queue_event and the rows' sha256, so
+      writeQueueTab can check the environment and the file before it writes.
 
-  wayback_queue.py check --snapshot SNAP.json --tab TAB.json --runlog RUNLOG.json --stories STORIES.json [--rows ROWS.json]
+  wayback_queue.py check --target ... --snapshot SNAP.json --tab TAB.json --runlog RUNLOG.json --stories STORIES.json --rows ROWS.json
       TAB.json is STORY_QUEUE read back after the write, RUNLOG and STORIES the tabs after part 1's rebuild. The real
       v1.12 step 1 and S2 rules (tools/queue/oracle.py, written separately from the rule texts) run on them and must give
-      the database's round count, next unit and pre-screened set (section 11 step 4). With --rows the read-back must
-      equal the written file cell for cell. Prints {pass, problems, notes}; exit 1 on any problem.
+      the database's round count, next unit and pre-screened set (section 11 step 4). The read-back must equal the
+      written file (--rows) cell for cell. Prints {pass, problems, notes}; exit 1 on any problem.
 
 v1.12 has no hold rule and no skip rule. The check gives the oracle the database's holds, so the sets compare like for
 like; amendment 1 N keeps both story tasks off after any way back until Stephen's separate yes. Ids the database
@@ -47,7 +49,11 @@ def values(obj):
     return v
 
 
-def fenced(snap):
+def fenced(snap, target):
+    if target not in ('production', 'rehearsal', 'local'):
+        raise WaybackError('target must be production or rehearsal (local: test databases only)')
+    if snap.get('env') != target:
+        raise WaybackError(f'the snapshot is from {snap.get("env")!r}, the target is {target}')
     f = snap.get('fence') or {}
     if f.get('closed') is not True:
         raise WaybackError('the writer fence is open: close it first (section 11 step 2)')
@@ -56,8 +62,8 @@ def fenced(snap):
                            f'latest {snap.get("max_queue_event")}')
 
 
-def tab_rows(snap):
-    fenced(snap)
+def tab_rows(snap, target):
+    fenced(snap, target)
     st = snap['state']
     out = [SQ_COLS + [str(st['round_cap'])]]
     for u in snap['units']:
@@ -89,16 +95,15 @@ def story_dicts(v):
     return [{'story_id': cell(r, 'story_id'), 'notes': cell(r, 'notes'), 'added': cell(r, 'added')} for r in v[1:] if cell(r, 'story_id')]
 
 
-def check(snap, tab, runlog, stories, rows=None):
+def check(snap, tab, runlog, stories, rows, target):
     bad, notes = [], []
-    fenced(snap)
-    if rows is not None:
-        pad = lambda r: [str(c) for c in r] + [''] * (16 - len(r))
-        diff = [(i + 1, j + 1) for i in range(max(len(tab), len(rows)))
-                for j in range(16)
-                if (pad(tab[i]) if i < len(tab) else [None] * 16)[j] != (pad(rows[i]) if i < len(rows) else [None] * 16)[j]]
-        if diff:
-            bad.append(f'read-back differs from the written file at {len(diff)} cells; first (row, column) {diff[:5]}')
+    fenced(snap, target)
+    pad = lambda r: [str(c) for c in r] + [''] * (16 - len(r))
+    diff = [(i + 1, j + 1) for i in range(max(len(tab), len(rows)))
+            for j in range(16)
+            if (pad(tab[i]) if i < len(tab) else [None] * 16)[j] != (pad(rows[i]) if i < len(rows) else [None] * 16)[j]]
+    if diff:
+        bad.append(f'read-back differs from the written file at {len(diff)} cells; first (row, column) {diff[:5]}')
     p1 = tab[0][15] if len(tab[0]) > 15 else None
     skips = set(snap.get('finished_by_skips') or [])
     res = oracle.next_unit_from_tab(tab, runlog, stories, p1, holds=snap.get('holds') or [])
@@ -133,6 +138,7 @@ def check(snap, tab, runlog, stories, rows=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('command', choices=['rows', 'check'])
+    ap.add_argument('--target', required=True)
     ap.add_argument('--snapshot', required=True)
     ap.add_argument('--out')
     ap.add_argument('--tab')
@@ -145,16 +151,20 @@ def main(argv=None):
         if a.command == 'rows':
             if not a.out:
                 raise WaybackError('rows needs --out')
-            rows = tab_rows(snap)
+            rows = tab_rows(snap, a.target)
             with open(a.out, 'w', encoding='utf-8') as f:
-                json.dump({'range': 'STORY_QUEUE!A1:P', 'values': rows}, f, ensure_ascii=False)
+                json.dump({'range': 'STORY_QUEUE!A1:P', 'env': snap['env'], 'final_queue_event': snap['fence']['final_queue_event'],
+                           'sha256': sha(rows), 'values': rows}, f, ensure_ascii=False)
             print(json.dumps({'units': len(rows) - 1, 'round_cap': snap['state']['round_cap'], 'sha256': sha(rows)}))
             return 0
-        if not (a.tab and a.runlog and a.stories):
-            raise WaybackError('check needs --tab, --runlog and --stories')
-        rows = values(load(a.rows)) if a.rows else None
+        if not (a.tab and a.runlog and a.stories and a.rows):
+            raise WaybackError('check needs --tab, --runlog, --stories and --rows')
+        written = load(a.rows)
+        rows = values(written)
+        if written.get('sha256') != sha(rows) or written.get('env') != a.target:
+            raise WaybackError('the written rows file does not match its own sha256 or is for another environment')
         bad, notes = check(snap, values(load(a.tab)), runlog_dicts(values(load(a.runlog))),
-                           story_dicts(values(load(a.stories))), rows)
+                           story_dicts(values(load(a.stories))), rows, a.target)
         print(json.dumps({'pass': not bad, 'problems': bad, 'notes': notes}, indent=1))
         return 0 if not bad else 1
     except WaybackError as e:

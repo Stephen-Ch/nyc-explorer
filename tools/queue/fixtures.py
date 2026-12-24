@@ -5,6 +5,7 @@ Shaped like the Dec 3 facts the 0010 tests use: round_base 80 (RUNLOG district s
 plus the traps the counting rules must skip. `python3 fixtures.py DIR` writes story_queue.json, runlog.json,
 stories.json and holds.md into DIR and prints what a correct load must find.
 """
+import hashlib
 import json
 import os
 import sys
@@ -71,7 +72,9 @@ def stories():
 HOLD_LIST = '# plan 85 rows (synthetic)\nST1090 test row\nST1091 test row\n'
 HOLD_RANGE = 'ST1085-ST1089'
 HOLD_MARKER = 'P5 only'
-EXPECT = {'units': 6, 'round_cap': 88, 'round_base': 80, 'prescreen_seen': 75, 'holds': 8}
+HELD = ['ST1070'] + [f'ST{n}' for n in range(1085, 1092)]
+EXPECT = {'units': 6, 'round_cap': 88, 'round_base': 80, 'prescreen_seen': 75, 'holds': 8,
+          'holds_sha256': hashlib.sha256(','.join(HELD).encode('utf-8')).hexdigest()}
 
 
 def write(d):

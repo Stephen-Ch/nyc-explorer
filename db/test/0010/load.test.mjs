@@ -46,7 +46,7 @@ const check = async db => (await q(db, CHECK_SQL)).rows[0].load_check;
 function verify(dbJson) {
   const f = fx(`db-${Math.random().toString(36).slice(2)}.json`);
   fs.writeFileSync(f, JSON.stringify(dbJson));
-  const r = py(['verify', ...SNAP, '--slots', SLOTS, '--db', f]);
+  const r = py(['verify', ...SNAP, '--slots', SLOTS, '--started-utc', '2026-12-24T05:00:00Z', '--db', f]);
   return { ...r, res: r.out ? JSON.parse(r.out) : null };
 }
 
@@ -105,9 +105,13 @@ test('11c: verify catches a changed cell, a missing hold and a wrong round_base'
   assert.match(txt, /round_base: database 79, script 80, oracle 80/);
 });
 
-test('11d: the wrong environment, a second load and a closed fence each refuse with nothing written', async () => {
+test('11d: the wrong environment (guard skipped too), a second load and a closed fence each refuse with nothing written', async () => {
   const db = await rehearsalDb();
-  await assert.rejects(q(db, build('production')), /environment guard: this database is rehearsal, the script targets production/);
+  const prod = build('production');
+  await assert.rejects(q(db, prod), /environment guard: this database is rehearsal, the script targets production/);
+  assert.equal((await check(db)).units.length, 0);
+  // a client that goes on past the guard's error (psql without ON_ERROR_STOP): the transaction checks again
+  await assert.rejects(q(db, prod.slice(prod.indexOf('BEGIN;'))), /load: this database is not production; nothing loaded/);
   assert.equal((await check(db)).units.length, 0);
   const sql = build();
   await q(db, sql);
@@ -126,7 +130,7 @@ test('11e: the builder refuses a claimed row, a slot outside 7:15am-11:45pm, slo
   bad([...base, '--slots', '06:45,19:45'], /outside 7:15am-11:45pm/);
   bad([...base, '--slots', '19:45,20:15'], /at least 60 minutes apart/);
   const exp = fx('expect-wrong.json');
-  fs.writeFileSync(exp, JSON.stringify({ round_base: 81 }));
+  fs.writeFileSync(exp, JSON.stringify({ ...JSON.parse(fs.readFileSync(fx('expect.json'), 'utf8')), round_base: 81 }));
   bad([...base, '--slots', SLOTS, '--expect', exp], /counts differ from --expect/);
   const sq = JSON.parse(fs.readFileSync(fx('story_queue.json'), 'utf8'));
   sq.values[4][3] = 'claimed';

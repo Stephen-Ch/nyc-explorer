@@ -137,6 +137,47 @@ class Building(Snap):
         self.assertEqual(rc, 2)
         self.assertEqual(sql, '')
 
+    def test_expect_is_required_and_must_name_every_count(self):
+        out = self.f('load.sql')
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = lq.main(['build', '--target', 'rehearsal', '--story-queue', self.f('story_queue.json'), '--runlog', self.f('runlog.json'),
+                          '--stories', self.f('stories.json'), '--slots', '19:45', '--out', out])
+        self.assertEqual(rc, 2)
+        self.assertIn('needs --expect', err.getvalue())
+        rc, sql = self.build('--expect', self.put('empty.json', {}))
+        self.assertEqual((rc, sql), (2, ''))
+        exp = jload(self.f('expect.json'))
+        exp['holds_sha256'] = '0' * 64                        # same count, other ids
+        rc, sql = self.build('--expect', self.put('other.json', exp))
+        self.assertEqual((rc, sql), (2, ''))
+
+    def refuse_runlog(self, rows, msg):
+        rl = jload(self.f('runlog.json'))
+        rl['values'] += rows
+        with self.assertRaisesRegex(lq.LoadError, msg):
+            lq.plan_load(self.args(runlog=self.put('rl.json', rl)))
+
+    def test_counting_differences_with_the_oracle_stop_the_build(self):
+        self.refuse_runlog([['t', 'run-p0', 'prescreen', 'prescreen-run: end  done ST1080']], 'count RUNLOG differently')
+        self.refuse_runlog([['t', 'run-z', 'prescreen', 'prescreen-run: start']], 'start rows without an end')
+
+    def test_dollar_tags_and_fractional_seconds_refuse(self):
+        sq = jload(self.f('story_queue.json'))
+        sq['values'][2][12] = 'see $z9$ here'
+        with self.assertRaisesRegex(lq.LoadError, 'dollar-quote'):
+            lq.plan_load(self.args(story_queue=self.put('sq.json', sq)))
+        sq = jload(self.f('story_queue.json'))
+        sq['values'][2][8] = '2026-12-01T00:45:00.5Z'
+        with self.assertRaisesRegex(lq.LoadError, 'ISO UTC'):
+            lq.plan_load(self.args(story_queue=self.put('sq.json', sq)))
+
+    def test_the_sql_checks_the_environment_again_inside_the_transaction(self):
+        rc, sql = self.build('--expect', self.f('expect.json'))
+        body = sql[sql.index('BEGIN;'):]
+        self.assertIn("coalesce(research.env_now(), 'unmarked') <> 'rehearsal'", body)
+        self.assertIn('SET LOCAL standard_conforming_strings = on;', body)
+        self.assertIn("SET client_encoding = 'UTF8';", sql)
+
     def test_a_hold_missing_from_stories_refuses(self):
         with contextlib.redirect_stderr(io.StringIO()):
             rc = lq.main(['build', '--target', 'rehearsal', '--story-queue', self.f('story_queue.json'), '--runlog', self.f('runlog.json'),
@@ -153,9 +194,9 @@ class Verifying(Snap):
                   'blocked_n': u['blocked_n'], 'notes': u['notes'], 'focus': u['focus'], 'before_focus': u['before_focus'],
                   'last_run_id': u['run_id'] or None, 'last_start_utc': u['claimed_at_utc'] or None,
                   'last_end_utc': u['finished_at_utc'] or None} for u in p['units']]
-        st = [s for s in p['stories'] if 'pending hand-read' in s['notes']]
+        st = [dict(s) for s in p['stories']]
         return {'units': units, 'state': {'round_cap': 88, 'round_base': 80, 'paused': True},
-                'prescreen_seen': list(p['prescreen_done']), 'holds': list(p['holds']), 'slots': ['19:45'],
+                'prescreen_seen': [{'story_id': i, 'assignment_id': 'before-cutover', 'done': True} for i in p['prescreen_done']], 'holds': list(p['holds']), 'slots': ['19:45'],
                 'candidates_all': oracle.prescreen_candidates(st, p['prescreen_done']),
                 'candidates_free': oracle.prescreen_candidates(st, p['prescreen_done'], holds=p['holds']),
                 'choose': {'kind': 'story', 'unit_id': 'ST-MN01-1927'}, 'stories': st}
@@ -163,22 +204,27 @@ class Verifying(Snap):
     def test_a_correct_load_passes_and_each_change_is_named(self):
         p = lq.plan_load(self.args())
         good = self.db_like(p)
-        self.assertEqual(lq.verify(p, good, ['19:45']), [])
+        self.assertEqual(lq.verify(p, good, ['19:45'])[0], [])
         for change, msg in ((lambda d: d['units'][0].__setitem__('notes', 'x'), 'ST-S-1927 notes'),
                             (lambda d: d['units'].pop(), 'units: database 5'),
                             (lambda d: d['state'].__setitem__('paused', False), 'not paused'),
                             (lambda d: d['prescreen_seen'].pop(), 'prescreen_seen'),
                             (lambda d: d['holds'].pop(), 'holds'),
                             (lambda d: d['candidates_free'].reverse(), 'candidates_free'),
-                            (lambda d: d['choose'].__setitem__('unit_id', 'ST-MN02-1852'), 'next pick')):
+                            (lambda d: d['choose'].__setitem__('unit_id', 'ST-MN02-1852'), 'next pick'),
+                            (lambda d: d.pop('candidates_free'), 'lacks'),
+                            (lambda d: d['prescreen_seen'][0].__setitem__('assignment_id', 'A1'), 'not finished before-cutover'),
+                            # the reviewer's case: a row the database misses as pending (tab before the part) is caught
+                            (lambda d: d['stories'].append({'story_id': 'ST1200', 'notes': 'lead y |\tpending hand-read',
+                                                            'added': '2026-10-01'}), 'candidates_all')):
             d = copy.deepcopy(good)
             change(d)
-            self.assertTrue(any(msg in b for b in lq.verify(p, d, ['19:45'])), msg)
+            self.assertTrue(any(msg in b for b in lq.verify(p, d, ['19:45'])[0]), msg)
 
 
 class Wayback(unittest.TestCase):
     def snap(self, **kw):
-        s = {'fence': {'closed': True, 'final_queue_event': 40}, 'max_queue_event': 40,
+        s = {'env': 'rehearsal', 'fence': {'closed': True, 'final_queue_event': 40}, 'max_queue_event': 40,
              'state': {'round_cap': 81, 'round_base': 80, 'paused': False}, 'round_count': 80,
              'units': [{'unit_id': 'ST-MN02-1852', 'zone': 'MN02', 'year': 1852, 'sheet_order': 2, 'status': 'open', 'runs': 0,
                         'zero_runs': 0, 'attempts': 0, 'blocked_n': 0, 'notes': '', 'focus': '', 'before_focus': '',
@@ -190,23 +236,25 @@ class Wayback(unittest.TestCase):
 
     def test_rows_refuse_an_open_fence_or_a_later_event(self):
         with self.assertRaisesRegex(wq.WaybackError, 'open'):
-            wq.tab_rows(self.snap(fence={'closed': False}))
+            wq.tab_rows(self.snap(fence={'closed': False}), 'rehearsal')
         with self.assertRaisesRegex(wq.WaybackError, 'after the fence'):
-            wq.tab_rows(self.snap(max_queue_event=41))
+            wq.tab_rows(self.snap(max_queue_event=41), 'rehearsal')
+        with self.assertRaisesRegex(wq.WaybackError, 'the target is production'):
+            wq.tab_rows(self.snap(), 'production')
 
     def test_rows_and_check(self):
-        rows = wq.tab_rows(self.snap())
+        rows = wq.tab_rows(self.snap(), 'rehearsal')
         self.assertEqual(rows[0][15], '81')
         self.assertEqual(rows[1][:5], ['ST-MN02-1852', 'MN02', '1852', 'open', '0'])
         self.assertEqual(rows[1][10:12], ['0', '3'])
         runlog = [{'time_utc': 't', 'run_id': f'r{i}', 'unit_id': 'ST-MN01-1852', 'note': 'story-run: x'} for i in range(80)]
-        bad, _ = wq.check(self.snap(), rows, runlog, [], rows)
+        bad, _ = wq.check(self.snap(), rows, runlog, [], rows, 'rehearsal')
         self.assertEqual(bad, [])
-        bad, _ = wq.check(self.snap(), rows, runlog[1:], [], rows)
+        bad, _ = wq.check(self.snap(), rows, runlog[1:], [], rows, 'rehearsal')
         self.assertTrue(any('round count' in b for b in bad))
         t = copy.deepcopy(rows)
         t[1][3] = 'done'
-        bad, _ = wq.check(self.snap(), t, runlog, [], rows)
+        bad, _ = wq.check(self.snap(), t, runlog, [], rows, 'rehearsal')
         self.assertTrue(any('read-back' in b for b in bad))
         self.assertTrue(any(b.startswith('next:') for b in bad))
 
@@ -216,8 +264,8 @@ class Wayback(unittest.TestCase):
         runlog = [{'time_utc': 't', 'run_id': f'r{i}', 'unit_id': 'ST-MN01-1852', 'note': 'story-run: x'} for i in range(81)]
         s = self.snap(round_count=81, finished_by_skips=['ST2001'], candidates_free=['ST2002'],
                       choose={'kind': 'prescreen', 'prescreen_ids': ['ST2002'], 'district_pick': 'ST-MN02-1852'})
-        rows = wq.tab_rows(s)
-        bad, notes = wq.check(s, rows, runlog, st)
+        rows = wq.tab_rows(s, 'rehearsal')
+        bad, notes = wq.check(s, rows, runlog, st, rows, 'rehearsal')
         self.assertEqual(bad, [])
         self.assertTrue(any('ST2001' in n for n in notes))
 
