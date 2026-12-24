@@ -35,12 +35,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - name: Build
         run: |
           npm ci
           npm run build:web
           npx cap sync android
-          cd android && ./gradlew assembleDebug --console=plain
+          cd android
+          # The public library server sometimes turns GitHub away for a moment.
+          ./gradlew assembleDebug --console=plain || { sleep 60; ./gradlew assembleDebug --console=plain; }
       - name: Start a pretend phone
         timeout-minutes: 8
         run: |
