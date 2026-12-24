@@ -4,7 +4,7 @@
 (function () {
   const ERAS = ['1852', '1877', '1902'];
   const START = '1877';
-  const ERA_LABEL = { 1852: '1852 (stories 1815-1864)', 1877: '1877 (stories 1865-1889)', 1902: '1902 (stories 1890-1913)' };
+  const ERA_LABEL = { 1852: '1852 (points of interest 1815-1864)', 1877: '1877 (points of interest 1865-1889)', 1902: '1902 (points of interest 1890-1913)' };
 
   const map = L.map('map').setView([40.735, -73.99], 13);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

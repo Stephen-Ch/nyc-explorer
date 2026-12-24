@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { A2_EDITS } from './a2-card-patch.mjs';
 import { PANEL_EDITS } from './stories-panel-patch.mjs';
+import { WORDING_EDITS } from './wording-patch.mjs';
 import { applyPlaceDates, unusedPlaceDates, STORIES_DATE_EDITS, ROUTE_DATE_EDITS } from './dates/place-dates.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -161,6 +162,7 @@ const FILES = [
     ...A2_EDITS,
     ...PANEL_EDITS,
     ...STORIES_DATE_EDITS,
+    ...WORDING_EDITS,
   ], 'stories.js')],
   ['vendor/leaflet/leaflet.js', () => patch(fs.readFileSync(path.join(leaflet, 'dist', 'leaflet.js'), 'utf8'),
     [['//# sourceMappingURL=leaflet.js.map', '']], 'leaflet.js')],

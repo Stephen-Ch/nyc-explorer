@@ -55,7 +55,7 @@ const type = async (p, w, t) => { await p.fill(T(`walk-${w}`), t); await p.waitF
 const settled = (p, ms = 20000) => p.waitForFunction(() => { const t = document.querySelector('[data-testid="walk-message"]').textContent; return t && t !== 'Making your route...'; }, null, { timeout: ms }).then(() => true, () => false);
 const go = async (p, ms) => { await p.click(T('walk-go')); const ok = await settled(p, ms); await p.waitForTimeout(150); return ok ? text(p, 'walk-message') : 'HUNG: ' + await text(p, 'walk-message'); };
 const year = async (p, y) => { await p.selectOption(T('era-picker'), y); await p.waitForFunction(() => window.__nycGetStoryGroups()); await p.waitForTimeout(250); };
-const ROUTED = /near this route|No stories on this route/;
+const ROUTED = /near this route|No stories on this route|No points of interest on this route/;
 const lineOn = (p) => p.evaluate(() => !!document.querySelector('[data-testid="walk-line"]'));
 const done = async (p) => { const e = p.errs; await p.context().close(); return e; };
 
@@ -144,22 +144,22 @@ const CASES = {
       await type(p, 'from', f === 'addresses' ? '124 E 14th St' : '5th Ave & 14th St'); await type(p, 'to', 'Irving Pl & 19th St');
       const first = await go(p, 45000); faults = {}; const n1 = await lineOn(p);
       const second = n1 ? 'routed first time' : await go(p, 45000); const n2 = await lineOn(p);
-      const honest = (m) => HONEST.test(m) || /\d+ story places? near/.test(m);
+      const honest = (m) => HONEST.test(m) || /\d+ (story places?|points? of interest) near/.test(m);
       rec(`signal ${f} ${mode}: honest, then works`, honest(first) && n2 && (n1 || /near this route/.test(second)), { first, second }); const e = await done(p); if (e.length) rec(`signal ${f} ${mode} errors`, false, e);
     }
     // once only: the guest never notices
     let p; let m;
     if (mine()) { faults = { 'stories.1902': { mode: 'fail', times: 1 } }; p = await open(); await type(p, 'from', '5th Ave & 14th St'); await type(p, 'to', 'Irving Pl & 19th St');
-    await p.selectOption(T('era-picker'), '1902'); m = await go(p, 45000); rec('signal year change, one failure, Go at once', /\d+ story places? near/.test(m), m); await done(p); }
+    await p.selectOption(T('era-picker'), '1902'); m = await go(p, 45000); rec('signal year change, one failure, Go at once', /\d+ (story places?|points? of interest) near/.test(m), m); await done(p); }
     if (mine()) { faults = { 'stories.1902': { mode: 'delay', ms: 4000 } }; p = await open(); await type(p, 'from', '5th Ave & 14th St'); await type(p, 'to', 'Irving Pl & 19th St');
     await p.selectOption(T('era-picker'), '1902'); await p.click(T('walk-go')); await p.waitForTimeout(300); m = await go(p, 45000);
     const pins = await p.$$eval(T('story-pin'), (l) => l.filter((x) => !x.hidden).length); const lines = await p.$$eval(T('walk-line'), (l) => l.length);
-    rec('signal slow year file, double Go: one line, pins, right year', /\d+ story places? near/.test(m) && lines === 1 && pins > 0, { m, lines, pins }); await done(p);
+    rec('signal slow year file, double Go: one line, pins, right year', /\d+ (story places?|points? of interest) near/.test(m) && lines === 1 && pins > 0, { m, lines, pins }); await done(p);
     p = await open(); await type(p, 'from', '5th Ave & 14th St'); await type(p, 'to', 'Irving Pl & 19th St'); await p.selectOption(T('era-picker'), '1902'); await p.click(T('walk-go')); await p.waitForTimeout(200); await p.selectOption(T('era-picker'), '1852'); await p.waitForTimeout(5000);
     rec('signal Go then year change: old answer ignored', !(await lineOn(p)) && !HONEST.test(await text(p, 'walk-message')), await text(p, 'walk-message')); await done(p); }
     // all files at 200 kbps through one pipe, and shared evenly: no healthy file may be cut off
     if (mine()) { faults = { '/content/': { mode: 'serial', kbps: 200 } }; hits = {}; p = await open({ raw: true }); await type(p, 'from', '124 E 14th St'); await type(p, 'to', 'Irving Pl & 19th St'); m = await go(p, 120000);
-    rec('signal 200 kbps, one file at a time', /\d+ story places? near/.test(m) && Object.entries(hits).filter(([k]) => k.includes('/content/')).every(([, n]) => n === 1), { m, hits }); await done(p); }
+    rec('signal 200 kbps, one file at a time', /\d+ (story places?|points? of interest) near/.test(m) && Object.entries(hits).filter(([k]) => k.includes('/content/')).every(([, n]) => n === 1), { m, hits }); await done(p); }
     if (mine()) { faults = {}; hits = {}; const ctx = await browser.newContext(PHONES.iphone); await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 204, body: '' })); p = await ctx.newPage(); p.errs = [];
     const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 25000, uploadThroughput: 25000 });
     await p.goto(base); await p.waitForSelector(T('walk-go'), { timeout: 120000 }); await type(p, 'from', '124 E 14th St'); await type(p, 'to', 'Irving Pl & 19th St'); await p.click(T('walk-go')); await p.waitForTimeout(6500);

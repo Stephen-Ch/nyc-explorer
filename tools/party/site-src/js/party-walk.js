@@ -440,9 +440,9 @@
     renderRows(result.rows);
     if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(result.storyPlaceIds);
     const n = result.storyPlaceIds.length;
-    if (n) ui.message.textContent = `${n} story ${n === 1 ? 'place' : 'places'} near this route`;
-    else if (picked.size) ui.message.textContent = 'No stories for those interests on this route. Try another interest.';
-    else ui.message.textContent = 'No stories on this route yet. Try another start or end.';
+    if (n) ui.message.textContent = `${n} ${n === 1 ? 'point' : 'points'} of interest near this route`;
+    else if (picked.size) ui.message.textContent = 'Nothing for those interests on this route. Try another interest.';
+    else ui.message.textContent = 'No points of interest on this route yet. Try another start or end.';
   }
   // Interest tap (A3): same route, re-filter the list and pins only. Does not call changed().
   function refilter() {
@@ -461,7 +461,7 @@
       const prefix = row.role === 'start' ? 'Start: ' : row.role === 'end' ? 'End: ' : '';
       const name = row.name || ends[row.role === 'start' ? 'from' : 'to'].label || 'your point';
       if (row.isStory) {
-        const b = el('button', { type: 'button', 'data-testid': 'walk-item', 'data-point-id': row.id }, `${prefix}${name}, ${row.count === 1 ? '1 story' : `${row.count} stories`}`);
+        const b = el('button', { type: 'button', 'data-testid': 'walk-item', 'data-point-id': row.id }, `${prefix}${name}, ${row.count === 1 ? '1 point of interest' : `${row.count} points of interest`}`);
         b.addEventListener('click', () => window.__nycOpenStoryGroup && window.__nycOpenStoryGroup(row.id, b));
         li.appendChild(b);
       } else {
@@ -536,7 +536,7 @@
     shownTags = new Set(tags);
     [...picked].forEach((t) => { if (!shownTags.has(t)) picked.delete(t); });
     if (!tags.length) {
-      ui.interestNote.textContent = storyPlaces ? 'No interest tags on this route yet. Press Go to see its stories.' : 'No stories on this route yet. Try another start or end.';
+      ui.interestNote.textContent = storyPlaces ? 'No interest tags on this route yet. Press Go to see its points of interest.' : 'No points of interest on this route yet. Try another start or end.';
       return;
     }
     ui.interestNote.textContent = '';
