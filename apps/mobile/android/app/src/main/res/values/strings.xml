@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NYC Explorer test</string>
+    <string name="title_activity_main">NYC Explorer test</string>
+    <string name="package_name">app.nycexplorer.trial</string>
+    <string name="custom_url_scheme">app.nycexplorer.trial</string>
+</resources>

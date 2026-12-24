@@ -1,0 +1,14 @@
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  font: 17px/1.4 system-ui, sans-serif;
+  color: #222;
+  background: #faf8f3;
+}
+h1 { font-size: 24px; margin: 0 0 8px; }
+#map { height: 300px; border-radius: 8px; }
+#results { list-style: none; padding: 0; }
+#results li { padding: 4px 0; }
+.ok { color: #1d6b32; }
+.bad { color: #a32020; }
+button, a { display: inline-block; min-height: 44px; font-size: 17px; }
