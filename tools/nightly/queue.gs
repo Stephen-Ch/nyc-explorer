@@ -289,7 +289,9 @@ function qNeon_(q) {
     else if (c.idle || !qFutureSlot_(q)) { q.editHold = 'tomorrow'; q.ruleWhy = 'queue edits wait for tomorrow: ' + QUEUE.EDIT_WAKES + ' edit wakes used today and no slot call coming'; }
     else { q.editHold = 'slot'; q.ruleWhy = 'queue edits wait for the next slot call: ' + QUEUE.EDIT_WAKES + ' edit wakes used today'; }
   }
-  if (!rule && !c.paused && !c.idle && !qFutureSlot_(q) && c.ruleDDay !== day) rule = 'd';
+  // rule d only when its next_assignment call can be made: a gate that holds (part B C1: an edit file waiting) must not
+  // use up the day's only rule d with no call (review of C1/C2, M1)
+  if (!rule && !c.paused && !c.idle && !qFutureSlot_(q) && c.ruleDDay !== day && !gate) rule = 'd';
   if (!rule) return;
   q.rule = rule;
   if (rule === 'c' && !c.paused) c.editWakes.n++;

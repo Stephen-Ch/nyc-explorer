@@ -31,6 +31,7 @@ var WRITER = {
   TICK_NEED_MS: 60000,      // the tick runs only with at least 60 seconds left (contract G1)
   ATTENDED_MS: 300000,      // recovery functions finish under 5 minutes (contract C12 step 5)
   MAX_FILES: 4,
+  OPEN_EARLY_MS: 120000,    // part B C2: edits held for an open assignment are released 2 minutes before its end
   BACKOFF_MS: 1800000,      // flat 30 minutes (contract C7)
   MAX_TRIES: 6,
   AWAKE_MS: 240000,         // a Neon answer within 4 minutes: Neon is awake, the call costs no wake (contract G1)
@@ -313,7 +314,9 @@ function wDueFiles_(run, inbox) {
   // or while an assignment is open (its result could still come); the edits stay in the folder and are named
   // (a result pending at the listing is checked again right before the first edit, after this run's results: wFile_)
   var hold = '', until = Date.parse(run.props.getProperty('w.openUntilUtc') || '');
-  if (until > now) hold = 'edits wait: assignment open until ' + new Date(until).toISOString();
+  // released 2 minutes before the end, so the tick later in this run does not see the assignment gone while the
+  // edits it held still sit in edits (one clock for both; the 7:00pm rule stays the safety)
+  if (until - WRITER.OPEN_EARLY_MS > now) hold = 'edits wait: assignment open until ' + new Date(until).toISOString();
   var edits = hold ? [] : inbox.edits;
   if (hold && inbox.edits.length) run.notes.push(hold + ' (' + inbox.edits.length + ' edit files)');
   var due = inbox.results.filter(ok).concat(edits.filter(ok));

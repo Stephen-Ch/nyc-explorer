@@ -707,9 +707,21 @@ test('C2: openUntilUtc is the open assignment expiry + 1 minute while it lasts, 
   s.at(new Date(Date.parse(a.expires_utc) + 61000).toISOString());
   const r2 = s.tick();                                        // the next slot's window is open: a new assignment
   const b2 = JSON.parse(s.w.props['q47.open'] || 'null');
-  assert.notEqual(b2 && b2.assignment_id, a.assignment_id);
-  assert.equal(r2.openUntilUtc, b2 ? new Date(Date.parse(b2.expires_utc) + 60000).toISOString() : null);
+  assert.ok(b2 && b2.assignment_id !== a.assignment_id, 'a new assignment is open');
+  assert.equal(r2.openUntilUtc, new Date(Date.parse(b2.expires_utc) + 60000).toISOString());
   const q = world({ paused: true });                            // nothing open: null
   q.prime();
   assert.equal(q.tick().openUntilUtc, null);
+});
+
+test('C1 + rule d: a gate held by a waiting edit does not use up the day\'s rule d; the call comes once the edit is gone', () => {
+  const s = world();
+  s.prime({ 'q47.slots': '[]' });
+  s.at('2026-12-10T18:00:00Z');
+  s.pendingEdits = 1;
+  let r = s.tick();
+  assert.equal(s.calls().length, 0, 'no wake spent');
+  s.pendingEdits = 0; s.later(10);
+  r = s.tick();
+  assert.equal(s.calls('next_assignment').length, 1, 'rule d still available');
 });
