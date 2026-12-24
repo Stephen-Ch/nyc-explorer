@@ -2,10 +2,10 @@
 PRETEND_LAT=40.7359
 PRETEND_LON=-73.9906
 
-# wait_for "text" seconds
+# wait_for "text" seconds [times it must have appeared, normally 1]
 wait_for() {
   local end=$((SECONDS + $2))
-  until grep -q "$1" "$LOG"; do
+  until [ "$(grep -c "$1" "$LOG")" -ge "${3:-1}" ]; do
     if [ $SECONDS -ge $end ]; then
       echo "STOP: waited $2 seconds for: $1"
       return 1

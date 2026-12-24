@@ -54,6 +54,8 @@ sleep 1
 adb exec-out screencap -p > "$OUT/android-second-page.png"
 adb shell input keyevent BACK
 wait_for 'SELFCHECK back' 30 || true
+# Results still arriving push the links down, so let the page finish before tapping.
+wait_for 'SELFCHECK first-page DONE' 60 2
 
 tap 'Open outside link'
 sleep 5
