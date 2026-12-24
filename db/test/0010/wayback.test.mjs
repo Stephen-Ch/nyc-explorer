@@ -23,7 +23,7 @@ const fx = f => path.join(FX, f);
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const write = (name, obj) => { const f = fx(name); fs.writeFileSync(f, JSON.stringify(obj)); return f; };
 const tool = (script, args) => {
-  const r = spawnSync('python3', [path.join(TOOLS, script), ...args], { encoding: 'utf8' });
+  const r = spawnSync('python3', [path.join(TOOLS, script), ...args], { encoding: 'utf8', env: { ...process.env, NYC_QUEUE_TESTS: '1' } });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
 const snapStories = () => {

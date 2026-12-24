@@ -195,7 +195,8 @@ class Verifying(Snap):
                   'last_run_id': u['run_id'] or None, 'last_start_utc': u['claimed_at_utc'] or None,
                   'last_end_utc': u['finished_at_utc'] or None} for u in p['units']]
         st = [dict(s) for s in p['stories']]
-        return {'units': units, 'state': {'round_cap': 88, 'round_base': 80, 'paused': True},
+        return {'env': 'rehearsal', 'assignments': 0, 'slot_log': 0, 'load_events': len(units) + len(p['holds']) + 1,
+                'units': units, 'state': {'round_cap': 88, 'round_base': 80, 'paused': True},
                 'prescreen_seen': [{'story_id': i, 'assignment_id': 'before-cutover', 'done': True} for i in p['prescreen_done']], 'holds': list(p['holds']), 'slots': ['19:45'],
                 'candidates_all': oracle.prescreen_candidates(st, p['prescreen_done']),
                 'candidates_free': oracle.prescreen_candidates(st, p['prescreen_done'], holds=p['holds']),
@@ -204,7 +205,7 @@ class Verifying(Snap):
     def test_a_correct_load_passes_and_each_change_is_named(self):
         p = lq.plan_load(self.args())
         good = self.db_like(p)
-        self.assertEqual(lq.verify(p, good, ['19:45'])[0], [])
+        self.assertEqual(lq.verify(p, good, ['19:45'], 'rehearsal')[0], [])
         for change, msg in ((lambda d: d['units'][0].__setitem__('notes', 'x'), 'ST-S-1927 notes'),
                             (lambda d: d['units'].pop(), 'units: database 5'),
                             (lambda d: d['state'].__setitem__('paused', False), 'not paused'),
@@ -215,11 +216,15 @@ class Verifying(Snap):
                             (lambda d: d.pop('candidates_free'), 'lacks'),
                             (lambda d: d['prescreen_seen'][0].__setitem__('assignment_id', 'A1'), 'not finished before-cutover'),
                             # the reviewer's case: a row the database misses as pending (tab before the part) is caught
+                            (lambda d: d.__setitem__('env', 'production'), 'not rehearsal'),
+                            (lambda d: d.__setitem__('assignments', 1), 'assignments'),
+                            (lambda d: d.__setitem__('stories', []), 'live STORIES differ'),
+                            (lambda d: d.__setitem__('stories', [x for x in d['stories'] if x['story_id'] != 'ST1090']), 'held ids not among'),
                             (lambda d: d['stories'].append({'story_id': 'ST1200', 'notes': 'lead y |\tpending hand-read',
                                                             'added': '2026-10-01'}), 'candidates_all')):
             d = copy.deepcopy(good)
             change(d)
-            self.assertTrue(any(msg in b for b in lq.verify(p, d, ['19:45'])[0]), msg)
+            self.assertTrue(any(msg in b for b in lq.verify(p, d, ['19:45'], 'rehearsal')[0]), msg)
 
 
 class Wayback(unittest.TestCase):
@@ -256,6 +261,8 @@ class Wayback(unittest.TestCase):
         t[1][3] = 'done'
         bad, _ = wq.check(self.snap(), t, runlog, [], rows, 'rehearsal')
         self.assertTrue(any('read-back' in b for b in bad))
+        bad, _ = wq.check(self.snap(), t, runlog, [], t, 'rehearsal')    # tab and rows changed together: still caught
+        self.assertTrue(any('not the rows this snapshot makes' in b for b in bad))
         self.assertTrue(any(b.startswith('next:') for b in bad))
 
     def test_skip_finished_ids_are_named_not_counted(self):

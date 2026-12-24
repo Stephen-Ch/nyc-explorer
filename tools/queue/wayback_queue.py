@@ -50,8 +50,9 @@ def values(obj):
 
 
 def fenced(snap, target):
-    if target not in ('production', 'rehearsal', 'local'):
-        raise WaybackError('target must be production or rehearsal (local: test databases only)')
+    allowed = ('production', 'rehearsal') + (('local',) if os.environ.get('NYC_QUEUE_TESTS') == '1' else ())
+    if target not in allowed:
+        raise WaybackError('target must be production or rehearsal')
     if snap.get('env') != target:
         raise WaybackError(f'the snapshot is from {snap.get("env")!r}, the target is {target}')
     f = snap.get('fence') or {}
@@ -98,6 +99,8 @@ def story_dicts(v):
 def check(snap, tab, runlog, stories, rows, target):
     bad, notes = [], []
     fenced(snap, target)
+    if rows != tab_rows(snap, target):
+        bad.append('the written rows are not the rows this snapshot makes')
     pad = lambda r: [str(c) for c in r] + [''] * (16 - len(r))
     diff = [(i + 1, j + 1) for i in range(max(len(tab), len(rows)))
             for j in range(16)
@@ -163,6 +166,8 @@ def main(argv=None):
         rows = values(written)
         if written.get('sha256') != sha(rows) or written.get('env') != a.target:
             raise WaybackError('the written rows file does not match its own sha256 or is for another environment')
+        if rows != tab_rows(snap, a.target) or written.get('final_queue_event') != snap['fence']['final_queue_event']:
+            raise WaybackError('the written rows file is not the one this snapshot makes (rows or final_queue_event differ)')
         bad, notes = check(snap, values(load(a.tab)), runlog_dicts(values(load(a.runlog))),
                            story_dicts(values(load(a.stories))), rows, a.target)
         print(json.dumps({'pass': not bad, 'problems': bad, 'notes': notes}, indent=1))

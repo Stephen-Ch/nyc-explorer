@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { requireIsolated, cleanup, REPO } from '../0006/helpers.mjs';
+import { requireIsolated, cleanup, REPO, HOST, SUPER } from '../0006/helpers.mjs';
 import { freshDb10, q, events } from './helpers10.mjs';
 
 before(requireIsolated);
@@ -46,7 +46,7 @@ const check = async db => (await q(db, CHECK_SQL)).rows[0].load_check;
 function verify(dbJson) {
   const f = fx(`db-${Math.random().toString(36).slice(2)}.json`);
   fs.writeFileSync(f, JSON.stringify(dbJson));
-  const r = py(['verify', ...SNAP, '--slots', SLOTS, '--started-utc', '2026-12-24T05:00:00Z', '--db', f]);
+  const r = py(['verify', '--target', 'rehearsal', ...SNAP, '--slots', SLOTS, '--started-utc', '2026-12-24T05:00:00Z', '--db', f]);
   return { ...r, res: r.out ? JSON.parse(r.out) : null };
 }
 
@@ -138,4 +138,21 @@ test('11e: the builder refuses a claimed row, a slot outside 7:15am-11:45pm, slo
   const args = [...base, '--slots', SLOTS];
   args[args.indexOf(fx('story_queue.json'))] = fx('sq-claimed.json');
   bad(args, /is claimed; cutover needs no claimed row/);
+});
+
+test('11f: the documented path: psql -v ON_ERROR_STOP=1 -f loads the file; the wrong target stops at the guard with nothing written', async () => {
+  const db = await rehearsalDb();
+  const run = sql => {
+    const f = fx(`psql-${Math.random().toString(36).slice(2)}.sql`);
+    fs.writeFileSync(f, sql);
+    return spawnSync('psql', ['-h', HOST, '-U', SUPER, '-d', db, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', f], { encoding: 'utf8' });
+  };
+  const bad = run(build('production'));
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /environment guard/);
+  assert.equal((await check(db)).units.length, 0);
+  const ok = run(build());
+  assert.equal(ok.status, 0, ok.stderr);
+  const v = verify(await check(db));
+  assert.equal(v.res.pass, true, v.out);
 });

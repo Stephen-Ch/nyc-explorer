@@ -7,7 +7,8 @@ database afterwards against the same snapshot. Python 3 standard library only.
   load_queue.py build  --target rehearsal|production --story-queue SQ.json --runlog RL.json --stories ST.json \
                        --slots 19:45,20:45,21:45,22:45,23:45 [--hold-list plan85-rows.md] [--hold-marker "P5 only"] \
                        [--hold-range ST1313-ST1407] [--started-utc ISO] --expect expected.json --out load_queue.sql
-  load_queue.py verify --story-queue SQ.json --runlog RL.json --stories ST.json [hold options] --slots ... --db DB.json
+  load_queue.py verify --target ... --story-queue SQ.json --runlog RL.json --stories ST.json [hold options] --slots ...
+                       --started-utc ISO --db DB.json [--allow-story-drift]
 
 Snapshot files are what the Sheets connector returns: {"values": [[...], ...]} with the header row first. In STORY_QUEUE
 the header row's 16th cell is P1, the district round cap.
@@ -22,7 +23,9 @@ commit on the wrong database even when a client goes on past the guard's error. 
 (or a superuser), after 0010, with a client that stops on the first error (psql: -v ON_ERROR_STOP=1). It refuses unless
 the queue is empty and the fence open, and checks its own counts before COMMIT. The queue is left paused (section 7); the
 first unpause is a qpause__ file (section 8). Tracker text never holds a dollar-quote tag ($tag$ or $$): build refuses it,
-so the text can be staged inside dollar quotes. Amendment K7's tracker re-read is done just before the file is sent.
+so the file can be staged inside dollar quotes (the Neon staging method of step 2). The text itself goes in single-quoted
+literals. The file ends with COMMIT: amendment K7's tracker re-read happens just before the file is sent, and a change
+found during verify (B5) needs the attended unload, which this PR does not ship (see the PR notes).
 
 DB.json for verify is the single value returned by db/queue/load_check.sql (the read-only check query).
 
@@ -91,6 +94,9 @@ def read_units(sq_values):
         if not any(cell(row, i) for i in range(16)):
             continue                                            # a blank row is not a unit
         u = {c: cell(row, i) for i, c in enumerate(SQ_COLS)}
+        for i, c in enumerate(SQ_COLS):          # free text exactly as the tab holds it (the way back writes it back)
+            if c in ('notes', 'focus', 'before_focus'):
+                u[c] = str(row[i]) if i < len(row) and row[i] is not None else ''
         if any(cell(row, i) for i in range(15, max(len(row), 16))):
             raise LoadError(f'STORY_QUEUE row {n}: a cell right of column O holds something')
         m = UNIT_RE.match(u['unit_id'])
@@ -168,7 +174,11 @@ def hold_ids(stories, hold_list=None, marker=None, ranges=()):
     ids, src = set(), {}
     if hold_list:
         with open(hold_list, encoding='utf-8') as f:
-            got = set(re.findall(r'^(ST\d{3,})\b', f.read(), re.M))
+            txt = f.read()
+            got = set(re.findall(r'^(ST\d{3,})\b', txt, re.M))
+            every = set(re.findall(r'\bST\d{3,}\b', txt))
+            if every - got:
+                raise LoadError(f'hold list names ids not at the start of a line (bullet, table or range?): {sorted(every - got)[:5]}')
         ids |= got
         for i in got:
             src.setdefault(i, f'list {os.path.basename(hold_list)}')
@@ -281,7 +291,7 @@ def build_sql(p, target, slots, started_utc, editor):
     RAISE EXCEPTION 'load: this database is not {target}; nothing loaded';
   END IF;
   IF NOT (SELECT r.rolsuper FROM pg_roles r WHERE r.rolname = current_user)
-     AND current_user <> (SELECT n.nspowner::regrole::text FROM pg_namespace n WHERE n.nspname = 'research') THEN
+     AND (SELECT n.nspowner FROM pg_namespace n WHERE n.nspname = 'research') <> (SELECT r.oid FROM pg_roles r WHERE r.rolname = current_user) THEN
     RAISE EXCEPTION 'load: run as the owner of schema research';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM core.schema_migrations WHERE version = '0010') THEN RAISE EXCEPTION 'load: 0010 not applied'; END IF;
@@ -336,10 +346,11 @@ END$$;""")
 
 # ---------- verify (read-only, after the load) ----------
 EXPECT_KEYS = ('units', 'round_cap', 'round_base', 'prescreen_seen', 'holds', 'holds_sha256')
-VERIFY_KEYS = ('units', 'state', 'prescreen_seen', 'holds', 'slots', 'candidates_all', 'candidates_free', 'choose', 'stories')
+VERIFY_KEYS = ('env', 'units', 'state', 'prescreen_seen', 'holds', 'slots', 'candidates_all', 'candidates_free', 'choose', 'stories',
+               'assignments', 'slot_log', 'load_events')
 
 
-def verify(p, db, slots, started_utc=None):
+def verify(p, db, slots, target, started_utc=None, allow_story_drift=False):
     """Compare the database's check JSON (db/queue/load_check.sql) with the snapshot and the oracle.
     Returns (problems, notes). Every key of the check JSON is required: a missing key is a problem, never a skip."""
     sys.path.insert(0, HERE)
@@ -348,6 +359,11 @@ def verify(p, db, slots, started_utc=None):
     missing = [k for k in VERIFY_KEYS if k not in db]
     if missing:
         return [f'check JSON lacks {missing}: run db/queue/load_check.sql as it is'], notes
+    if db.get('env') != target:
+        bad.append(f'the check JSON is from {db.get("env")!r}, not {target}')
+    for k, want in (('assignments', 0), ('slot_log', 0), ('load_events', len(p['units']) + len(p['holds']) + 1)):
+        if db.get(k) != want:
+            bad.append(f'{k}: database {db.get(k)}, expected {want}')
     du = db['units']
     if len(du) != len(p['units']):
         bad.append(f'units: database {len(du)}, snapshot {len(p["units"])}')
@@ -399,7 +415,18 @@ def verify(p, db, slots, started_utc=None):
     live = {x['story_id']: str(x.get('notes') or '').strip() for x in st_rows}
     if snap != live:
         diff = sorted(set(snap) ^ set(live)) + sorted(k for k in set(snap) & set(live) if snap[k] != live[k])
-        notes.append(f'live STORIES differ from the snapshot at {len(diff)} ids, first {diff[:8]} (the candidates above use the live rows)')
+        msg = f'live STORIES differ from the snapshot at {len(diff)} ids, first {diff[:8]}'
+        # under the cutover freeze (K3/B5) STORIES cannot change before verify: a difference is a failure. The step 4
+        # rehearsal loads production's snapshot into a copy whose STORIES may lag (amendment E): there it is listed.
+        (notes if allow_story_drift else bad).append(msg + (' (allowed: --allow-story-drift)' if allow_story_drift else ''))
+    lost = sorted(set(p['holds']) - set(live))
+    if lost:
+        bad.append(f'held ids not among the live STORIES rows: {lost[:8]} ({len(lost)})')
+    held_pending = sorted(i for i in p['holds'] if i in live and 'pending hand-read' in oracle.notes_parts(live[i]) and i not in orc_done)
+    if not set(held_pending) <= set(db['candidates_all']):
+        bad.append(f'amendment P: held pending ids missing from the no-hold candidate list: {sorted(set(held_pending) - set(db["candidates_all"]))[:8]}')
+    if set(held_pending) & set(db['candidates_free']):
+        bad.append(f'held ids in the candidate list: {sorted(set(held_pending) & set(db["candidates_free"]))[:8]}')
     # the next pick, by the oracle's step 1 on the loaded units, against the database's chooser
     ochoice = oracle.choose({'units': [{'unit_id': u['unit_id'], 'status': u['status']} for u in p['units']],
                              'round_count': orc_base, 'round_cap': p['round_cap'], 'stories': st_rows,
@@ -434,6 +461,8 @@ def main(argv=None):
     ap.add_argument('--expect', help='JSON of counts a fresh agent made separately (amendment K5); any difference refuses')
     ap.add_argument('--out')
     ap.add_argument('--db')
+    ap.add_argument('--allow-story-drift', action='store_true',
+                    help='verify only: list (not fail) live STORIES that differ from the snapshot; step 4 rehearsal only')
     a = ap.parse_args(argv)
     try:
         p = plan_load(a)
@@ -467,11 +496,14 @@ def main(argv=None):
             summ['sql_sha256'] = hashlib.sha256(sql.encode('utf-8')).hexdigest()
             print(json.dumps(summ, indent=1))
         else:
-            if not a.db or not slots:
-                raise LoadError('verify needs --db and --slots')
-            with open(a.db, encoding='utf-8') as f:
-                db = json.load(f)
-            bad, notes = verify(p, db, slots, a.started_utc)
+            if not a.db or not slots or not a.target or not a.started_utc:
+                raise LoadError('verify needs --target, --db, --slots and --started-utc')
+            try:
+                with open(a.db, encoding='utf-8') as f:
+                    db = json.load(f)
+                bad, notes = verify(p, db, slots, a.target, a.started_utc, a.allow_story_drift)
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                raise LoadError(f'the check JSON is not what db/queue/load_check.sql returns: {type(e).__name__} {e}')
             print(json.dumps({'pass': not bad, 'problems': bad, 'notes': notes}, indent=1))
             return 0 if not bad else 1
     except LoadError as e:

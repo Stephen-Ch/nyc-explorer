@@ -3,6 +3,10 @@
 -- No writes: safe on either environment. stories = every live STORIES row, unfiltered, so the oracle decides on its own
 -- which rows are pending hand-read; delights and records are the live counts (section 7: listed against the tab's K:L).
 SELECT jsonb_build_object(
+  'env', research.env_now(),
+  'assignments', (SELECT count(*) FROM research.assignment),
+  'slot_log', (SELECT count(*) FROM research.slot_log),
+  'load_events', (SELECT count(*) FROM research.queue_event e WHERE e.source = 'load'),
   'units', coalesce((SELECT jsonb_agg(jsonb_build_object(
       'unit_id', u.unit_id, 'zone', u.zone, 'year', u.year, 'sheet_order', u.sheet_order, 'status', u.status,
       'runs', u.runs, 'zero_runs', u.zero_runs, 'attempts', u.attempts, 'blocked_n', u.blocked_n, 'notes', u.notes,
