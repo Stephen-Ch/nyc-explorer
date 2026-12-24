@@ -1,5 +1,5 @@
 // A3.1 named case: Stephen's report (1852, map taps E 12th St between 3rd and 4th Ave -> E 19th St & Park Ave S).
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright'); const chromium = require('playwright')[process.env.PW_BROWSER || 'chromium']; // PW_BROWSER=webkit for Safari's engine
 const BASE = process.argv[2] || 'http://localhost:8799/';
 (async () => {
   const b = await chromium.launch();

@@ -1,5 +1,5 @@
 // A9 proofs: map lock (drag/zoom/rotate), grey mask pixels, friendly messages. node a9.cjs <base>
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright'); const chromium = require('playwright')[process.env.PW_BROWSER || 'chromium']; // PW_BROWSER=webkit for Safari's engine
 const BASE = process.argv[2] || 'http://localhost:8799/';
 const res = []; const rec = (n, ok, d) => { res.push(ok); console.log(ok ? 'PASS' : 'FAIL', n, d ? JSON.stringify(d).slice(0, 300) : ''); };
 (async () => {

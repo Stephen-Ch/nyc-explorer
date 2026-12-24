@@ -5,7 +5,7 @@
 // Tab with all panels closed stays in the card; opening shows full hook (only if short differs),
 // text (if any), clip img (if clip; src and alt), source = source_label, link label and href;
 // Escape closes the card.
-const { chromium, devices } = require('playwright');
+const { devices } = require('playwright'); const chromium = require('playwright')[process.env.PW_BROWSER || 'chromium']; // PW_BROWSER=webkit for Safari's engine
 
 const base = process.argv[2] || 'http://localhost:8799';
 const ERAS = [['1852', 'stories.1852.v1.json'], ['1877', 'stories.v1.json'], ['1902', 'stories.1902.v1.json']];
