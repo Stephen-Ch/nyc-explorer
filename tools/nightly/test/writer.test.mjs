@@ -452,7 +452,7 @@ test('G1 + C9 8: the tick gets every ctx field; a transport error in its door ca
   s.door.override.next_assignment = () => ({ code: 503, text: 'unavailable' });
   s.ctx.writer();
   const c = s.ticks[0];
-  assert.deepEqual(Object.keys(c).sort(), ['awake', 'copyFresh', 'copyFreshUtc', 'door', 'env', 'folders', 'msLeft', 'nowUtc', 'pendingResults', 'scanComplete', 'wakeLeft']);
+  assert.deepEqual(Object.keys(c).sort(), ['awake', 'copyFresh', 'copyFreshUtc', 'door', 'editsScanComplete', 'env', 'folders', 'msLeft', 'nowUtc', 'pendingEdits', 'pendingResults', 'scanComplete', 'wakeLeft']);
   assert.equal(c.env, 'production'); assert.equal(c.folders.overnight, s.F.overnight.getId());
   assert.equal(typeof c.msLeft(), 'number'); assert.equal(c.wakeLeft(), 8, 'awake from part 1: no queue wake');
   assert.ok(answer.transport && /HTTP 503/.test(answer.transport));
@@ -469,7 +469,7 @@ test('G1 + C9 8: the tick gets every ctx field; a transport error in its door ca
   assert.deepEqual(plain(answer), { budget: 'refused' }); assert.deepEqual(s.w.calls, []);
 });
 
-test('G1: the tick is skipped with under 60 seconds left; the stub queue.stub.gs returns the five fields and calls nothing', () => {
+test('G1: the tick is skipped with under 60 seconds left; the stub queue.stub.gs returns the six fields and calls nothing', () => {
   const s = writerWorld();
   const t0 = s.w.clock.t;
   s.door.override.events_since = () => { s.w.clock.t = t0 + 305000; return null; };
@@ -478,7 +478,7 @@ test('G1: the tick is skipped with under 60 seconds left; the stub queue.stub.gs
   assert.match(s.writerRows()[0][11], /no time left for the queue tick/);
   const u = writerWorld();
   const ctx = loadAll(u.w, FILES);
-  assert.deepEqual(plain(ctx.queueTick_({ door: () => assert.fail('no door call') })), { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 0, capHit: false });
+  assert.deepEqual(plain(ctx.queueTick_({ door: () => assert.fail('no door call') })), { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 0, capHit: false, openUntilUtc: null });
 });
 
 // ---------------------------------------------------------------- the tracker copy
@@ -1078,4 +1078,70 @@ test('waiting 15: the exact edges: 12:24am is named and 12:25am is not; a stray 
     at(s, `2026-12-10T${t}Z`); s.drop(name, '{}');
   }
   assert.equal(morning(s).stuck, 'results: 2 files still waiting: result__A1.json, stray 61.json (name not recognized)');
+});
+
+
+// ---------------------------------------------------------------- STORY-PLAN v2.0 part B, C1 and C2
+
+test('C1: pendingEdits counts edit files still in edits after the file stage; moved ones do not count; a failed listing says so', () => {
+  const s = writerWorld();
+  for (let i = 0; i < 5; i++) { s.drop(`edit__20261210-010${i}__claude.json`, `{"x":${i}}`, 'edits'); s.later(0.1); }
+  s.ctx.writer();                                           // 4 a run: one stays
+  assert.equal(s.ticks[0].pendingEdits, 1);
+  assert.equal(s.ticks[0].editsScanComplete, true);
+  s.later(10); s.ctx.writer();
+  assert.equal(s.ticks[1].pendingEdits, 0);
+  const t = writerWorld();
+  t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  t.door.override.put_edit = () => ({ code: 200, json: { status: 'RETRY', reason: 'busy' } });
+  t.ctx.writer();
+  assert.equal(t.ticks[0].pendingEdits, 1, 'a RETRY edit stays and counts');
+  const u = writerWorld();
+  u.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  u.w.readError = null;
+  const real = u.F.edits.getFiles;
+  u.F.edits.getFiles = () => { throw new Error('Drive listing failed'); };
+  u.ctx.writer();
+  u.F.edits.getFiles = real;
+  assert.equal(u.ticks[0].editsScanComplete, false);
+  assert.equal(u.ticks[0].pendingEdits, 0);
+});
+
+test('C2: an edit waits while a result is still pending after this run (RETRY); it goes once the result is answered', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  s.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  s.door.override.put_result = () => ({ code: 200, json: { status: 'RETRY', reason: 'import lock busy' } });
+  s.ctx.writer();
+  assert.ok(!s.w.calls.some(c => c.fn === 'put_edit'), 'no edit sent while the result is pending');
+  assert.deepEqual(s.inFolder('edits'), ['edit__20261210-0100__claude.json']);
+  assert.match(s.writerRows()[0][11], /edits wait: result pending \(1 edit files\)/);
+  s.door.override.put_result = null;
+  s.later(31); s.ctx.writer();
+  assert.deepEqual(s.inFolder('results/done'), ['result__A1.json']);
+  assert.deepEqual(s.inFolder('edits/done'), ['edit__20261210-0100__claude.json'], 'the result first, then the edit, same run');
+  const order = s.w.calls.map(c => c.fn).filter(f => f === 'put_result' || f === 'put_edit');
+  assert.deepEqual(order.slice(-2), ['put_result', 'put_edit']);
+});
+
+test('C2: a result STOPPED in this run does not hold the edits; an open assignment does, until its end', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  s.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  s.door.override.put_result = () => ({ code: 200, json: { status: 'STOPPED', reason: 'superseded' } });
+  s.ctx.writer();
+  assert.deepEqual(s.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+  const t = writerWorld();
+  const end = new Date(t.w.clock.t + 20 * 60000).toISOString();
+  t.ctx.queueTick_ = c => { t.ticks.push(c); return { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 1, capHit: false, openUntilUtc: end }; };
+  t.ctx.writer();                                            // the tick says an assignment is open
+  assert.equal(t.w.props['w.openUntilUtc'], end);
+  t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  t.later(10); t.ctx.writer();
+  assert.ok(!t.w.calls.some(c => c.fn === 'put_edit'));
+  assert.match(t.writerRows()[1][11], /edits wait: assignment open until/);
+  t.ctx.queueTick_ = c => { t.ticks.push(c); return { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 1, capHit: false, openUntilUtc: null }; };
+  t.later(11); t.ctx.writer();                               // past the end: the edit goes before the tick runs
+  assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+  assert.equal(t.w.props['w.openUntilUtc'], undefined, 'cleared when the tick says none');
 });

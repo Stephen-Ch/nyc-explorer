@@ -5,9 +5,9 @@
  * project keeps queue.stub.gs (pasted as queue.gs) until cutover item 10.
  *
  * ctx = { door(fn, args), env, folders, nowUtc, msLeft(), wakeLeft(), awake, copyFresh, copyFreshUtc,
- *         pendingResults, scanComplete }
+ *         pendingResults, scanComplete, pendingEdits, editsScanComplete }   (the last two: STORY-PLAN v2.0 part B C1)
  *   door() answers the function's JSON, or { transport: <message> }, or { budget: 'refused' }; it never throws for those.
- * Returns { nextDueUtc, statusText, alarmText, tickMs, capHit }.
+ * Returns { nextDueUtc, statusText, alarmText, tickMs, capHit, openUntilUtc } (openUntilUtc: part B C2).
  *
  * Each run, slot-critical work first, at most 5 seconds (checked before each Drive or door call; a call already in
  * progress is not cut, its answer is still handled):
@@ -80,7 +80,16 @@ function queueTick_(ctx) {
   }
   q.cache.alarm = alarm;
   try { qSave_(props, q.cache); } catch (e) { q.notes.push('cache not saved: ' + e.message); }
-  return { nextDueUtc: qNextDue_(q), statusText: qStatus_(q), alarmText: alarm.join('; '), tickMs: Date.now() - t0, capHit: q.capHit };
+  return { nextDueUtc: qNextDue_(q), statusText: qStatus_(q), alarmText: alarm.join('; '), tickMs: Date.now() - t0, capHit: q.capHit,
+           openUntilUtc: qOpenUntil_(q) };
+}
+
+// part B C2: the open assignment's end (expiry + grace), while it is not over; writer.gs holds edit files until then
+function qOpenUntil_(q) {
+  var o = q.cache.open;
+  if (!o || !o.expires_utc) return null;
+  var end = Date.parse(o.expires_utc) + QUEUE.EXPIRY_GRACE_MS;
+  return end > q.now ? new Date(end).toISOString() : null;
 }
 
 // ---------------------------------------------------------------- cache
@@ -307,6 +316,9 @@ function qGate_(q) {
   if (q.pauseWaiting) return 'a pause file waits';
   if (!q.ctx.scanComplete) return 'results folder not fully listed';
   if ((q.ctx.pendingResults || []).length) return 'result waiting: ' + q.ctx.pendingResults.join(', ');
+  // STORY-PLAN v2.0 part B C1: no hand-out while an edit file waits in edits, or when the edits folder was not listed
+  if (q.ctx.editsScanComplete !== true) return 'handout waits: edits folder not listed';
+  if (q.ctx.pendingEdits > 0) return 'handout waits: ' + q.ctx.pendingEdits + ' edit files in edits';
   return '';
 }
 // the cached slot whose decision window holds now and which this tick has not seen decided
