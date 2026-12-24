@@ -42,7 +42,9 @@ jobs:
           npx cap sync android
           cd android && ./gradlew assembleDebug --console=plain
       - name: Start a pretend phone
+        timeout-minutes: 8
         run: |
+          set -x
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -52,7 +54,14 @@ jobs:
           echo no | "$tools/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.txt" 2>&1 &
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb=$ANDROID_HOME/platform-tools/adb
+          for i in $(seq 60); do
+            [ "$(timeout 10 "$adb" shell getprop sys.boot_completed 2>/dev/null < /dev/null | tr -d '\r')" = 1 ] && exit 0
+            sleep 5
+          done
+          "$adb" devices
+          tail -40 "$RUNNER_TEMP/emulator.txt"
+          exit 1
       - name: Run the checks
         run: scripts/check-android.sh android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out"
       - name: Keep the app, log and pictures

@@ -12,10 +12,11 @@ LOG=$OUT/ios-log.txt
 FAILED=0
 source "$here/lib.sh"
 
+# A plain "iPhone 17"-style model: folding ones have two screens, so a picture needs to be told which.
 phone=$(xcrun simctl list devices available --json | python3 -c '
-import json, sys
+import json, re, sys
 devices = json.load(sys.stdin)["devices"]
-phones = [d for runtime in sorted(devices) if "iOS" in runtime for d in devices[runtime] if d["name"].startswith("iPhone")]
+phones = [d for runtime in sorted(devices) if "iOS" in runtime for d in devices[runtime] if re.fullmatch(r"iPhone \d+", d["name"])]
 print(phones[-1]["udid"])')
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$APP_PATH"
