@@ -1213,3 +1213,19 @@ test('B2 (ChatGPT round 2): a run killed inside the tick leaves edits held (unsu
   t.later(11); t.ctx.writer();
   assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
 });
+
+test('B2 (ChatGPT B1 r1): a listed result that cannot be read stays pending: it is not taken as accepted, and the edit waits', () => {
+  const u = writerWorld();
+  u.drop('result__A1.json', resultText(1));
+  u.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  u.w.readError = f => /^result__/.test(f.getName ? f.getName() : f.name || '');
+  u.ctx.writer();
+  assert.ok(!u.w.calls.some(c => c.fn === 'put_result'), 'nothing sent for an unreadable result');
+  assert.ok(!u.w.calls.some(c => c.fn === 'put_edit'), 'the edit waits');
+  assert.deepEqual(u.inFolder('results'), ['result__A1.json']);
+  assert.match(u.writerRows()[0][11], /edits wait: result pending/);
+  assert.deepEqual([...u.ticks[0].pendingResults], ['A1'], 'the tick sees it as pending');
+  u.w.readError = null;
+  u.later(31); u.ctx.writer();
+  assert.deepEqual(u.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+});

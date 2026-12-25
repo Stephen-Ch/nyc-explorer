@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { requireIsolated, cleanup } from '../0006/helpers.mjs';
 import { freshDb10, seedQueue, qa, wr, withWr, nyUtc, plusMin, runIdAt, DAY, dec3Units, dec3Stories, q, assignments, unit, state,
   storyResult, sendResult, mirrored, qeditFile, putQueueEdit, applyFile } from '../0010/helpers10.mjs';
-import { fileArgs, putEdit } from '../0009/helpers9.mjs';
+import { fileArgs, putEdit, putResult } from '../0009/helpers9.mjs';
 
 before(requireIsolated);
 after(cleanup);
@@ -180,4 +180,22 @@ test('overlap: a result cannot commit while a STORIES edit or a qedit holds its 
     await c.query('COMMIT'); await c.end();
     stoppedWith(await sendResult(db, result(1, '19:45'), plusMin(S['19:45'], 36)), /edited since hand-out/);
   }
+});
+
+test('overlap, result wins (ChatGPT B1 r1): while a result holds its locks, a STORIES edit and a qedit answer RETRY; after the result commits they apply', async () => {
+  const db = await setup();
+  await handOut(db, '19:45');
+  const c = await wr(db, plusMin(S['19:45'], 35));
+  await c.query('BEGIN');
+  const r = await putResult(c, fileArgs(result(1, '19:45')));
+  assert.equal(r.status, 'PASS', JSON.stringify(r));          // applied, not yet committed: import and queue locks held
+  const e1 = await storyEdit(db, plusMin(S['19:45'], 36));
+  assert.equal(e1.status, 'RETRY', 'story edit waits for the import lock: ' + JSON.stringify(e1));
+  const e2 = await qedit(db, plusMin(S['19:45'], 36));
+  assert.equal(e2.status, 'RETRY', 'qedit waits for the queue lock: ' + JSON.stringify(e2));
+  await c.query('COMMIT'); await c.end();
+  assert.equal((await assignments(db))[0].state, 'done');
+  assert.equal((await storyEdit(db, plusMin(S['19:45'], 50))).status, 'PASS');
+  assert.equal((await qedit(db, plusMin(S['19:45'], 51))).status, 'PASS');
+  assert.equal((await assignments(db))[0].state, 'done', 'the applied result stays');
 });
