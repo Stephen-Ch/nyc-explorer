@@ -6,3 +6,6 @@ db/migrations/*.sql text eol=lf
 
 # Plan 64: the tags file keeps LF on every checkout, so its manifest hash is the same on Windows and Linux.
 tools/stories-export/extra-interests.csv text eol=lf
+
+# Plan 80 A1 render proof: LF on every checkout, so Windows test runs see the same bytes as the raw download.
+tools/render-proof/** text eol=lf
