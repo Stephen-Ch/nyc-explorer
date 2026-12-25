@@ -115,17 +115,18 @@ test('both arrival orders: result first then edit (both apply); edit first then 
   assert.match(await liveNotes(db2, 'ST943'), /day note$/, 'the edit stays');
 });
 
-test('the marks never change, even by owner SQL; the migration marks assignments made before it', async () => {
+test('the marks never change, even by owner SQL; 0011 refuses while a result could still come, and marks older assignments', async () => {
   const db = await setup({ apply11: false });
-  assert.equal((await storyEdit(db, plusMin(S['19:45'] ?? (await nyUtc(db, DAY, '19:45')), -60))).status, 'PASS');
-  for (const t of ['19:45']) S[t] = await nyUtc(db, DAY, t);
+  S['19:45'] = await nyUtc(db, DAY, '19:45');
+  assert.equal((await storyEdit(db, plusMin(S['19:45'], -60))).status, 'PASS');
   await handOut(db, '19:45');
+  await assert.rejects(applyFile(db, M11), /not done/, 'open assignment: refused');
+  assert.equal((await q(db, `SELECT count(*)::int n FROM core.schema_migrations WHERE version = '0011'`)).rows[0].n, 0);
+  assert.equal((await sendResult(db, result(1, '19:45'), plusMin(S['19:45'], 35))).status, 'PASS');
   await applyFile(db, M11);
   const x = (await assignments(db))[0];
   assert.ok(Number(x.edit_log_mark) > 0, 'existing assignment marked with the edits so far');
   await assert.rejects(q(db, `UPDATE research.assignment SET edit_log_mark = 0`), /never change/);
-  // and the result still applies (no edit after the mark)
-  assert.equal((await sendResult(db, result(1, '19:45'), plusMin(S['19:45'], 35))).status, 'PASS');
 });
 
 test('way back: 0011.down removes the fence (then a late edited result applies as under 0010); up again works', async () => {

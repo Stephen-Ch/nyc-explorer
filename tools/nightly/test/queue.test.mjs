@@ -325,6 +325,7 @@ test('10: over 200 waiting files sets capHit and a status line', () => {
   const r = s.tick();
   assert.equal(r.capHit, true);
   assert.match(r.statusText, /more than 200 files/);
+  assert.equal(r.tickComplete, false, 'a cap hit that does not throw still leaves the tick unfinished (final review m1)');
 });
 
 test('10, S28, S29: a pending result or an incomplete results scan stops next_assignment under rules a and b; it resumes after', () => {
@@ -740,4 +741,15 @@ test('B2 (ChatGPT round 1): tickComplete is false when the hand-out reply is los
   const q = world({ paused: true });
   q.prime();
   assert.equal(q.tick().tickComplete, true, 'a quiet paused tick finished');
+});
+
+test('final review m1: a failed cache save leaves the tick unfinished (tickComplete false)', () => {
+  const s = world({ paused: true });
+  s.prime();
+  s.w.propsError = k => /^q47\./.test(k);
+  const r = s.tick();
+  assert.equal(r.tickComplete, false);
+  assert.match(r.statusText, /cache not saved/);
+  s.w.propsError = null;
+  assert.equal(s.tick().tickComplete, true);
 });

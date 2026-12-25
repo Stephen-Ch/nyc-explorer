@@ -583,8 +583,9 @@ function writeQueueTab(fileId, sha256) {
   var props = PropertiesService.getScriptProperties();
   var lock = LockService.getScriptLock();
   lock.waitLock(60000);
-  var run = wNewRun_('attended', props), out;
+  var run, out;
   try {
+    run = wNewRun_('attended', props);
     if (!props.getProperty('writer_paused')) throw new Error('writeQueueTab: writer_paused is not set (C12: stop the writer first): nothing written');
     var cfg = wConfig_(run);
     var file = qTabFile_(fileId, sha256);

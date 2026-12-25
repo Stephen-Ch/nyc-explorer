@@ -91,6 +91,8 @@ C8). Until then nothing here runs: the writer is installed with `writer_paused` 
   cutover item 10): the way back writes STORY_QUEUE from `tools/queue/wayback_queue.py rows` (made from the saved
   `queue-snapshot__<utc>.json`), uploaded to `reports` as `queue-tab__<sha256>.json`; compare the sha256 it logs with the
   one in the C12 checklist, then read the tab back as `STORY_QUEUE!A1:P` for `wayback_queue.py check`.
+  Paste `writer.gs` and `queue.gs` (or `queue.stub.gs`) from the SAME commit, hashes read back: an older queue file
+  returns no `tickComplete`, and the writer then holds every edit file (STORY-PLAN v2.0 part B C2, `w.tickOk`).
 - Script Properties: `writer_paused`, and the writer's own `w.*` keys (file and tab backoff, wake counters, cached copy
   state, heartbeat, tick `alarmText`). Part 2 uses `q47.*`.
 

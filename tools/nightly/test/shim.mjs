@@ -195,7 +195,7 @@ export function makeWorld({ now = '2026-11-19T06:05:00Z', props = {}, email = 's
     Session: { getEffectiveUser: () => ({ getEmail: () => world.email }), getScriptTimeZone: () => 'America/New_York' },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: k => (k in world.props ? world.props[k] : null),
-      setProperty: (k, v) => { world.props[k] = String(v); },
+      setProperty: (k, v) => { if (world.propsError && world.propsError(k)) throw new Error('Properties write failed'); world.props[k] = String(v); },
       deleteProperty: k => { delete world.props[k]; },
       getProperties: () => ({ ...world.props }),
     }) },

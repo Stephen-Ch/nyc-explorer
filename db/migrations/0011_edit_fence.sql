@@ -23,13 +23,22 @@ DO $$BEGIN
 END$$;
 -- the queue lock first, as every part 2 write does, so no hand-out or result runs while the columns are added
 SELECT 1 FROM research.queue_state WHERE id = 1 FOR UPDATE;
+-- the owner SQL rule (part B1): no result may still come for an older assignment, or an edit made between its hand-out
+-- and now would not count against it (final code review m3)
+DO $$BEGIN
+  IF EXISTS (SELECT 1 FROM research.assignment a WHERE a.state <> 'cancelled'
+             AND a.assignment_num = (SELECT max(b.assignment_num) FROM research.assignment b WHERE b.state <> 'cancelled')
+             AND a.state <> 'done') THEN
+    RAISE EXCEPTION '0011: the newest assignment that is not cancelled is not done (a result could still come): nothing changed';
+  END IF;
+END$$;
 
 CREATE FUNCTION research.edit_marks() RETURNS bigint[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS
 $$ SELECT ARRAY[(SELECT coalesce(max(log_id), 0) FROM research.writer_log WHERE fn = 'put_edit' AND outcome = 'PASS'),
                 (SELECT coalesce(max(file_id), 0) FROM research.queue_file WHERE outcome = 'PASS' AND file_name LIKE 'qedit\_\_%')] $$;
 
 ALTER TABLE research.assignment ADD COLUMN edit_log_mark bigint, ADD COLUMN qedit_file_mark bigint;
--- assignments made before this migration: marked with today's newest edits (edits from now on count against them)
+-- assignments made before this migration (all done or cancelled, checked above): marked with today's newest edits
 UPDATE research.assignment SET edit_log_mark = (research.edit_marks())[1], qedit_file_mark = (research.edit_marks())[2];
 ALTER TABLE research.assignment ALTER COLUMN edit_log_mark SET NOT NULL, ALTER COLUMN qedit_file_mark SET NOT NULL;
 
@@ -58,7 +67,6 @@ END $$;
 CREATE TRIGGER assignment_fence BEFORE UPDATE ON research.assignment FOR EACH ROW EXECUTE FUNCTION research.assignment_fence();
 
 REVOKE ALL ON FUNCTION research.edit_marks(), research.assignment_mark(), research.assignment_fence() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION research.edit_marks() TO nyc_wdoor;
 
 INSERT INTO core.schema_migrations (version, note) VALUES ('0011', 'edit fence: a result is refused when an edit was applied after its hand-out (STORY-PLAN v2.0 part B B1)');
 COMMIT;
