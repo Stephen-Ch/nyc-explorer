@@ -31,7 +31,6 @@ var WRITER = {
   TICK_NEED_MS: 60000,      // the tick runs only with at least 60 seconds left (contract G1)
   ATTENDED_MS: 300000,      // recovery functions finish under 5 minutes (contract C12 step 5)
   MAX_FILES: 4,
-  OPEN_EARLY_MS: 120000,    // part B C2: edits held for an open assignment are released 2 minutes before its end
   BACKOFF_MS: 1800000,      // flat 30 minutes (contract C7)
   MAX_TRIES: 6,
   AWAKE_MS: 240000,         // a Neon answer within 4 minutes: Neon is awake, the call costs no wake (contract G1)
@@ -269,8 +268,13 @@ function wTick_(run, cfg, inbox) {
   };
   var out;
   try { out = queueTick_(ctx); }
-  catch (e) { if (e.wStop) throw e; run.notes.push('queue tick error: ' + e.message); return; }
+  catch (e) {
+    if (e.wStop) throw e;
+    props.setProperty('w.tickOk', 'false');               // part B B2: edit files wait until a tick finishes
+    run.notes.push('queue tick error: ' + e.message); return;
+  }
   run.tick = out || {};
+  props.setProperty('w.tickOk', run.tick.tickComplete === true ? 'true' : 'false');
   props.setProperty('w.alarmText', String(run.tick.alarmText || ''));
   if (run.tick.nextDueUtc) props.setProperty('w.nextDueUtc', run.tick.nextDueUtc); else props.deleteProperty('w.nextDueUtc');
   // part B C2: until when an assignment is open (the tick's answer; the writer reads no q47. key, contract G1)
@@ -313,10 +317,14 @@ function wDueFiles_(run, inbox) {
   // STORY-PLAN v2.0 part B C2: no edit file is sent while a result file is pending (results first, also across runs)
   // or while an assignment is open (its result could still come); the edits stay in the folder and are named
   // (a result pending at the listing is checked again right before the first edit, after this run's results: wFile_)
+  // ChatGPT round 1 (B1, B2): held through the assignment's end (expiry + grace), and also while the results folder was
+  // not listed this run or the last queue tick did not finish (it may not know of an open assignment). Fail closed: a
+  // writer that has never finished a tick holds edits too. The database edit fence (0011) is the safety; these holds
+  // only keep a night's result from being refused.
   var hold = '', until = Date.parse(run.props.getProperty('w.openUntilUtc') || '');
-  // released 2 minutes before the end, so the tick later in this run does not see the assignment gone while the
-  // edits it held still sit in edits (one clock for both; the 7:00pm rule stays the safety)
-  if (until - WRITER.OPEN_EARLY_MS > now) hold = 'edits wait: assignment open until ' + new Date(until).toISOString();
+  if (!inbox.scanComplete) hold = 'edits wait: results folder not listed';
+  else if (run.props.getProperty('w.tickOk') !== 'true') hold = 'edits wait: last queue tick did not finish';
+  else if (until > now) hold = 'edits wait: assignment open until ' + new Date(until).toISOString();
   var edits = hold ? [] : inbox.edits;
   if (hold && inbox.edits.length) run.notes.push(hold + ' (' + inbox.edits.length + ' edit files)');
   var due = inbox.results.filter(ok).concat(edits.filter(ok));

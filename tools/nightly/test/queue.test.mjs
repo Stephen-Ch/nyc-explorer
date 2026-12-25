@@ -96,12 +96,12 @@ const qpause = (v, extra = {}) => ({ format: 'nyc-qedit/1', editor: 'stephen', w
 const qedit = (n = 1) => ({ format: 'nyc-qedit/1', editor: 'stephen', why: 'w',
   changes: Array.from({ length: n }, () => ({ op: 'setting', key: 'round_cap', old: '88', new: '94' })) });
 
-test('10: a quiet paused day makes no Neon call and no Drive write; the tick returns the six fields', () => {
+test('10: a quiet paused day makes no Neon call and no Drive write; the tick returns the seven fields', () => {
   const s = world({ paused: true });
   s.prime();
   for (let i = 0; i < 6; i++) {
     const r = s.tick();
-    assert.deepEqual(Object.keys(r).sort(), ['alarmText', 'capHit', 'nextDueUtc', 'openUntilUtc', 'statusText', 'tickMs']);
+    assert.deepEqual(Object.keys(r).sort(), ['alarmText', 'capHit', 'nextDueUtc', 'openUntilUtc', 'statusText', 'tickComplete', 'tickMs']);
     assert.equal(r.capHit, false); assert.equal(r.alarmText, '');
     s.later(10);
   }
@@ -724,4 +724,20 @@ test('C1 + rule d: a gate held by a waiting edit does not use up the day\'s rule
   s.pendingEdits = 0; s.later(10);
   r = s.tick();
   assert.equal(s.calls('next_assignment').length, 1, 'rule d still available');
+});
+
+test('B2 (ChatGPT round 1): tickComplete is false when the hand-out reply is lost (transport), true on a finished tick', () => {
+  const s = world();
+  s.prime();
+  s.at('2026-12-11T00:10:00Z');
+  s.d.override.next_assignment = () => ({ transport: 'HTTP 502' });
+  const r = s.tick();
+  assert.equal(r.tickComplete, false, 'a lost hand-out reply: the tick may not know of an open assignment');
+  s.d.override.next_assignment = null;
+  s.at('2026-12-11T00:12:00Z');
+  const r2 = s.tick();
+  assert.equal(r2.tickComplete, true);
+  const q = world({ paused: true });
+  q.prime();
+  assert.equal(q.tick().tickComplete, true, 'a quiet paused tick finished');
 });

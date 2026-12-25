@@ -7,7 +7,8 @@
  * ctx = { door(fn, args), env, folders, nowUtc, msLeft(), wakeLeft(), awake, copyFresh, copyFreshUtc,
  *         pendingResults, scanComplete, pendingEdits, editsScanComplete }   (the last two: STORY-PLAN v2.0 part B C1)
  *   door() answers the function's JSON, or { transport: <message> }, or { budget: 'refused' }; it never throws for those.
- * Returns { nextDueUtc, statusText, alarmText, tickMs, capHit, openUntilUtc } (openUntilUtc: part B C2).
+ * Returns { nextDueUtc, statusText, alarmText, tickMs, capHit, openUntilUtc, tickComplete } (openUntilUtc, tickComplete:
+ * part B C2; tickComplete is true only when every step of this tick ran to its end without a stop, an error or the cap).
  *
  * Each run, slot-critical work first, at most 5 seconds (checked before each Drive or door call; a call already in
  * progress is not cut, its answer is still handled):
@@ -52,12 +53,14 @@ function queueTick_(ctx) {
   var q = { ctx: ctx, props: props, t0: t0, capHit: false, notes: [], now: Date.parse(ctx.nowUtc) || Date.now(),
             editQueue: [], stoppedPauses: [], newStoppedPauses: [], misnamed: [], movedIds: {}, stopNotes: [] };
   q.cache = qLoad_(props);
+  var complete = false;
   try {
     qSweep_(q);                                    // cancelled assignments' files leave first (Drive only)
     qPauseFiles_(q);
     if (!q.pauseWaiting) qRewriteOpen_(q);
     qNeon_(q);
     qSweep_(q);
+    complete = true;
   } catch (e) {
     // the cap, a stop, or a Drive or Properties error: the run stops here; what it learned is still saved (review 1 M3)
     if (e.qCap) q.capHit = true;
@@ -79,9 +82,11 @@ function queueTick_(ctx) {
     (q.cache.alarm || []).forEach(function (l) { if (alarm.indexOf(l) < 0) alarm.push(l); });
   }
   q.cache.alarm = alarm;
-  try { qSave_(props, q.cache); } catch (e) { q.notes.push('cache not saved: ' + e.message); }
+  try { qSave_(props, q.cache); } catch (e) { complete = false; q.notes.push('cache not saved: ' + e.message); }
+  // part B (ChatGPT round 1 B2): a tick that stopped part way (a lost hand-out reply, a Drive error, the cap) may not know
+  // of an open assignment, so writer.gs holds edit files until a tick finishes
   return { nextDueUtc: qNextDue_(q), statusText: qStatus_(q), alarmText: alarm.join('; '), tickMs: Date.now() - t0, capHit: q.capHit,
-           openUntilUtc: qOpenUntil_(q) };
+           openUntilUtc: qOpenUntil_(q), tickComplete: complete && !q.capHit };
 }
 
 // part B C2: the open assignment's end (expiry + grace), while it is not over; writer.gs holds edit files until then
