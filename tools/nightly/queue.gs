@@ -5,9 +5,10 @@
  * project keeps queue.stub.gs (pasted as queue.gs) until cutover item 10.
  *
  * ctx = { door(fn, args), env, folders, nowUtc, msLeft(), wakeLeft(), awake, copyFresh, copyFreshUtc,
- *         pendingResults, scanComplete }
+ *         pendingResults, scanComplete, pendingEdits, editsScanComplete }   (the last two: STORY-PLAN v2.0 part B C1)
  *   door() answers the function's JSON, or { transport: <message> }, or { budget: 'refused' }; it never throws for those.
- * Returns { nextDueUtc, statusText, alarmText, tickMs, capHit }.
+ * Returns { nextDueUtc, statusText, alarmText, tickMs, capHit, openUntilUtc, tickComplete } (openUntilUtc, tickComplete:
+ * part B C2; tickComplete is true only when every step of this tick ran to its end without a stop, an error or the cap).
  *
  * Each run, slot-critical work first, at most 5 seconds (checked before each Drive or door call; a call already in
  * progress is not cut, its answer is still handled):
@@ -22,6 +23,9 @@
  * Cache: Script Properties keys starting "q47." (each under 2 KB).
  * The done subfolders of queue-edits and assignments (contract: every inbox folder has done and stopped) are found by
  * name under their pinned parent; when one is missing the file stays where it is and the status text says so.
+ *
+ * Also here, attended only: writeQueueTab(fileId, sha256) and writeQueueTabNow(), the way back's STORY_QUEUE write
+ * (part 2 section 11 step 3, contract C12 step 8), at the end of this file.
  */
 var QUEUE_VERSION = 'q47-1';
 
@@ -49,12 +53,14 @@ function queueTick_(ctx) {
   var q = { ctx: ctx, props: props, t0: t0, capHit: false, notes: [], now: Date.parse(ctx.nowUtc) || Date.now(),
             editQueue: [], stoppedPauses: [], newStoppedPauses: [], misnamed: [], movedIds: {}, stopNotes: [] };
   q.cache = qLoad_(props);
+  var complete = false;
   try {
     qSweep_(q);                                    // cancelled assignments' files leave first (Drive only)
     qPauseFiles_(q);
     if (!q.pauseWaiting) qRewriteOpen_(q);
     qNeon_(q);
     qSweep_(q);
+    complete = true;
   } catch (e) {
     // the cap, a stop, or a Drive or Properties error: the run stops here; what it learned is still saved (review 1 M3)
     if (e.qCap) q.capHit = true;
@@ -76,8 +82,19 @@ function queueTick_(ctx) {
     (q.cache.alarm || []).forEach(function (l) { if (alarm.indexOf(l) < 0) alarm.push(l); });
   }
   q.cache.alarm = alarm;
-  try { qSave_(props, q.cache); } catch (e) { q.notes.push('cache not saved: ' + e.message); }
-  return { nextDueUtc: qNextDue_(q), statusText: qStatus_(q), alarmText: alarm.join('; '), tickMs: Date.now() - t0, capHit: q.capHit };
+  try { qSave_(props, q.cache); } catch (e) { complete = false; q.notes.push('cache not saved: ' + e.message); }
+  // part B (ChatGPT round 1 B2): a tick that stopped part way (a lost hand-out reply, a Drive error, the cap) may not know
+  // of an open assignment, so writer.gs holds edit files until a tick finishes
+  return { nextDueUtc: qNextDue_(q), statusText: qStatus_(q), alarmText: alarm.join('; '), tickMs: Date.now() - t0, capHit: q.capHit,
+           openUntilUtc: qOpenUntil_(q), tickComplete: complete && !q.capHit };
+}
+
+// part B C2: the open assignment's end (expiry + grace), while it is not over; writer.gs holds edit files until then
+function qOpenUntil_(q) {
+  var o = q.cache.open;
+  if (!o || !o.expires_utc) return null;
+  var end = Date.parse(o.expires_utc) + QUEUE.EXPIRY_GRACE_MS;
+  return end > q.now ? new Date(end).toISOString() : null;
 }
 
 // ---------------------------------------------------------------- cache
@@ -277,7 +294,9 @@ function qNeon_(q) {
     else if (c.idle || !qFutureSlot_(q)) { q.editHold = 'tomorrow'; q.ruleWhy = 'queue edits wait for tomorrow: ' + QUEUE.EDIT_WAKES + ' edit wakes used today and no slot call coming'; }
     else { q.editHold = 'slot'; q.ruleWhy = 'queue edits wait for the next slot call: ' + QUEUE.EDIT_WAKES + ' edit wakes used today'; }
   }
-  if (!rule && !c.paused && !c.idle && !qFutureSlot_(q) && c.ruleDDay !== day) rule = 'd';
+  // rule d only when its next_assignment call can be made: a gate that holds (part B C1: an edit file waiting) must not
+  // use up the day's only rule d with no call (review of C1/C2, M1)
+  if (!rule && !c.paused && !c.idle && !qFutureSlot_(q) && c.ruleDDay !== day && !gate) rule = 'd';
   if (!rule) return;
   q.rule = rule;
   if (rule === 'c' && !c.paused) c.editWakes.n++;
@@ -304,6 +323,9 @@ function qGate_(q) {
   if (q.pauseWaiting) return 'a pause file waits';
   if (!q.ctx.scanComplete) return 'results folder not fully listed';
   if ((q.ctx.pendingResults || []).length) return 'result waiting: ' + q.ctx.pendingResults.join(', ');
+  // STORY-PLAN v2.0 part B C1: no hand-out while an edit file waits in edits, or when the edits folder was not listed
+  if (q.ctx.editsScanComplete !== true) return 'handout waits: edits folder not listed';
+  if (q.ctx.pendingEdits > 0) return 'handout waits: ' + q.ctx.pendingEdits + ' edit files in edits';
   return '';
 }
 // the cached slot whose decision window holds now and which this tick has not seen decided
@@ -514,4 +536,132 @@ function qTomorrowFirstRun_(now) {
   var day = Utilities.formatDate(new Date(now + 24 * 3600000), QUEUE.TZ, 'yyyy-MM-dd');
   var guess = Date.parse(day + 'T06:45:00Z') - offAt(now);
   return Date.parse(day + 'T06:45:00Z') - offAt(guess);          // the offset of that morning (clock changes)
+}
+
+// ---------------------------------------------------------------- way back: STORY_QUEUE from the fenced snapshot
+
+/** Part 2 section 11 step 3 (contract C12 step 8), attended only, from the editor: writes STORY_QUEUE A1:P from the
+ *  file tools/queue/wayback_queue.py made ("rows" command), uploaded to the reports folder as
+ *  queue-tab__<sha256>.json. The editor's Run button passes no arguments, so this entry finds that one file by name;
+ *  the sha256 in the name is the one wayback_queue.py printed. Zero files or more than one: refused, nothing written. */
+function writeQueueTabNow() {
+  var it = DriveApp.getFolderById(WRITER_PINS.folders.reports).searchFiles('title contains "queue-tab__" and trashed = false'), found = [];
+  while (it.hasNext()) {
+    var f = it.next(), m = QTAB.FILE_NAME.exec(f.getName());
+    if (m && !(f.isTrashed && f.isTrashed())) found.push({ id: f.getId(), sha: m[1] });
+  }
+  if (found.length !== 1) throw new Error('writeQueueTabNow: ' + found.length + ' queue-tab__<sha256>.json files in reports, need exactly 1: nothing written');
+  return writeQueueTab(found[0].id, found[0].sha);
+}
+
+var QTAB = {
+  TAB: 'STORY_QUEUE',
+  RANGE: 'STORY_QUEUE!A1:P',
+  WIDTH: 16,
+  COLS: ['unit_id', 'zone', 'year', 'status', 'runs', 'zero_runs', 'attempts', 'run_id', 'claimed_at_utc',
+         'finished_at_utc', 'delights', 'records', 'notes', 'focus', 'before_focus'],   // wayback_queue.py SQ_COLS
+  FILE_NAME: /^queue-tab__([0-9a-f]{64})\.json$/,
+  MAX_ROWS: 500,
+};
+
+/** Writes the rows file under the script lock, only when every check passes; otherwise throws and writes nothing:
+ *   - writer_paused is set (C12: the writer is stopped) and the pins hold (wConfig_);
+ *   - the file says range STORY_QUEUE!A1:P, env = this project's pinned environment, sha256 = the given sha256, and
+ *     the sha256 of its values (JSON as Python's json.dumps(ensure_ascii=False, separators=(',', ':'))) is that too;
+ *   - the shape: header row = the 15 queue columns plus P1, every other row 15 cells, every cell text;
+ *   - whoami() answers the pinned environment (wCall_), and writer_health() shows the fence closed with the same
+ *     final_queue_event as the file (so the file is from this fence and nothing in the queue changed after it).
+ *  - nothing right of column P (wayback_queue.py check counts it; read TAB.json back as STORY_QUEUE!A1:P).
+ *  Then: the tab as it was (display values) is saved to a report first, A1:P is cleared and written as text, and read
+ *  back cell for cell (rows below the file must read empty). The sha256 covers the values only; env and
+ *  final_queue_event are checked against the live database instead. Returns a summary with the full sha256: compare it
+ *  with the one noted in the C12 checklist (C12 step 8). The rows file is the one wayback_queue.py "rows" makes from the
+ *  saved queue snapshot. */
+function writeQueueTab(fileId, sha256) {
+  if (typeof fileId !== 'string' || !fileId) throw new Error('writeQueueTab: give the file id');
+  if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256)) throw new Error('writeQueueTab: give the 64-character sha256');
+  var props = PropertiesService.getScriptProperties();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(60000);
+  var run, out;
+  try {
+    run = wNewRun_('attended', props);
+    if (!props.getProperty('writer_paused')) throw new Error('writeQueueTab: writer_paused is not set (C12: stop the writer first): nothing written');
+    var cfg = wConfig_(run);
+    var file = qTabFile_(fileId, sha256);
+    var who = wCall_(run, cfg, 'writer_health', {}, null);           // whoami() first, inside wCall_
+    var fence = who && who.fence;
+    if (!who || who.status !== 'PASS' || !fence) throw new Error('writeQueueTab: writer_health did not answer: nothing written');
+    if (who.env !== WRITER_PINS.env) throw new Error('writeQueueTab: writer_health answered env ' + JSON.stringify(who.env) + ', not ' + WRITER_PINS.env + ': nothing written');
+    if (fence.closed !== true) throw new Error('writeQueueTab: the writer fence is open (section 11 step 2): nothing written');
+    if (String(fence.final_queue_event) !== String(file.final_queue_event)) {
+      throw new Error('writeQueueTab: the file is for final_queue_event ' + file.final_queue_event + ', the fence holds ' +
+                      fence.final_queue_event + ': nothing written');
+    }
+    var sheet = SpreadsheetApp.openById(cfg.trackerId).getSheetByName(QTAB.TAB);
+    if (!sheet) throw new Error('writeQueueTab: the tracker has no ' + QTAB.TAB + ' tab: nothing written');
+    if (sheet.getMaxColumns() < QTAB.WIDTH) throw new Error('writeQueueTab: ' + QTAB.TAB + ' has fewer than 16 columns: nothing written');
+    var rows = file.values, n = rows.length, last = Math.max(sheet.getLastRow(), 1);
+    if (sheet.getMaxColumns() > QTAB.WIDTH) {                         // wayback_queue.py check counts anything right of P
+      var right = sheet.getRange(1, QTAB.WIDTH + 1, last, sheet.getMaxColumns() - QTAB.WIDTH).getDisplayValues(), at = null;
+      right.forEach(function (r, i) { r.forEach(function (c, k) { if (at === null && String(c) !== '') at = 'R' + (i + 1) + 'C' + (QTAB.WIDTH + 1 + k); }); });
+      if (at) throw new Error('writeQueueTab: ' + QTAB.TAB + ' has text right of column P (first at ' + at + '); the way-back check counts it: clear it by hand first: nothing written');
+    }
+    var before = sheet.getRange(1, 1, last, QTAB.WIDTH).getDisplayValues();
+    var report = wReport_(cfg, 'queue-tab-before', { tab: QTAB.TAB, range: 'A1:P' + last, file_id: fileId, sha256: sha256, values: before });
+    try {
+      if (n > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), n - sheet.getMaxRows());
+      sheet.getRange(1, 1, Math.max(last, n), QTAB.WIDTH).clearContent();
+      // rich text values are always text (no dates or numbers made); a script write drops one leading apostrophe
+      sheet.getRange(1, 1, n, QTAB.WIDTH).setRichTextValues(rows.map(function (r) {
+        var full = r.length < QTAB.WIDTH ? r.concat(Array(QTAB.WIDTH - r.length).fill('')) : r;
+        return full.map(function (t) { return SpreadsheetApp.newRichTextValue().setText(t.charAt(0) === "'" ? "'" + t : t).build(); });
+      }));
+      SpreadsheetApp.flush();
+    } catch (e) {
+      throw new Error('writeQueueTab: the write failed (' + e.message + '); run it again with the same file. The tab as it was is in reports/' + report);
+    }
+    var height = Math.max(sheet.getLastRow(), n, last);
+    var back = sheet.getRange(1, 1, height, QTAB.WIDTH).getDisplayValues(), bad = [];
+    for (var i = 0; i < height; i++) {
+      for (var k = 0; k < QTAB.WIDTH; k++) {
+        var want = i < n && k < rows[i].length ? rows[i][k] : '';
+        if (String(back[i][k]) !== want) bad.push('R' + (i + 1) + 'C' + (k + 1));
+      }
+    }
+    if (bad.length) throw new Error('writeQueueTab: read-back differs at ' + bad.length + ' cells, first ' + bad.slice(0, 10).join(', ') +
+                                    ' (the tab as it was is in reports/' + report + ')');
+    out = { tab: QTAB.TAB, units: n - 1, round_cap: rows[0][15], sha256: sha256, final_queue_event: file.final_queue_event,
+            env: file.env, before_report: report };
+  } finally {
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+  }
+  console.log('writeQueueTab: ' + JSON.stringify(out));
+  return out;
+}
+
+// the rows file, read and checked before anything is called or written
+function qTabFile_(fileId, sha256) {
+  var text = DriveApp.getFileById(fileId).getBlob().getDataAsString('UTF-8'), obj;
+  try { obj = JSON.parse(text); } catch (e) { throw new Error('writeQueueTab: the file is not JSON: nothing written'); }
+  if (!obj || typeof obj !== 'object' || obj.range !== QTAB.RANGE) throw new Error('writeQueueTab: the file is not for ' + QTAB.RANGE + ': nothing written');
+  if (obj.env !== WRITER_PINS.env) throw new Error('writeQueueTab: the file is for ' + JSON.stringify(obj.env) + ', this project is ' + WRITER_PINS.env + ': nothing written');
+  if (obj.sha256 !== sha256) throw new Error('writeQueueTab: the file says sha256 ' + String(obj.sha256).slice(0, 12) + ', not the given ' + sha256.slice(0, 12) + ': nothing written');
+  if (obj.final_queue_event == null || !/^[0-9]+$/.test(String(obj.final_queue_event))) throw new Error('writeQueueTab: the file has no final_queue_event: nothing written');
+  var v = obj.values;
+  if (!Array.isArray(v) || v.length < 2 || v.length > QTAB.MAX_ROWS) throw new Error('writeQueueTab: the file must hold a header and 1-' + (QTAB.MAX_ROWS - 1) + ' unit rows: nothing written');
+  var got = qHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(v), Utilities.Charset.UTF_8));
+  if (got !== sha256) throw new Error('writeQueueTab: the values hash to ' + got.slice(0, 12) + ', not ' + sha256.slice(0, 12) + ': nothing written');
+  if (v[0].length !== QTAB.WIDTH || QTAB.COLS.some(function (c, k) { return v[0][k] !== c; }) || !/^[0-9]+$/.test(String(v[0][15]))) {
+    throw new Error('writeQueueTab: the header row is not the 15 queue columns plus the round cap in P1: nothing written');
+  }
+  for (var i = 0; i < v.length; i++) {
+    if (!Array.isArray(v[i]) || (i > 0 && v[i].length !== QTAB.COLS.length)) throw new Error('writeQueueTab: row ' + (i + 1) + ' does not have 15 cells: nothing written');
+    for (var k = 0; k < v[i].length; k++) {
+      if (typeof v[i][k] !== 'string') throw new Error('writeQueueTab: row ' + (i + 1) + ' cell ' + (k + 1) + ' is not text: nothing written');
+      if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(v[i][k])) throw new Error('writeQueueTab: row ' + (i + 1) + ' cell ' + (k + 1) + ' holds a control character Sheets cannot keep: nothing written');
+    }
+  }
+  return obj;
 }

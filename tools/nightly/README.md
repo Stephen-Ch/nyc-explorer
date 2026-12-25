@@ -87,7 +87,12 @@ C8). Until then nothing here runs: the writer is installed with `writer_paused` 
 - Attended, from the editor (contract C12, also while `writer_paused`): `stopCheck()` (30-second lock probe, "drained" or
   "busy"), `recoverLogs()` (pages `unfinished_logs`, appends by key, `logs_done`), `rebuildStories()` / `rebuildStoryText()`
   (rewrite the tab from `tab_snapshot`, differing rows saved to a report first, no cursor moves).
-  `writeQueueTab` belongs to part 2 (PR B).
+  `writeQueueTab(fileId, sha256)` and `writeQueueTabNow()` are in `queue.gs` (part 2 section 11 step 3, rehearsal only until
+  cutover item 10): the way back writes STORY_QUEUE from `tools/queue/wayback_queue.py rows` (made from the saved
+  `queue-snapshot__<utc>.json`), uploaded to `reports` as `queue-tab__<sha256>.json`; compare the sha256 it logs with the
+  one in the C12 checklist, then read the tab back as `STORY_QUEUE!A1:P` for `wayback_queue.py check`.
+  Paste `writer.gs` and `queue.gs` (or `queue.stub.gs`) from the SAME commit, hashes read back: an older queue file
+  returns no `tickComplete`, and the writer then holds every edit file (STORY-PLAN v2.0 part B C2, `w.tickOk`).
 - Script Properties: `writer_paused`, and the writer's own `w.*` keys (file and tab backoff, wake counters, cached copy
   state, heartbeat, tick `alarmText`). Part 2 uses `q47.*`.
 

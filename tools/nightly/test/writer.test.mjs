@@ -99,14 +99,14 @@ export function writerWorld({ now = '2026-12-10T01:00:00Z', pins = {}, tabs = {}
   const status = w.makeSpreadsheet('NYC nightly status', { status: [[cell('run_utc')]] });
   const F = {};
   for (const k of FOLDERS) F[k] = w.makeFolder(k);
-  Object.assign(w.props, { DB_URL: 'https://ep-test-1.apirest.c-6.example/neondb/rest/v1', PRIVATE_KEY: KEYS.der64, TRACKER_ID: tr.id, STATUS_SHEET_ID: status.id });
+  Object.assign(w.props, { DB_URL: 'https://ep-test-1.apirest.c-6.example/neondb/rest/v1', PRIVATE_KEY: KEYS.der64, TRACKER_ID: tr.id, STATUS_SHEET_ID: status.id, 'w.tickOk': 'true' });
   const ctx = loadAll(w, FILES);
   ctx.WRITER_PINS = { env: 'production', endpoint: 'ep-test-1', trackerId: tr.id, statusSheetId: status.id, trackerNamePrefix: '',
     folders: Object.fromEntries(FOLDERS.map(k => [k, F[k].getId()])), ...pins };
   const door = fakeDoor();
   w.db = (fn, body) => door.handle(fn, body);
   const ticks = [];
-  ctx.queueTick_ = c => { ticks.push(c); return { nextDueUtc: null, statusText: 'tick ok', alarmText: '', tickMs: 3, capHit: false }; };
+  ctx.queueTick_ = c => { ticks.push(c); return { nextDueUtc: null, statusText: 'tick ok', alarmText: '', tickMs: 3, capHit: false, openUntilUtc: null, tickComplete: true }; };
   const sheet = n => tr.sheets[n].map(r => r.map(c => c.v));
   const writerRows = () => (status.sheets.writer || []).slice(1).map(r => r.map(c => c.v));
   const statusRows = () => status.sheets.status.slice(1).map(r => r.map(c => c.v));
@@ -452,7 +452,7 @@ test('G1 + C9 8: the tick gets every ctx field; a transport error in its door ca
   s.door.override.next_assignment = () => ({ code: 503, text: 'unavailable' });
   s.ctx.writer();
   const c = s.ticks[0];
-  assert.deepEqual(Object.keys(c).sort(), ['awake', 'copyFresh', 'copyFreshUtc', 'door', 'env', 'folders', 'msLeft', 'nowUtc', 'pendingResults', 'scanComplete', 'wakeLeft']);
+  assert.deepEqual(Object.keys(c).sort(), ['awake', 'copyFresh', 'copyFreshUtc', 'door', 'editsScanComplete', 'env', 'folders', 'msLeft', 'nowUtc', 'pendingEdits', 'pendingResults', 'scanComplete', 'wakeLeft']);
   assert.equal(c.env, 'production'); assert.equal(c.folders.overnight, s.F.overnight.getId());
   assert.equal(typeof c.msLeft(), 'number'); assert.equal(c.wakeLeft(), 8, 'awake from part 1: no queue wake');
   assert.ok(answer.transport && /HTTP 503/.test(answer.transport));
@@ -469,7 +469,7 @@ test('G1 + C9 8: the tick gets every ctx field; a transport error in its door ca
   assert.deepEqual(plain(answer), { budget: 'refused' }); assert.deepEqual(s.w.calls, []);
 });
 
-test('G1: the tick is skipped with under 60 seconds left; the stub queue.stub.gs returns the five fields and calls nothing', () => {
+test('G1: the tick is skipped with under 60 seconds left; the stub queue.stub.gs returns the seven fields and calls nothing', () => {
   const s = writerWorld();
   const t0 = s.w.clock.t;
   s.door.override.events_since = () => { s.w.clock.t = t0 + 305000; return null; };
@@ -478,7 +478,7 @@ test('G1: the tick is skipped with under 60 seconds left; the stub queue.stub.gs
   assert.match(s.writerRows()[0][11], /no time left for the queue tick/);
   const u = writerWorld();
   const ctx = loadAll(u.w, FILES);
-  assert.deepEqual(plain(ctx.queueTick_({ door: () => assert.fail('no door call') })), { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 0, capHit: false });
+  assert.deepEqual(plain(ctx.queueTick_({ door: () => assert.fail('no door call') })), { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 0, capHit: false, openUntilUtc: null, tickComplete: true });
 });
 
 // ---------------------------------------------------------------- the tracker copy
@@ -1078,4 +1078,154 @@ test('waiting 15: the exact edges: 12:24am is named and 12:25am is not; a stray 
     at(s, `2026-12-10T${t}Z`); s.drop(name, '{}');
   }
   assert.equal(morning(s).stuck, 'results: 2 files still waiting: result__A1.json, stray 61.json (name not recognized)');
+});
+
+
+// ---------------------------------------------------------------- STORY-PLAN v2.0 part B, C1 and C2
+
+test('C1: pendingEdits counts edit files still in edits after the file stage; moved ones do not count; a failed listing says so', () => {
+  const s = writerWorld();
+  for (let i = 0; i < 5; i++) { s.drop(`edit__20261210-010${i}__claude.json`, `{"x":${i}}`, 'edits'); s.later(0.1); }
+  s.ctx.writer();                                           // 4 a run: one stays
+  assert.equal(s.ticks[0].pendingEdits, 1);
+  assert.equal(s.ticks[0].editsScanComplete, true);
+  s.later(10); s.ctx.writer();
+  assert.equal(s.ticks[1].pendingEdits, 0);
+  const t = writerWorld();
+  t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  t.door.override.put_edit = () => ({ code: 200, json: { status: 'RETRY', reason: 'busy' } });
+  t.ctx.writer();
+  assert.equal(t.ticks[0].pendingEdits, 1, 'a RETRY edit stays and counts');
+  const u = writerWorld();
+  u.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  u.w.readError = null;
+  const real = u.F.edits.getFiles;
+  u.F.edits.getFiles = () => { throw new Error('Drive listing failed'); };
+  u.ctx.writer();
+  u.F.edits.getFiles = real;
+  assert.equal(u.ticks[0].editsScanComplete, false);
+  assert.equal(u.ticks[0].pendingEdits, 0);
+});
+
+test('C2: an edit waits while a result is still pending after this run (RETRY); it goes once the result is answered', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  s.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  s.door.override.put_result = () => ({ code: 200, json: { status: 'RETRY', reason: 'import lock busy' } });
+  s.ctx.writer();
+  assert.ok(!s.w.calls.some(c => c.fn === 'put_edit'), 'no edit sent while the result is pending');
+  assert.deepEqual(s.inFolder('edits'), ['edit__20261210-0100__claude.json']);
+  assert.match(s.writerRows()[0][11], /edits wait: result pending \(1 edit files\)/);
+  s.door.override.put_result = null;
+  s.later(31); s.ctx.writer();
+  assert.deepEqual(s.inFolder('results/done'), ['result__A1.json']);
+  assert.deepEqual(s.inFolder('edits/done'), ['edit__20261210-0100__claude.json'], 'the result first, then the edit, same run');
+  const order = s.w.calls.map(c => c.fn).filter(f => f === 'put_result' || f === 'put_edit');
+  assert.deepEqual(order.slice(-2), ['put_result', 'put_edit']);
+});
+
+test('C2: a result STOPPED in this run does not hold the edits; an open assignment does, until its end', () => {
+  const s = writerWorld();
+  s.drop('result__A1.json', resultText(1));
+  s.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  s.door.override.put_result = () => ({ code: 200, json: { status: 'STOPPED', reason: 'superseded' } });
+  s.ctx.writer();
+  assert.deepEqual(s.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+  const t = writerWorld();
+  const end = new Date(t.w.clock.t + 20 * 60000).toISOString();
+  t.ctx.queueTick_ = c => { t.ticks.push(c); return { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 1, capHit: false, openUntilUtc: end, tickComplete: true }; };
+  t.ctx.writer();                                            // the tick says an assignment is open
+  assert.equal(t.w.props['w.openUntilUtc'], end);
+  t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  t.later(10); t.ctx.writer();
+  assert.ok(!t.w.calls.some(c => c.fn === 'put_edit'));
+  assert.match(t.writerRows()[1][11], /edits wait: assignment open until/);
+  t.ctx.queueTick_ = c => { t.ticks.push(c); return { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 1, capHit: false, openUntilUtc: null, tickComplete: true }; };
+  t.later(11); t.ctx.writer();                               // past the end: the edit goes before the tick runs
+  assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+  assert.equal(t.w.props['w.openUntilUtc'], undefined, 'cleared when the tick says none');
+});
+
+// ChatGPT round 1 on part B (B1, B2): edits are held through the assignment's end, while the results folder was not
+// listed, and until a queue tick has finished (fail closed). The database edit fence (0011) is the safety.
+const tickWith = (t, extra) => { t.ctx.queueTick_ = c => { t.ticks.push(c); return { nextDueUtc: null, statusText: '', alarmText: '', tickMs: 1, capHit: false, openUntilUtc: null, tickComplete: true, ...extra }; }; };
+
+test('B1: an open assignment holds edits until its end, not 2 minutes before it', () => {
+  const t = writerWorld();
+  const end = new Date(t.w.clock.t + 20 * 60000).toISOString();
+  tickWith(t, { openUntilUtc: end });
+  t.ctx.writer();
+  t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  t.later(19); t.ctx.writer();                               // 1 minute before the end: still held
+  assert.ok(!t.w.calls.some(c => c.fn === 'put_edit'), 'held at end - 1 minute');
+  assert.match(t.writerRows()[1][11], /edits wait: assignment open until/);
+  tickWith(t, { openUntilUtc: null });
+  t.later(2); t.ctx.writer();                                // past the end
+  assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+});
+
+test('B2: a failed results listing holds every edit file ("results folder not listed"); the next good listing sends it', () => {
+  const u = writerWorld();
+  u.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  const real = u.F.results.getFiles;
+  u.F.results.getFiles = () => { throw new Error('Drive listing failed'); };
+  u.ctx.writer();
+  assert.ok(!u.w.calls.some(c => c.fn === 'put_edit'));
+  assert.match(u.writerRows()[0][11], /edits wait: results folder not listed/);
+  u.F.results.getFiles = real;
+  u.later(11); u.ctx.writer();
+  assert.deepEqual(u.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+});
+
+test('B2: a tick that did not finish (or threw) holds edits next run; a finished tick releases them; a fresh writer holds until its first tick', () => {
+  for (const how of ['incomplete', 'throws', 'fresh']) {
+    const t = writerWorld();
+    if (how === 'fresh') delete t.w.props['w.tickOk'];
+    else {
+      if (how === 'incomplete') tickWith(t, { tickComplete: false });
+      else t.ctx.queueTick_ = () => { throw new Error('Drive error in the tick'); };
+      t.ctx.writer();
+      assert.equal(t.w.props['w.tickOk'], 'false', how);
+    }
+    t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+    tickWith(t, {});
+    t.later(11); t.ctx.writer();                             // held; this run's tick finishes
+    assert.ok(!t.w.calls.some(c => c.fn === 'put_edit'), how + ': held');
+    assert.match(t.writerRows().at(-1)[11], /edits wait: last queue tick did not finish/, how);
+    assert.equal(t.w.props['w.tickOk'], 'true', how);
+    t.later(11); t.ctx.writer();
+    assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json'], how + ': released');
+  }
+});
+
+test('B2 (ChatGPT round 2): a run killed inside the tick leaves edits held (unsure is saved before the tick starts)', () => {
+  const t = writerWorld();
+  assert.equal(t.w.props['w.tickOk'], 'true');
+  let seen;
+  t.ctx.queueTick_ = () => { seen = t.w.props['w.tickOk']; throw Object.assign(new Error('killed'), { wStop: true }); };
+  try { t.ctx.writer(); } catch (e) { /* the stop ends the run */ }
+  assert.equal(seen, 'false', 'already unsure while the tick runs');
+  assert.equal(t.w.props['w.tickOk'], 'false', 'a killed run leaves it unsure');
+  t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  tickWith(t, {});
+  t.later(11); t.ctx.writer();
+  assert.ok(!t.w.calls.some(c => c.fn === 'put_edit'), 'held after the killed run');
+  t.later(11); t.ctx.writer();
+  assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+});
+
+test('B2 (ChatGPT B1 r1): a listed result that cannot be read stays pending: it is not taken as accepted, and the edit waits', () => {
+  const u = writerWorld();
+  u.drop('result__A1.json', resultText(1));
+  u.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  u.w.readError = f => /^result__/.test(f.getName ? f.getName() : f.name || '');
+  u.ctx.writer();
+  assert.ok(!u.w.calls.some(c => c.fn === 'put_result'), 'nothing sent for an unreadable result');
+  assert.ok(!u.w.calls.some(c => c.fn === 'put_edit'), 'the edit waits');
+  assert.deepEqual(u.inFolder('results'), ['result__A1.json']);
+  assert.match(u.writerRows()[0][11], /edits wait: result pending/);
+  assert.deepEqual([...u.ticks[0].pendingResults], ['A1'], 'the tick sees it as pending');
+  u.w.readError = null;
+  u.later(31); u.ctx.writer();
+  assert.deepEqual(u.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
 });

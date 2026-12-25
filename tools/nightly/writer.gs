@@ -210,6 +210,10 @@ function wWriterRun_(run, cfg) {
   try {
     for (var i = 0; i < due.length; i++) {
       if (wTimeLeft_(run) < WRITER.MARGIN_MS) { run.leftover.push((due.length - i) + ' files'); break; }
+      if (due[i].kind === 'edit' && wResultsPending_(run, inbox)) {          // part B C2: results first, also across runs
+        run.notes.push('edits wait: result pending (' + (due.length - i) + ' edit files)');
+        break;
+      }
       try { wFile_(run, cfg, due[i], inbox); }
       catch (e) {
         if (e.wStop || e.wTransport || e.wBudget) throw e;
@@ -257,13 +261,27 @@ function wTick_(run, cfg, inbox) {
     copyFreshUtc: props.getProperty('w.copyFreshUtc') || null,
     pendingResults: wPendingIds_(inbox),
     scanComplete: inbox.scanComplete,
+    // STORY-PLAN v2.0 part B C1: edit files still in edits after this run's file stage (a file moved this run, to done
+    // or stopped, no longer counts), and whether the edits folder was listed at all
+    pendingEdits: inbox.edits.filter(function (f) { return !f.moved; }).length,
+    editsScanComplete: inbox.editsScanComplete,
   };
   var out;
+  // ChatGPT round 2 B2: "unsure" is saved BEFORE the tick starts, so a run killed part way (after a hand-out, before its
+  // answer is saved) leaves edits held; "ok" is saved only after the new open-until time
+  props.setProperty('w.tickOk', 'false');
   try { out = queueTick_(ctx); }
-  catch (e) { if (e.wStop) throw e; run.notes.push('queue tick error: ' + e.message); return; }
+  catch (e) {
+    if (e.wStop) throw e;
+    props.setProperty('w.tickOk', 'false');               // part B B2: edit files wait until a tick finishes
+    run.notes.push('queue tick error: ' + e.message); return;
+  }
   run.tick = out || {};
   props.setProperty('w.alarmText', String(run.tick.alarmText || ''));
   if (run.tick.nextDueUtc) props.setProperty('w.nextDueUtc', run.tick.nextDueUtc); else props.deleteProperty('w.nextDueUtc');
+  // part B C2: until when an assignment is open (the tick's answer; the writer reads no q47. key, contract G1)
+  if (run.tick.openUntilUtc) props.setProperty('w.openUntilUtc', run.tick.openUntilUtc); else props.deleteProperty('w.openUntilUtc');
+  if (run.tick.tickComplete === true) props.setProperty('w.tickOk', 'true');
 }
 
 // ---------------------------------------------------------------- inbox
@@ -272,7 +290,7 @@ function wTick_(run, cfg, inbox) {
  *  their current bytes; scanComplete = the whole results folder was listed (contract G1). */
 function wListInbox_(run) {
   // pendingFiles by Drive file id (ChatGPT 5: two files may share a name); the tick gets their assignment ids
-  var out = { results: [], edits: [], pendingFiles: [], scanComplete: false };
+  var out = { results: [], edits: [], pendingFiles: [], scanComplete: false, editsScanComplete: false };
   var list = function (key, re) {
     var it = DriveApp.getFolderById(WRITER_PINS.folders[key]).getFiles(), found = [];
     while (it.hasNext()) {
@@ -285,7 +303,7 @@ function wListInbox_(run) {
   };
   try { out.results = list('results', WRITER.RESULT_NAME); out.scanComplete = true; }
   catch (e) { run.notes.push('results listing failed: ' + e.message); }
-  try { out.edits = list('edits', WRITER.EDIT_NAME); }
+  try { out.edits = list('edits', WRITER.EDIT_NAME); out.editsScanComplete = true; }
   catch (e) { run.notes.push('edits listing failed: ' + e.message); }
   out.results.forEach(function (f) {
     var c = wFileCache_(run.props, f.id);
@@ -299,8 +317,21 @@ function wListInbox_(run) {
 function wDueFiles_(run, inbox) {
   var now = Date.now();
   var ok = function (f) { var c = wFileCache_(run.props, f.id); return !(c.next > now); };
-  var due = inbox.results.filter(ok).concat(inbox.edits.filter(ok));
-  var waiting = inbox.results.length + inbox.edits.length - due.length;
+  // STORY-PLAN v2.0 part B C2: no edit file is sent while a result file is pending (results first, also across runs)
+  // or while an assignment is open (its result could still come); the edits stay in the folder and are named
+  // (a result pending at the listing is checked again right before the first edit, after this run's results: wFile_)
+  // ChatGPT round 1 (B1, B2): held through the assignment's end (expiry + grace), and also while the results folder was
+  // not listed this run or the last queue tick did not finish (it may not know of an open assignment). Fail closed: a
+  // writer that has never finished a tick holds edits too. The database edit fence (0011) is the safety; these holds
+  // only keep a night's result from being refused.
+  var hold = '', until = Date.parse(run.props.getProperty('w.openUntilUtc') || '');
+  if (!inbox.scanComplete) hold = 'edits wait: results folder not listed';
+  else if (run.props.getProperty('w.tickOk') !== 'true') hold = 'edits wait: last queue tick did not finish';
+  else if (until > now) hold = 'edits wait: assignment open until ' + new Date(until).toISOString();
+  var edits = hold ? [] : inbox.edits;
+  if (hold && inbox.edits.length) run.notes.push(hold + ' (' + inbox.edits.length + ' edit files)');
+  var due = inbox.results.filter(ok).concat(edits.filter(ok));
+  var waiting = inbox.results.length + edits.length - due.length;
   if (waiting) run.notes.push(waiting + ' file(s) in backoff');
   if (due.length > WRITER.MAX_FILES) run.leftover.push((due.length - WRITER.MAX_FILES) + ' files over the cap of ' + WRITER.MAX_FILES);
   return due.slice(0, WRITER.MAX_FILES);
@@ -388,6 +419,15 @@ function wSameVersion_(f) {
 function wDropPending_(inbox, f) {
   inbox.pendingFiles = inbox.pendingFiles.filter(function (x) { return x.id !== f.id; });
 }
+// part B C2: a result file still in results that the database has not accepted at its current bytes
+function wResultsPending_(run, inbox) {
+  return inbox.results.some(function (f) {
+    if (f.moved) return false;
+    var c = wFileCache_(run.props, f.id);
+    return !(c.acc && c.size === f.size && c.mtime === f.mtime);
+  });
+}
+
 function wPendingIds_(inbox) {
   var ids = [];
   inbox.pendingFiles.forEach(function (x) { if (ids.indexOf(x.aid) < 0) ids.push(x.aid); });
@@ -401,6 +441,7 @@ function wMove_(f, key) {
   var it = f.file.getParents(), there = false;
   while (it.hasNext()) if (it.next().getId() === dest.getId()) there = true;
   if (!there) throw new Error('move of ' + f.name + ' to ' + key + ' not read back');
+  f.moved = true;                                       // read back: no longer in the inbox (part B C1 counts on it)
 }
 function wStopFile_(f, key, why) {
   try { f.file.setDescription(String(why).slice(0, 4000)); } catch (e) { /* the reason is in writer_log too */ }

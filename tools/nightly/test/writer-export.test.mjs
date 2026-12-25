@@ -101,9 +101,9 @@ test('11b + P7: every production .gs file loads together, no name is defined twi
     assert.deepEqual(all.puts.map(p => p.tab), alone.puts.map(p => p.tab));
     assert.equal(JSON.stringify(all.statusRows().map(r => r.slice(1, 7))), JSON.stringify(alone.statusRows().map(r => r.slice(1, 7))));
   }
-  // C9 1: queueTick_ exists and returns all five G1 fields; the writer entry points exist
+  // C9 1: queueTick_ exists and returns all six G1 fields; the writer entry points exist
   const all = exportWorld({ files: PRODUCTION_FILES });
-  assert.deepEqual(Object.keys(all.ctx.queueTick_({})).sort(), ['alarmText', 'capHit', 'nextDueUtc', 'statusText', 'tickMs']);
+  assert.deepEqual(Object.keys(all.ctx.queueTick_({})).sort(), ['alarmText', 'capHit', 'nextDueUtc', 'openUntilUtc', 'statusText', 'tickComplete', 'tickMs']);
   for (const fn of ['writer', 'mirrorCheck', 'stopCheck', 'recoverLogs', 'rebuildTab', 'rebuildStories', 'rebuildStoryText']) {
     assert.equal(typeof all.ctx[fn], 'function', fn);
   }

@@ -45,7 +45,7 @@ async function setup({ holds = [], paused = true } = {}) {
       door: (fn, args) => { calls.push(fn); const r = bridge(db, fn, args, new Date(w.clock.t).toISOString()); w.clock.t += 300; return r; },
       env: 'local', folders: Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f.getId()])),
       nowUtc: new Date(w.clock.t).toISOString(), msLeft: () => 200000, wakeLeft: () => 8, awake: false,
-      copyFresh: true, copyFreshUtc: '2026-12-10T17:00:00Z', pendingResults: [], scanComplete: true }),
+      copyFresh: true, copyFreshUtc: '2026-12-10T17:00:00Z', pendingResults: [], scanComplete: true, pendingEdits: 0, editsScanComplete: true }),
     at: t => { w.clock.t = Date.parse(t); },
     drop: (name, body) => w.makeFile(F['queue-edits'], name, JSON.stringify(body)),
     inFolder: f => [...w.files.values()].filter(x => x.kind === 'file' && x.parents.has(f.getId())).map(x => x.name).sort(),

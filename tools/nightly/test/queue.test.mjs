@@ -60,7 +60,7 @@ function world({ props = {}, now = '2026-12-10T18:00:00Z', ...door } = {}) {
   const ctx = loadAll(w, ['export.gs', 'queue.gs']);
   const d = fakeQueue(w, door);
   const s = {
-    w, F, ctx, d, msLeft: 200000, awake: false, copyFresh: true, copyFreshUtc: '2026-12-10T17:00:00Z', pendingResults: [], scanComplete: true,
+    w, F, ctx, d, msLeft: 200000, awake: false, copyFresh: true, copyFreshUtc: '2026-12-10T17:00:00Z', pendingResults: [], scanComplete: true, pendingEdits: 0, editsScanComplete: true,
     later: m => { w.clock.t += m * MIN; },
     at: t => { w.clock.t = Date.parse(t); },
     drop: (name, body, k = 'queue-edits') => w.makeFile(F[k], name, typeof body === 'string' ? body : JSON.stringify(body)),
@@ -81,6 +81,7 @@ function world({ props = {}, now = '2026-12-10T18:00:00Z', ...door } = {}) {
       env: 'local', folders: Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f.getId()])),
       nowUtc: new Date(w.clock.t).toISOString(), msLeft: () => s.msLeft, wakeLeft: () => Math.max(0, d.cap - d.wakes),
       awake: s.awake, copyFresh: s.copyFresh, copyFreshUtc: s.copyFreshUtc, pendingResults: s.pendingResults, scanComplete: s.scanComplete,
+      pendingEdits: s.pendingEdits, editsScanComplete: s.editsScanComplete,
       ...over,
     };
     return s.ctx.queueTick_(c);
@@ -95,12 +96,12 @@ const qpause = (v, extra = {}) => ({ format: 'nyc-qedit/1', editor: 'stephen', w
 const qedit = (n = 1) => ({ format: 'nyc-qedit/1', editor: 'stephen', why: 'w',
   changes: Array.from({ length: n }, () => ({ op: 'setting', key: 'round_cap', old: '88', new: '94' })) });
 
-test('10: a quiet paused day makes no Neon call and no Drive write; the tick returns the five fields', () => {
+test('10: a quiet paused day makes no Neon call and no Drive write; the tick returns the seven fields', () => {
   const s = world({ paused: true });
   s.prime();
   for (let i = 0; i < 6; i++) {
     const r = s.tick();
-    assert.deepEqual(Object.keys(r).sort(), ['alarmText', 'capHit', 'nextDueUtc', 'statusText', 'tickMs']);
+    assert.deepEqual(Object.keys(r).sort(), ['alarmText', 'capHit', 'nextDueUtc', 'openUntilUtc', 'statusText', 'tickComplete', 'tickMs']);
     assert.equal(r.capHit, false); assert.equal(r.alarmText, '');
     s.later(10);
   }
@@ -324,6 +325,7 @@ test('10: over 200 waiting files sets capHit and a status line', () => {
   const r = s.tick();
   assert.equal(r.capHit, true);
   assert.match(r.statusText, /more than 200 files/);
+  assert.equal(r.tickComplete, false, 'a cap hit that does not throw still leaves the tick unfinished (final review m1)');
 });
 
 test('10, S28, S29: a pending result or an incomplete results scan stops next_assignment under rules a and b; it resumes after', () => {
@@ -673,4 +675,81 @@ test('Copilot 3: the next-morning due time is 6:45am New York across the spring 
   assert.equal(new Date(s.ctx.qTomorrowFirstRun_(Date.parse('2027-03-13T16:00:00Z'))).toISOString(), '2027-03-14T10:45:00.000Z');
   // and the fall change: Sat Nov 6 2027 noon EDT; Sun Nov 7 6:45am EST = 11:45Z
   assert.equal(new Date(s.ctx.qTomorrowFirstRun_(Date.parse('2027-11-06T16:00:00Z'))).toISOString(), '2027-11-07T11:45:00.000Z');
+});
+
+
+// ---------------------------------------------------------------- STORY-PLAN v2.0 part B, C1 and C2
+
+test('C1: no hand-out while an edit file waits in edits or the edits folder was not listed; the next run hands out', () => {
+  const s = world();
+  s.prime();
+  s.at('2026-12-11T00:10:00Z');                              // 7:10pm New York, inside the 7:45 slot window
+  s.pendingEdits = 1;
+  let r = s.tick();
+  assert.equal(s.calls('next_assignment').length, 0);
+  assert.match(r.statusText, /handout waits: 1 edit files in edits/);
+  s.pendingEdits = 0; s.editsScanComplete = false; s.later(10);
+  r = s.tick();
+  assert.equal(s.calls('next_assignment').length, 0);
+  assert.match(r.statusText, /handout waits: edits folder not listed/);
+  s.editsScanComplete = true; s.later(10);
+  s.tick();
+  assert.equal(s.calls('next_assignment').length, 1);
+  assert.equal(s.names('assignments').length, 1);
+});
+
+test('C2: openUntilUtc is the open assignment expiry + 1 minute while it lasts, then null', () => {
+  const s = world();
+  s.prime();
+  s.at('2026-12-11T00:10:00Z');
+  const r = s.tick();
+  const a = JSON.parse(s.w.props['q47.open']);
+  assert.equal(r.openUntilUtc, new Date(Date.parse(a.expires_utc) + 60000).toISOString());
+  s.at(new Date(Date.parse(a.expires_utc) + 61000).toISOString());
+  const r2 = s.tick();                                        // the next slot's window is open: a new assignment
+  const b2 = JSON.parse(s.w.props['q47.open'] || 'null');
+  assert.ok(b2 && b2.assignment_id !== a.assignment_id, 'a new assignment is open');
+  assert.equal(r2.openUntilUtc, new Date(Date.parse(b2.expires_utc) + 60000).toISOString());
+  const q = world({ paused: true });                            // nothing open: null
+  q.prime();
+  assert.equal(q.tick().openUntilUtc, null);
+});
+
+test('C1 + rule d: a gate held by a waiting edit does not use up the day\'s rule d; the call comes once the edit is gone', () => {
+  const s = world();
+  s.prime({ 'q47.slots': '[]' });
+  s.at('2026-12-10T18:00:00Z');
+  s.pendingEdits = 1;
+  let r = s.tick();
+  assert.equal(s.calls().length, 0, 'no wake spent');
+  s.pendingEdits = 0; s.later(10);
+  r = s.tick();
+  assert.equal(s.calls('next_assignment').length, 1, 'rule d still available');
+});
+
+test('B2 (ChatGPT round 1): tickComplete is false when the hand-out reply is lost (transport), true on a finished tick', () => {
+  const s = world();
+  s.prime();
+  s.at('2026-12-11T00:10:00Z');
+  s.d.override.next_assignment = () => ({ transport: 'HTTP 502' });
+  const r = s.tick();
+  assert.equal(r.tickComplete, false, 'a lost hand-out reply: the tick may not know of an open assignment');
+  s.d.override.next_assignment = null;
+  s.at('2026-12-11T00:12:00Z');
+  const r2 = s.tick();
+  assert.equal(r2.tickComplete, true);
+  const q = world({ paused: true });
+  q.prime();
+  assert.equal(q.tick().tickComplete, true, 'a quiet paused tick finished');
+});
+
+test('final review m1: a failed cache save leaves the tick unfinished (tickComplete false)', () => {
+  const s = world({ paused: true });
+  s.prime();
+  s.w.propsError = k => /^q47\./.test(k);
+  const r = s.tick();
+  assert.equal(r.tickComplete, false);
+  assert.match(r.statusText, /cache not saved/);
+  s.w.propsError = null;
+  assert.equal(s.tick().tickComplete, true);
 });
