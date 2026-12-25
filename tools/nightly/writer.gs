@@ -267,6 +267,9 @@ function wTick_(run, cfg, inbox) {
     editsScanComplete: inbox.editsScanComplete,
   };
   var out;
+  // ChatGPT round 2 B2: "unsure" is saved BEFORE the tick starts, so a run killed part way (after a hand-out, before its
+  // answer is saved) leaves edits held; "ok" is saved only after the new open-until time
+  props.setProperty('w.tickOk', 'false');
   try { out = queueTick_(ctx); }
   catch (e) {
     if (e.wStop) throw e;
@@ -274,11 +277,11 @@ function wTick_(run, cfg, inbox) {
     run.notes.push('queue tick error: ' + e.message); return;
   }
   run.tick = out || {};
-  props.setProperty('w.tickOk', run.tick.tickComplete === true ? 'true' : 'false');
   props.setProperty('w.alarmText', String(run.tick.alarmText || ''));
   if (run.tick.nextDueUtc) props.setProperty('w.nextDueUtc', run.tick.nextDueUtc); else props.deleteProperty('w.nextDueUtc');
   // part B C2: until when an assignment is open (the tick's answer; the writer reads no q47. key, contract G1)
   if (run.tick.openUntilUtc) props.setProperty('w.openUntilUtc', run.tick.openUntilUtc); else props.deleteProperty('w.openUntilUtc');
+  if (run.tick.tickComplete === true) props.setProperty('w.tickOk', 'true');
 }
 
 // ---------------------------------------------------------------- inbox

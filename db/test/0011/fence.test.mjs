@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { requireIsolated, cleanup } from '../0006/helpers.mjs';
-import { freshDb10, seedQueue, qa, withWr, nyUtc, plusMin, runIdAt, DAY, dec3Units, dec3Stories, q, assignments, unit, state,
+import { freshDb10, seedQueue, qa, wr, withWr, nyUtc, plusMin, runIdAt, DAY, dec3Units, dec3Stories, q, assignments, unit, state,
   storyResult, sendResult, mirrored, qeditFile, putQueueEdit, applyFile } from '../0010/helpers10.mjs';
 import { fileArgs, putEdit } from '../0009/helpers9.mjs';
 
@@ -138,4 +138,46 @@ test('way back: 0011.down removes the fence (then a late edited result applies a
   assert.equal((await sendResult(db, result(1, '19:45'), plusMin(S['19:45'], 35))).status, 'PASS');
   await applyFile(db, M11);
   assert.equal((await q(db, `SELECT count(*)::int n FROM core.schema_migrations WHERE version = '0011'`)).rows[0].n, 1);
+});
+
+// ChatGPT round 2 B1: the fence is atomic because of the existing locks. put_edit and put_result take the import lock;
+// put_queue_edit, next_assignment and the hook take the queue lock. So an edit cannot commit between the hook's fence
+// check and the result's commit, and story edits (and qedits) commit one at a time, in id order.
+async function storyEditOpen(db, now) {             // an edit applied in an open transaction (holds the import lock)
+  const c = await wr(db, now);
+  await c.query('BEGIN');
+  const old = await liveNotes(db, 'ST943');
+  const f = fileArgs({ format: 'nyc-edit/1', editor: 'claude-day', why: 'test',
+    changes: [{ op: 'edit', tab: 'STORIES', key: 'ST943', col: 'notes', old, new: old + ' | overlap' }] });
+  const r = await putEdit(c, f);
+  assert.equal(r.status, 'PASS', JSON.stringify(r));
+  return c;
+}
+
+test('overlap: an edit in flight while the hand-out commits counts as after it (result STOPPED)', async () => {
+  const db = await setup();
+  const c = await storyEditOpen(db, plusMin(S['19:45'], -12));
+  await handOut(db, '19:45');                       // queue lock only: not blocked by the edit; marks taken now
+  await c.query('COMMIT'); await c.end();
+  const x = (await assignments(db))[0];
+  const editId = Number((await q(db, `SELECT max(log_id) m FROM research.writer_log WHERE fn = 'put_edit' AND outcome = 'PASS'`)).rows[0].m);
+  assert.ok(editId > Number(x.edit_log_mark), 'the in-flight edit is newer than the mark');
+  stoppedWith(await sendResult(db, result(1, '19:45'), plusMin(S['19:45'], 35)), /edited since hand-out/);
+});
+
+test('overlap: a result cannot commit while a STORIES edit or a qedit holds its lock (RETRY), and is STOPPED once the edit commits', async () => {
+  for (const kind of ['story', 'qedit']) {
+    const db = await setup();
+    await handOut(db, '19:45');
+    let c;
+    if (kind === 'story') c = await storyEditOpen(db, plusMin(S['19:45'], 10));
+    else {
+      c = await wr(db, plusMin(S['19:45'], 10)); await c.query('BEGIN');
+      assert.equal((await putQueueEdit(c, qeditFile([{ op: 'setting', key: 'round_cap', old: '88', new: '90' }]))).status, 'PASS');
+    }
+    const r1 = await sendResult(db, result(1, '19:45'), plusMin(S['19:45'], 35));
+    assert.equal(r1.status, 'RETRY', kind + ': ' + JSON.stringify(r1));
+    await c.query('COMMIT'); await c.end();
+    stoppedWith(await sendResult(db, result(1, '19:45'), plusMin(S['19:45'], 36)), /edited since hand-out/);
+  }
 });

@@ -1197,3 +1197,19 @@ test('B2: a tick that did not finish (or threw) holds edits next run; a finished
     assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json'], how + ': released');
   }
 });
+
+test('B2 (ChatGPT round 2): a run killed inside the tick leaves edits held (unsure is saved before the tick starts)', () => {
+  const t = writerWorld();
+  assert.equal(t.w.props['w.tickOk'], 'true');
+  let seen;
+  t.ctx.queueTick_ = () => { seen = t.w.props['w.tickOk']; throw Object.assign(new Error('killed'), { wStop: true }); };
+  try { t.ctx.writer(); } catch (e) { /* the stop ends the run */ }
+  assert.equal(seen, 'false', 'already unsure while the tick runs');
+  assert.equal(t.w.props['w.tickOk'], 'false', 'a killed run leaves it unsure');
+  t.drop('edit__20261210-0100__claude.json', '{"x":1}', 'edits');
+  tickWith(t, {});
+  t.later(11); t.ctx.writer();
+  assert.ok(!t.w.calls.some(c => c.fn === 'put_edit'), 'held after the killed run');
+  t.later(11); t.ctx.writer();
+  assert.deepEqual(t.inFolder('edits/done'), ['edit__20261210-0100__claude.json']);
+});
