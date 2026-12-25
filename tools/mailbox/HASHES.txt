@@ -1,0 +1,6 @@
+# Plan 80 S0 frozen files (sha256). Any change needs a plan amendment.
+ce55ca2756cd41ba1381c2005830b1c1e053ea52e324bcd009b4089052162f05  agent.json
+b0713996b33998fe1fa7ce2dc8295aabf97e0a03d66a72107f7a421a5bba6714  bootstrap.ps1
+7df1fa04dacfaee7df00bc640fc7f2018c81313e3c3a45b64154264acd404468  cloud-check.mjs
+560fa8c7c111284c12dccc9fa8b0c434bdd5fd1aa85afe4b7dd43bb7690354fd  job-text.md
+b789bcc6fff2961a1134bb78dc226496222a16a7ade1117a4dd07103bec887f1  watcher.ps1
