@@ -264,6 +264,12 @@
    "where": "link_label",
    "old": "",
    "new": "See the source"
+  },
+  {
+   "id": "BV-12",
+   "where": "link_label",
+   "old": "See the issue (Internet Archive)",
+   "new": "See the book (Internet Archive)"
   }
  ],
  "drop": [
