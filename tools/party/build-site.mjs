@@ -93,6 +93,7 @@ function applyB18(d) {
   for (const g of d.groups) for (const s of g.stories) for (const [i, f] of B18.entries()) {
     if (f.id !== s.id) continue;
     const v = s[f.where] || '';
+    if (f.old === '') { if (v !== '') die(`b18: ${f.id} ${f.where} expected empty`); s[f.where] = f.new; b18Seen.set(i, (b18Seen.get(i) || 0) + 1); continue; } // b26: fill an empty field
     if (v.split(f.old).length !== 2) die(`b18: ${f.id} ${f.where} phrase found ${v.split(f.old).length - 1} times`);
     s[f.where] = v.replace(f.old, () => f.new); if (f.where === 'hook') delete s.short_hook;
     b18Seen.set(i, (b18Seen.get(i) || 0) + 1);

@@ -15,7 +15,7 @@ EXPECTED = {
     'content/stories.v1.json', 'content/stories.1852.v1.json', 'content/stories.1902.v1.json', 'content/walk-graph.v1.json',
     'content/corners.v1.json', 'content/addresses.v1.json', 'content/manhattan-outline.json',
 }
-HOSTS = ('loc.gov', 'archive.org', 'nyshistoricnewspapers.org', 'fultonhistory.com', 'hathitrust.org', 'nypl.org')
+HOSTS = ('loc.gov', 'archive.org', 'nyshistoricnewspapers.org', 'fultonhistory.com', 'hathitrust.org', 'nypl.org', 'carlisleindian.dickinson.edu')  # b26: BV-06 school paper (Stephen yes Dec 26)
 fails = []
 found = set()
 for root, _, files in os.walk(site):
