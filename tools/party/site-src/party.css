@@ -1,0 +1,74 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0.75rem; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; background: #faf8f3; }
+h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.1rem; margin: 0.5rem 0 0.25rem; }
+.intro, .note { margin: 0.25rem 0 0.5rem; }
+.note { font-size: 0.72rem; font-style: italic; color: #555; }
+#map-wrap { position: relative; }
+#map { height: 55vh; min-height: 260px; border-radius: 6px; }
+select, button { font: inherit; color: inherit; min-height: 44px; } /* color: iPhone Safari paints button text blue unless told */
+#era-select { min-width: 8rem; }
+[data-testid="walk-panel"] label { display: block; font-weight: 600; margin-top: 0.4rem; }
+[data-testid="walk-panel"] select { width: 100%; }
+[data-testid="walk-go"] { width: 100%; margin-top: 0.5rem; background: #b5651d; color: #fff; border: 0; border-radius: 6px; font-weight: 600; }
+[data-testid="walk-show-all"] { width: 100%; margin-top: 0.4rem; }
+[data-testid="walk-interest"] { min-height: 36px; border: 1px solid #b5651d; background: #fff; border-radius: 18px; padding: 0 0.7rem; }
+[data-testid="walk-interest"][aria-pressed="true"] { background: #b5651d; color: #fff; }
+[data-testid="walk-list"] { padding-left: 1.4rem; }
+[data-testid="walk-item"] { min-height: 40px; text-align: left; background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0.2rem 0; }
+[data-testid="walk-message"] { margin: 0.4rem 0; font-weight: 600; }
+input[type="text"] { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 1px solid #999; border-radius: 6px; }
+/* A3.1: fixed height so the Go button never moves as buttons come and go; extra buttons scroll inside */
+.interest-box { margin-top: 0.6rem; height: 11rem; overflow-y: auto; border: 1px solid #e3dccd; border-radius: 6px; padding: 0 0.4rem; background: #fff; }
+.interest-note { margin: 0.2rem 0; font-size: 0.9rem; color: #555; }
+.interest-list { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.end-block { margin-top: 0.6rem; padding: 0.4rem; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+.end-buttons { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+.end-buttons button { flex: 1; background: #fff; border: 1px solid #b5651d; border-radius: 6px; }
+.end-status { font-size: 0.9rem; color: #2e5d1e; min-height: 1.2em; margin-top: 0.2rem; }
+.choices { display: flex; flex-direction: column; gap: 0.3rem; }
+.choices-head { margin: 0.3rem 0 0; font-size: 0.9rem; font-weight: 600; }
+.choices button { text-align: left; background: #f3efe6; border: 1px solid #ccc; border-radius: 6px; padding: 0.3rem 0.6rem; }
+[data-testid="walk-confirm"] { width: 100%; margin-top: 0.4rem; background: #fff; border: 2px solid #b5651d; border-radius: 6px; font-weight: 600; }
+.privacy { font-size: 0.72rem; font-style: italic; color: #555; margin: 0.6rem 0 0.2rem; }
+@media (min-width: 900px) { body { max-width: 900px; margin: 0 auto; } }
+/* Phone order (A10, Stephen chose B): title, year, intro, route maker, map, then the route list. */
+body { display: flex; flex-direction: column; }
+body > * { order: 10; }
+body > h1 { order: 1; }
+body > .era-row { order: 2; }
+body > .intro { order: 3; }
+body > #map-wrap { order: 5; }
+body > [data-testid="stories-error"], body > [data-testid="story-status"] { order: 6; }
+body > [data-testid="walk-panel"] { order: 4; } /* A10: controls above the map */
+body > #map-wrap { margin-top: 0.6rem; }
+body > .walk-results { order: 6; }
+body > .note { order: 20; }
+body > [data-testid="story-card"] { order: 0; }
+.story-address { margin: 0 0 0.4rem; font-weight: 600; color: #444; }
+.story-more { min-height: 44px; background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0; font-weight: 600; }
+.story-panel { margin: 0.2rem 0 0.6rem; padding-left: 0.6rem; border-left: 3px solid #e2d6c2; }
+.story-source { font-size: 0.85rem; color: #555; margin: 0.3rem 0; }
+.story-clip { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; margin: 0.3rem 0; }
+/* A8: Place Card design (CSS only; overrides the base card rules set by stories.js) */
+body > [data-testid="story-card"] { bottom: auto; max-height: calc(100vh - 2rem); z-index: 2000; background: #fffdf8; padding: 1.1rem 1.1rem 1.3rem; border-radius: 14px; box-shadow: 0 10px 30px rgba(40, 30, 10, 0.28); width: 380px; }
+@media (max-width: 600px) { body > [data-testid="story-card"] { border-radius: 16px 16px 0 0; bottom: 0; max-height: 72vh; width: auto; padding-top: 1.4rem; } }
+[data-testid="story-card-title"] { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; line-height: 1.25; margin: 0 5.2rem 0.35rem 0; color: #2b2116; }
+[data-testid="story-card"] .story-address { font-weight: 500; font-size: 0.95rem; color: #6b5a3e; margin: 0 0 0.4rem; }
+[data-testid="story-approx"] { display: inline-block; font-size: 0.72rem; color: #6b5a3e; background: #f3ecdf; border-radius: 10px; padding: 0.1rem 0.55rem; margin-bottom: 0.4rem; }
+[data-testid="story-approx"]::after { content: " location"; }
+[data-testid="story-card-close"] { position: absolute; top: 0.8rem; right: 0.8rem; min-height: 40px; padding: 0 0.95rem; border: 0; border-radius: 20px; background: #efe7d8; color: #3b2f20; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+[data-testid="story-item"] { border-top: 1px solid #eadfcb; padding: 0.85rem 0 0.15rem; margin-top: 0.5rem; }
+[data-testid="story-item"] + [data-testid="story-item"] { margin-top: 0.2rem; }
+[data-testid="story-hook"] { margin: 0 0 0.1rem; line-height: 1.45; color: #222; }
+[data-testid="story-card"] .story-more { min-height: 40px; color: #a85a16; text-decoration: none; font-size: 0.92rem; }
+[data-testid="story-card"] .story-panel { border-left-color: #e5c9a6; color: #333; font-size: 0.95rem; }
+[data-testid="story-link"] { color: #0b5394; font-size: 0.9rem; font-weight: 600; }
+[data-testid="story-attribution"] { font-size: 0.72rem; font-style: italic; color: #777; border-top: 1px solid #eadfcb; margin-top: 0.8rem; padding-top: 0.6rem; }
+/* Overnight fixes (guest walk-through Dec 22) */
+.interest-box { background: linear-gradient(#fff 30%, rgba(255,255,255,0)) top / 100% 1.6rem no-repeat local, linear-gradient(rgba(255,255,255,0), #fff 70%) bottom / 100% 1.6rem no-repeat local, radial-gradient(farthest-side at 50% 0, rgba(0,0,0,0.35), rgba(0,0,0,0)) top / 100% 0.7rem no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,0.35), rgba(0,0,0,0)) bottom / 100% 0.7rem no-repeat scroll; background-color: #fff; }
+#map-wrap { position: relative; }
+.pick-hint { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); z-index: 1000; background: #2b2116; color: #fff; padding: 0.45rem 0.9rem; border-radius: 18px; font-weight: 600; font-size: 0.95rem; box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none; white-space: nowrap; }
+[data-testid="walk-item"] { display: block; width: 100%; }
+[data-testid="story-card-close"] { position: sticky; top: 0; float: right; z-index: 1; margin: -0.6rem -0.3rem 0 0.5rem; box-shadow: 0 0 0 6px #fffdf8, 0 2px 6px rgba(0,0,0,0.15); }
+[data-testid="story-card-title"] { margin-right: 0; }

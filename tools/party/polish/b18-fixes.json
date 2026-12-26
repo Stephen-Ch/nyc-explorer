@@ -1,0 +1,278 @@
+{
+ "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area). | b23 (Dec 24): \"NYC Landmarks Preservation Commission\" written out in ST418 and B2-K048487 (Stephen: no \"NYC\" anywhere, 15:04Z). | b24 adds overstatement-check fixes ST553, ST657, ST811 (Stephen \"Yes, all 12\" Dec 24 20:07Z; research/overstatement-check/party-wording-changes.json). ST418 held: it reverses the b18 fix. | b26 adds live-map corrections ST666 ST733 ST782 ST537 BV-12 BV-06 (Stephen \"ll ok\" Dec 26 9:07am ET; plans/live-map-corrections/corrections.json).",
+ "fixes": [
+  {
+   "id": "ST773",
+   "where": "hook",
+   "old": "ruled on 24 November 1885",
+   "new": "ruled on 23 November 1885"
+  },
+  {
+   "id": "ST773",
+   "where": "text",
+   "old": "On 24 November 1885 Judge O'Gorman",
+   "new": "On 23 November 1885 Judge O'Gorman"
+  },
+  {
+   "id": "ST877",
+   "where": "hook",
+   "old": "Rev. Dr. Charles H. Robinson",
+   "new": "Rev. Dr. Charles S. Robinson"
+  },
+  {
+   "id": "ST877",
+   "where": "text",
+   "old": "Rev. Dr. Charles H. Robinson",
+   "new": "Rev. Dr. Charles S. Robinson"
+  },
+  {
+   "id": "SZ-S81e3d7",
+   "where": "text",
+   "old": "on a raft before he was rescued",
+   "new": "on an overturned lifeboat before he was rescued"
+  },
+  {
+   "id": "ST397",
+   "where": "text",
+   "old": ", and said it would seat an audience of three thousand",
+   "new": ""
+  },
+  {
+   "id": "ST064",
+   "where": "hook",
+   "old": ", eleven feet tall and holding the Emancipation Proclamation,",
+   "new": ", holding the Emancipation Proclamation,"
+  },
+  {
+   "id": "ST399",
+   "where": "hook",
+   "old": "William Elliott Griffis",
+   "new": "William Elliot Griffis"
+  },
+  {
+   "id": "ST399",
+   "where": "text",
+   "old": "William Elliott Griffis",
+   "new": "William Elliot Griffis"
+  },
+  {
+   "id": "B2-K47aa91",
+   "where": "text",
+   "old": "The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+   "new": "The Masons opened a new hall next door, on West 24th Street, in 1909, and then replaced this one with an office building, finished in 1913, whose rents help pay for their charities (Wikipedia, \"Masonic Hall (Manhattan)\")."
+  },
+  {
+   "id": "B2-K048487",
+   "where": "text",
+   "old": "It gave no price, and said only that Ewing was from Pittsburgh.",
+   "new": "It gave no price, and said only that Ewing was from Pittsburgh. The city's landmarks report instead names the buyer as Herbert Du Puy, a Pittsburgh industrialist."
+  },
+  {
+   "id": "ST418",
+   "where": "hook",
+   "old": "formerly pastor of the Church of the Redemption",
+   "new": "pastor of the Church of the Redemption"
+  },
+  {
+   "id": "ST418",
+   "where": "text",
+   "old": "formerly pastor of the Church of the Redemption",
+   "new": "pastor of the Church of the Redemption"
+  },
+  {
+   "id": "B2-K886433",
+   "where": "hook",
+   "old": "$22,739",
+   "new": "about $22,700"
+  },
+  {
+   "id": "ST856",
+   "where": "hook",
+   "old": "$45",
+   "new": "$95"
+  },
+  {
+   "id": "ST517",
+   "where": "hook",
+   "old": "a man named Roberts",
+   "new": "the Hon. Samuel S. Roberts"
+  },
+  {
+   "id": "ST517",
+   "where": "text",
+   "old": "a man named Roberts",
+   "new": "the Hon. Samuel S. Roberts"
+  },
+  {
+   "id": "ST517",
+   "where": "text",
+   "old": " His first name cannot be read in the scan.",
+   "new": ""
+  },
+  {
+   "id": "ST843",
+   "where": "hook",
+   "old": "Harvey Bertholf",
+   "new": "Harry Bertholf"
+  },
+  {
+   "id": "ST843",
+   "where": "text",
+   "old": "Harvey Bertholf",
+   "new": "Harry Bertholf"
+  },
+  {
+   "id": "ST418",
+   "where": "text",
+   "old": "NYC Landmarks Preservation Commission",
+   "new": "New York City Landmarks Preservation Commission"
+  },
+  {
+   "id": "B2-K048487",
+   "where": "text",
+   "old": "NYC Landmarks Preservation Commission",
+   "new": "New York City Landmarks Preservation Commission"
+  },
+  {
+   "id": "ST553",
+   "where": "text",
+   "old": "He was taken to the New York Hospital with a fractured skull.",
+   "new": "He was taken to the New York Hospital, where, the paper said, he was found to have a fractured skull and to be suffering from alcoholism."
+  },
+  {
+   "id": "ST657",
+   "where": "text",
+   "old": "and Samuel Ward, another Black speaker, followed him.",
+   "new": "and Samuel Ward, another Black speaker, followed him. The hecklers came back that evening and again the next morning, and broke up both sessions with police present."
+  },
+  {
+   "id": "ST811",
+   "where": "hook",
+   "old": "closed after its leading actor",
+   "new": "closed for the time being after its leading actor"
+  },
+  {
+   "id": "ST666",
+   "where": "text",
+   "old": "Cairnes was sent to prison to await the grand jury.",
+   "new": "Cairnes was sent to prison to await the grand jury. Days later the grand jury dismissed the complaint against him."
+  },
+  {
+   "id": "ST733",
+   "where": "hook",
+   "old": "$1,300 of its gold.",
+   "new": "$1,300 in gold that belonged to the opera company."
+  },
+  {
+   "id": "ST733",
+   "where": "text",
+   "old": "Their lawyer denied it and said the two had since married.",
+   "new": "The couple's lawyer denied it and said the two had since married."
+  },
+  {
+   "id": "ST733",
+   "where": "text",
+   "old": "held her on bail until a hearing in February.",
+   "new": "held her on bail until a hearing in February. The case was dismissed on 8 March, when the manager did not come to court."
+  },
+  {
+   "id": "ST782",
+   "where": "hook",
+   "old": ", publishers of a weekly newspaper, were held in Ludlow Street Jail on 2 November 1872, charged with mailing obscene material.",
+   "new": " were held in Ludlow Street Jail on 2 November 1872, charged with mailing obscene material: an issue of their own newspaper that accused a famous minister of adultery."
+  },
+  {
+   "id": "ST782",
+   "where": "text",
+   "old": "They were charged with sending obscene material through the mail. The New York Herald reported that the Weekly was also said to contain a false and malicious libel on a well-known Brooklyn clergyman, but that they were not being prosecuted for that.",
+   "new": "They were charged with sending obscene material through the mail. The material was one issue of their own newspaper. It accused Henry Ward Beecher, a famous Brooklyn minister, of adultery, which he denied. The sisters' lawyer said the charge was about that article. The official in court said it covered other articles too. The New York Herald said the sisters were not being prosecuted for libel, only for obscenity."
+  },
+  {
+   "id": "ST782",
+   "where": "text",
+   "old": "and they were taken to Ludlow Street Jail.",
+   "new": "and they were taken to Ludlow Street Jail. They were acquitted the following June, because the federal obscenity law did not then apply to newspapers (American Heritage, 1997). Beecher's sister was Harriet Beecher Stowe, who wrote Uncle Tom's Cabin, the famous novel against slavery. She stood by her brother. Their sister Isabella believed Woodhull, and the two sisters fell out for a time (Harriet Beecher Stowe Center)."
+  },
+  {
+   "id": "ST537",
+   "where": "text",
+   "old": "and the sheriff had charge of the building.",
+   "new": "and the sheriff had charge of the building. On 30 April the judge lifted the hold, because Sherman was shown to live in New York and to be away only for a time, the Herald reported. The theatre opened that September under another manager. Looking back in 1891, the New York Clipper said the bankers had advanced Fechter a large sum, and that his \"reckless expenditure of money\" caused the break. We have not yet found out how his claim for damages ended. Fechter spent his last three years on a farm in Pennsylvania and died there in 1879. The theatre, at 107 West 14th Street, was torn down in the 1930s."
+  },
+  {
+   "id": "BV-12",
+   "where": "hook",
+   "old": "On 20 August 1883 some Union Square Theatre playgoers giggled at \"Vera,\" Irish writer Oscar Wilde's first staged play, about a Russian peasant who swears to kill the Czar.",
+   "new": "Oscar Wilde's first staged play, about a plot to kill the Czar of Russia, opened at the Union Square Theatre on 20 August 1883 and closed within a week."
+  },
+  {
+   "id": "BV-12",
+   "where": "text",
+   "old": "In the play, Vera falls in love with a student who proves to be the Czar's heir. When he becomes Czar she is chosen to kill him, but kills herself to save him. The New York Clipper said the two lovers sighed so often in the last act that people in the audience giggled or smirked, and that this hurt the play. Wilde declined to appear when called for after the first act, but came out after the third and again at the end. It had suddenly turned hot, and the paper joked that people who had expected a literary treat \"were at least given a Russian bath.\"",
+   "new": "Wilde, an Irish writer, was later famous for \"The Importance of Being Earnest\". His first play, \"Vera\", was meant to open in London in December 1881. But in March that year, bombers had killed the real Czar, Alexander II. Three weeks before opening, the London show was put off because of \"the present state of political feeling in England\". New York saw it first instead. The Herald called it \"long-drawn, dramatic rot\". The New York Mirror, a theatre paper, said people came to laugh and stayed to applaud. The show lost money and closed on 25 August."
+  },
+  {
+   "id": "BV-06",
+   "where": "hook",
+   "old": "On February 4, 1887, Native American students at the Academy of Music debated on stage whether Native Americans should be wiped out.",
+   "new": "On February 4, 1887, a Native American student at the Academy of Music made a New York audience laugh at the claim that Native Americans should be wiped out."
+  },
+  {
+   "id": "BV-06",
+   "where": "text",
+   "old": "They came from the Carlisle Indian school",
+   "new": "The students came from the Carlisle Indian school"
+  },
+  {
+   "id": "BV-06",
+   "where": "text",
+   "old": "One student argued yes, partly because Indians had never invented anything useful.",
+   "new": "They held a debate on stage, with speakers for both sides. One, arguing for the claim, said Indians had never made useful inventions like steam or the telegraph."
+  },
+  {
+   "id": "BV-06",
+   "where": "source",
+   "old": "The Morning Star (Carlisle school newspaper), January and February 1887",
+   "new": "The Morning Star, January and February 1887, and The Indian Helper, 11 February 1887 (Carlisle school newspapers)"
+  },
+  {
+   "id": "BV-06",
+   "where": "link",
+   "old": "",
+   "new": "https://carlisleindian.dickinson.edu/sites/default/files/docs-publications/MorningStar_v07n05.pdf"
+  },
+  {
+   "id": "BV-12",
+   "where": "source_label",
+   "old": "New York Clipper, 25 August 1883, p. 372",
+   "new": "Stuart Mason, Bibliography of Oscar Wilde (1914); New York Clipper, 1 September 1883"
+  },
+  {
+   "id": "BV-12",
+   "where": "link",
+   "old": "https://archive.org/details/per_new-york-clipper_new-york-clipper_1883-08-25_31_23",
+   "new": "https://archive.org/details/bibliographyofos00maso"
+  },
+  {
+   "id": "BV-06",
+   "where": "source_label",
+   "old": "The Morning Star (Carlisle school newspaper), January and February 1887",
+   "new": "The Morning Star, January and February 1887, and The Indian Helper, 11 February 1887 (Carlisle school newspapers)"
+  },
+  {
+   "id": "BV-06",
+   "where": "link_label",
+   "old": "",
+   "new": "See the source"
+  },
+  {
+   "id": "BV-12",
+   "where": "link_label",
+   "old": "See the issue (Internet Archive)",
+   "new": "See the book (Internet Archive)"
+  }
+ ],
+ "drop": [
+  "B2-K467c53"
+ ]
+}

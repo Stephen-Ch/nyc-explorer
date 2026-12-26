@@ -1,0 +1,151 @@
+{
+ "ST744": {
+  "old_hook": "A fire in the Asch Building at Greene Street and Washington Place killed 141 people on 25 March 1911, the Sun reported; the dead were Triangle Shirt Waist Company workers.",
+  "hook": "A fire in the Asch Building at Greene Street and Washington Place killed 146 people, workers at the Triangle Shirt Waist Company, on 25 March 1911.",
+  "old_text": "On the afternoon of 25 March 1911 fire broke out in the ten-story Asch Building at Greene Street and Washington Place. The Sun reported that the dead were shirtwaist makers, mostly women and girls, employed by the Triangle Shirt Waist Company, whose proprietors were Max Blanck and Isaac Harris. By the police count at midnight, the Sun reported, 141 persons, about a dozen of them men, lost their lives. Students from the New York University law school, in the building behind, put ladders down from their roof and helped women, girls and men escape from the roof of the burning building.",
+  "text": "On the afternoon of 25 March 1911 fire broke out in the ten-story Asch Building at Greene Street and Washington Place. The Sun reported that the dead were shirtwaist makers, mostly women and girls, employed by the Triangle Shirt Waist Company, whose proprietors were Max Blanck and Isaac Harris. By the police count at midnight, the Sun reported, 141 persons, about a dozen of them men, lost their lives; the final count was 146 (Wikipedia). Students from the New York University law school, in the building behind, put ladders down from their roof and helped women, girls and men escape from the roof of the burning building.",
+  "evidence": [
+   "Page: Sun 26 Mar 1911 gives the police count at midnight, 141.",
+   "Accepted final count is 146: https://en.wikipedia.org/wiki/Triangle_Shirtwaist_Factory_fire ; https://webarchive.library.unt.edu/web/20130302045603/http://www.osha.gov/oas/trianglefactoryfire.html"
+  ]
+ },
+ "B2-Kd507cc": {
+  "old_hook": null,
+  "hook": null,
+  "old_text": "The Educational Department of the Twenty-third Street Branch of the Young Men's Christian Association held its sixth annual commencement in the hall at Twenty-third Street and Fourth Avenue. Hamilton W. Mabie, an editor of the weekly magazine the Christian Union, gave a talk on \"Books and Business,\" and certificates of scholarship were awarded to fifty-six graduates. The hall was in what the YMCA calls \"the first purpose-built YMCA building in the U.S.,\" designed by architect James Renwick, Jr. (YMCA of Greater New York, McBurney YMCA history).",
+  "text": "The Educational Department of the Twenty-third Street Branch of the Young Men's Christian Association held its sixth annual commencement in the hall at Twenty-third Street and Fourth Avenue. Hamilton W. Mabie, an editor of the weekly magazine the Christian Union, gave a talk on \"Books and Business,\" and certificates of scholarship were awarded to fifty-six graduates. The hall was in the YMCA's first New York building, opened in 1869 and designed by architect James Renwick, Jr. (Flatiron NoMad Partnership).",
+  "evidence": [
+   "The YMCA quote says \"first purpose-built YMCA building in the U.S.\"; Chicago opened Farwell Hall in 1867, two years earlier: https://www.ymcachicago.org/pages/history ; infed.org YMCA history",
+   "New York building finished 1869, James Renwick Jr.: https://flatironnomad.nyc/history/nycs-first-y-m-c-a-building/"
+  ]
+ },
+ "ST403": {
+  "old_hook": "The Unitarian minister Henry W. Bellows, who had preached for twenty years in the Church of All Souls, died on 30 January 1882.",
+  "hook": "The Unitarian minister Henry W. Bellows, who had led the congregation of the Church of All Souls for more than forty years, died on 30 January 1882.",
+  "old_text": "The Unitarian minister Henry W. Bellows died on Monday, 30 January 1882. A sermon printed the same year said that for twenty years before his death \"he preached in the magnificent Church of All Souls\". It said: \"He might drop fainting in his pulpit, and did so from sheer overwork\". Of the Sanitary Commission, which organized medical care for Union soldiers in the Civil War, the sermon said: \"He was its creative spirit\". Bellows, with the landscape architect Frederick Law Olmsted, signed the founding articles of the Union League Club in 1863; the club later played a significant role in establishing the Metropolitan Museum of Art (Landmarks Preservation Commission report, 2011).",
+  "text": "The Unitarian minister Henry W. Bellows died on Monday, 30 January 1882. He had been its pastor since 1839 (Wikipedia). A sermon printed the same year said that for twenty years before his death \"he preached in the magnificent Church of All Souls\". It said: \"He might drop fainting in his pulpit, and did so from sheer overwork\". Of the Sanitary Commission, which organized medical care for Union soldiers in the Civil War, the sermon said: \"He was its creative spirit\". Bellows, with the landscape architect Frederick Law Olmsted, signed the founding articles of the Union League Club in 1863; the club later played a significant role in establishing the Metropolitan Museum of Art (Landmarks Preservation Commission report, 2011).",
+  "evidence": [
+   "Pastor from 1839 to his death in 1882: https://en.wikipedia.org/wiki/Henry_Whitney_Bellows",
+   "The sermon's \"twenty years\" is only the time in this building, and even that opened in 1855: https://en.wikipedia.org/wiki/Unitarian_Church_of_All_Souls"
+  ]
+ },
+ "ST273": {
+  "old_hook": null,
+  "hook": null,
+  "old_text": "On 30 January 1863 the New York Herald announced that officers of the Thirty-seventh Regiment would give a dinner that evening in honor of General John Wool and his staff at Delmonico's restaurant, corner of Fourteenth Street and Fifth Avenue. Wool had just taken command of the Army's Department of the East in New York; that July, the New York City Draft Riots led to his resignation (Papers of Abraham Lincoln).",
+  "text": "On 30 January 1863 the New York Herald announced that officers of the Thirty-seventh Regiment would give a dinner that evening in honor of General John Wool and his staff at Delmonico's restaurant, corner of Fourteenth Street and Fifth Avenue. Wool had just taken command of the Army's Department of the East in New York; that July, during the week of the New York City Draft Riots, the War Department replaced him (Official Records of the War of the Rebellion).",
+  "evidence": [
+   "War Department order of 15 July 1863 sent Dix to \"relieve\" Wool; Wool handed over on 18 July: https://www.ohiocivilwarcentral.com/general-orders-no-217-u-s-war-department-1863/ and Official Records series I vol. 27 part 2. The Papers of Abraham Lincoln page says he resigned; the order says otherwise."
+  ]
+ },
+ "ST811": {
+  "old_hook": "The Chinese Theatre on Doyers Street closed after its leading actor and manager, Ah Hong, was killed in a Chatham Square hallway, the Clipper newspaper reported in January 1910.",
+  "hook": "The Chinese Theatre on Doyers Street closed after its leading actor and manager, Ah Hoon, was killed in a Chatham Square hallway, the Clipper newspaper reported in January 1910.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "He is known as Ah Hoon: https://en.wikipedia.org/wiki/Ah_Hoon (citing NYT 30 Dec 1909). The Clipper page prints \"Ah Hong\"; same theatre, same Chatham Square hallway, same week."
+  ]
+ },
+ "ST642": {
+  "old_hook": "The Indian prince Jajat Jit Singh of Kapurthala arrived at the Waldorf hotel on 21 July 1893 so suddenly that its state apartments could not be made ready.",
+  "hook": "The Indian prince Jagatjit Singh of Kapurthala arrived at the Waldorf hotel on 21 July 1893 so suddenly that its state apartments could not be made ready.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Page prints \"Jajat Jit Singh\". He is Jagatjit Singh, who wrote \"My Travels in Europe and America, 1893\": https://www.bonhams.com/auction/31075/lot/262/ ; https://en.wikipedia.org/wiki/Jagatjit_Singh"
+  ]
+ },
+ "ST431": {
+  "old_hook": "The First Presbyterian Church at Fifth Avenue and Twelfth Street, established in 1717, held its first service with organ music on 13 November 1887, The Sun reported.",
+  "hook": "The First Presbyterian Church at Fifth Avenue and Twelfth Street held its first service with organ music on 13 November 1887, The Sun reported.",
+  "old_text": "The Sun reported that the church, established in 1717, had a tradition of using no organ, and its singers had taken their pitch from a tuning fork. On 13 November 1887 its grand organ accompanied a service for the first time. The Sun wrote that the music from the organ's 3718 pipes drowned out the few human voices. The church had no organ because elder James Lenox, whose book collection later became part of the New York Public Library, opposed one; the way opened only after his death (First Presbyterian Church history; Encyclopaedia Britannica via Wikipedia).",
+  "text": "The church, founded in 1716 (Presbyterian Historical Society), had a tradition of using no organ, The Sun reported, and its singers had taken their pitch from a tuning fork. On 13 November 1887 its grand organ accompanied a service for the first time. The Sun wrote that the music from the organ's 3718 pipes drowned out the few human voices. The church had no organ because elder James Lenox, whose book collection later became part of the New York Public Library, opposed one; the way opened only after his death (First Presbyterian Church history; Encyclopaedia Britannica via Wikipedia).",
+  "evidence": [
+   "Founded 1716: Presbyterian Historical Society https://pcusa.org/news-storytelling/news/2021/7/21/digitizing-history-new-york-city ; https://en.wikipedia.org/wiki/First_Presbyterian_Church_(Manhattan). The Sun page prints 1717."
+  ]
+ },
+ "ST432": {
+  "old_hook": null,
+  "hook": null,
+  "old_text": "The Sun reported that the first in a series of recitals to show the public the new organ in the First Presbyterian Church took place on the afternoon of 13 February 1888. The church, founded in 1717, had never had an organ until the previous October because some longtime worshippers objected. Admission was free and the church was crowded. Huntington Woodman, organist of the First Presbyterian Church of Brooklyn (Sibley Music Library), led the program. The next recital was set for 20 February.",
+  "text": "The Sun reported that the first in a series of recitals to show the public the new organ in the First Presbyterian Church took place on the afternoon of 13 February 1888. The church, founded in 1716, had never had an organ until the previous October because some longtime worshippers objected. Admission was free and the church was crowded. Huntington Woodman, organist of the First Presbyterian Church of Brooklyn (Sibley Music Library), led the program. The next recital was set for 20 February.",
+  "evidence": [
+   "Founded 1716: Presbyterian Historical Society https://pcusa.org/news-storytelling/news/2021/7/21/digitizing-history-new-york-city ; https://en.wikipedia.org/wiki/First_Presbyterian_Church_(Manhattan). The Sun page prints 1717."
+  ]
+ },
+ "ST692": {
+  "old_hook": null,
+  "hook": null,
+  "old_text": "The New York Herald reported on 9 January 1854 that fire had destroyed Metropolitan Hall and the Lafarge House, the hotel in front of it. Smoke was first seen coming out of the hall on the Mercer Street side. The fire was generally thought to have started from a hotel furnace under the orchestra box. The Herald estimated the loss at over half a million dollars. The hall had opened in October 1850 as Tripler Hall, named after its builder, and the singer Jenny Lind was among its early performers. The paper said it would never be rebuilt.",
+  "text": "The New York Herald reported on 9 January 1854 that fire had destroyed Metropolitan Hall and the Lafarge House, the hotel in front of it. Smoke was first seen coming out of the hall on the Mercer Street side. The fire was generally thought to have started from a hotel furnace under the orchestra box. The Herald estimated the loss at over half a million dollars. The hall had opened in October 1850 as Tripler Hall, named after its builder, and the singer Jenny Lind was among its early performers. The paper said it would never be rebuilt, but a new theatre opened on the site that same year (Wikipedia).",
+  "evidence": [
+   "The hall was replaced by a new theatre on the site that same year, later the Winter Garden: https://en.wikipedia.org/wiki/Winter_Garden_Theatre_(1850) ; https://www.ibdb.com/venue.php?id=1542"
+  ]
+ },
+ "ST081": {
+  "old_hook": "On 28 March 1908 Selig Silverstein, a young Russian who said he wanted revenge, tried to bomb twenty police in Union Square; the bomb exploded early, killing his companion.",
+  "hook": "On 28 March 1908 Selig Silverstein, a young Russian who said he wanted revenge, tried to bomb twenty police in Union Square; his bomb exploded early, killing another man.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Page: Hildebrand is called his companion, but also \"a man who stood at his elbow\". Other 1908 papers call him an innocent bystander (Morning Oregonian, 31 Mar 1908: https://oregonnews.uoregon.edu/lccn/sn83025138/1908-03-31/ed-1/seq-4/), so his role is disputed."
+  ]
+ },
+ "ST032": {
+  "old_hook": "On 20 April 1861 over one hundred thousand people rallied for the Union at Union Square, where the flag shot down at Fort Sumter hung in a tree.",
+  "hook": "At Union Square on 20 April 1861, over one hundred thousand people rallied for the Union; the flag shot down at Fort Sumter flew from George Washington's statue.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "Same NYT issue, Senator Baker's speech: \"the statue of Washington in my very face, the tattered, unconquered flag of Sumter waving in the hand\"; another speaker: the flag \"over the statue of Washington\". Its report also says Hart first fixed it in a tree.",
+   "https://en.wikipedia.org/wiki/Fort_Sumter_Flag ; https://boweryboyshistory.com/?p=850"
+  ]
+ },
+ "ST418": {
+  "old_hook": null,
+  "hook": null,
+  "old_text": "On 27 December 1878 the funeral of the Rev. Uriah Scott, formerly pastor of the Church of the Redemption, was held in the afternoon at the Church of the Holy Communion, Twentieth Street and Sixth Avenue, the Herald reported. Masonic ceremonies followed those of the Episcopal Church. The body was taken to Towanda, Pennsylvania, for burial. St. Luke's Hospital, today at 113th Street and Amsterdam Avenue, was founded at this church under its rector, the Rev. William Augustus Muhlenberg (NYC Landmarks Preservation Commission report, 1966).",
+  "text": "On 27 December 1878 the funeral of the Rev. Uriah Scott, formerly pastor of the Church of the Redemption, was held in the afternoon at the Church of the Holy Communion, Twentieth Street and Sixth Avenue, the Herald reported. Masonic ceremonies followed those of the Episcopal Church. The body was taken to Towanda, Pennsylvania, for burial. St. Luke's Hospital, now Mount Sinai Morningside at 113th Street and Amsterdam Avenue, was founded at this church under its rector, the Rev. William Augustus Muhlenberg (NYC Landmarks Preservation Commission report, 1966).",
+  "evidence": [
+   "St. Luke's was renamed Mount Sinai Morningside in February 2020: https://www.mountsinai.org/about/newsroom/2020/mount-sinai-st-lukes-renamed-mount-sinai-morningside"
+  ]
+ },
+ "B2-Kc73b91": {
+  "old_hook": null,
+  "hook": null,
+  "old_text": "The item reports the wedding of Bridge Commissioner Gustav Lindenthal and Miss Gertrude T. Weil. It notes that Miss Weil had taught German and French at the Wadleigh High School, at Twelfth Street and University Place, for the last two years. The groom, engineer Gustav Lindenthal, got the contract to bridge Hell Gate, the part of the East River between the Bronx and Queens; his railway bridge there was completed in 1916 (Linda Hall Library, 2018).",
+  "text": "The item reports the wedding of Bridge Commissioner Gustav Lindenthal and Miss Gertrude T. Weil. It notes that Miss Weil had taught German and French at the Wadleigh High School, at Twelfth Street and University Place, for the last two years. The groom, engineer Gustav Lindenthal, got the contract to bridge Hell Gate, a narrow part of the East River beside Queens; his railway bridge there was completed in 1916 (Linda Hall Library, 2018).",
+  "evidence": [
+   "Hell Gate lies between Astoria, Queens and Wards Island, not between Queens and the Bronx: https://en.wikipedia.org/wiki/Hell_Gate"
+  ]
+ },
+ "ST066": {
+  "old_hook": "About 10,000 workers paraded past Union Square on 5 September 1882, some carrying signs calling for an eight-hour work day.",
+  "hook": "In what is remembered as the first Labor Day parade, about 10,000 workers marched past Union Square on 5 September 1882, some carrying signs calling for an eight-hour work day.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "National Park Service: Union Square \"was the location of the first recorded Labor Day parade in America\" on 5 Sept 1882: https://www.nps.gov/places/union-square.htm"
+  ]
+ },
+ "ST641": {
+  "old_hook": "Charles Solomons, a young dealer in buttons, was arrested on a grand larceny charge on 25 January 1893 as he entered the new Empire Theatre at Fortieth Street and Broadway.",
+  "hook": "Charles Solomons, a button dealer, was arrested for grand larceny on 25 January 1893 as he entered the new Empire Theatre at Fortieth Street and Broadway on its opening night.",
+  "old_text": null,
+  "text": null,
+  "evidence": [
+   "The Empire opened on 25 January 1893: NYPL https://archives.nypl.org/the/21527 ; https://daytoninmanhattan.blogspot.com/2011/10/lost-1893-empire-theatre-broadway-at.html",
+   "Page: arrested Wednesday night (25 January) entering the new theatre."
+  ]
+ },
+ "ST769": {
+  "old_hook": null,
+  "hook": null,
+  "old_text": "Frank Leslie's Illustrated Newspaper reported on 9 May 1863 that the frigate Re d'Italia, built for the Italian Navy by Wm. H. Webb, was successfully launched from his shipyard at the foot of Sixth Street, East River, on the 18th of April.",
+  "text": "Frank Leslie's Illustrated Newspaper reported on 9 May 1863 that the frigate Re d'Italia, built for the Italian Navy by Wm. H. Webb, was successfully launched from his shipyard at the foot of Sixth Street, East River, on the 18th of April. Three years later an Austrian warship rammed and sank it at the Battle of Lissa (Wikipedia).",
+  "evidence": [
+   "Rammed and sunk at the Battle of Lissa, 20 July 1866, about 400 lost: https://en.wikipedia.org/wiki/Italian_ironclad_Re_d%27Italia"
+  ]
+ }
+}

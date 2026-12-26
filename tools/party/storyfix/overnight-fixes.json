@@ -1,0 +1,365 @@
+{
+ "ST117": {
+  "hook": "In June 1882 L. E. Craddock, owner of Craddock's Opera House in Dallas, Texas, set up at the Morton House on Union Square to book shows for 1882-83.",
+  "text": "An advertisement in the New York Mirror of 17 June 1882 announced that Craddock, proprietor and manager of Craddock's Opera House in Dallas, Texas, was at the Morton House, opposite Union Square. He was there to negotiate with managers of first-class combinations for the 1882-83 season. A week earlier the Mirror had reported that L. E. Craddock, manager of the Opera House at Dallas, was expected in the city.",
+  "source_label": "The New York Mirror, 17 June 1882 (advertisement)",
+  "evidence": [
+   {
+    "claim": "Proprietor and manager of Craddock's Opera House, Dallas; at the Morton House opposite Union Square; negotiating for 1882-83",
+    "quote": "CRADDOCK'S OPERA HOUSE, DALLAS, TEXAS. }.. CRADDOCK, Proprietor and Manager of the above houre, is now at the Morton Honse, oO ite Union Square, where he is prepared to negotiute with managers of Sent-Gineanom- binations for season 1882 83",
+    "url": "https://archive.org/details/per_new-york-dramatic-mirror_the-new-york-mirror_1882-06-17_7_181"
+   },
+   {
+    "claim": "Same ad, cleaner OCR: 'opposite Union Square', 'first-class combinations'",
+    "quote": "lL. CRADDOCK, Proprietor and Man[ag]er of the above house, is now at the Morton House, opposite Union Square, where he is prepared to negotiate with managers of first-class cem- binations for season",
+    "url": "https://archive.org/details/per_new-york-dramatic-mirror_the-new-york-mirror_1882-06-10_7_180"
+   },
+   {
+    "claim": "Initials L. E.; manager of the Dallas Opera House; expected in New York",
+    "quote": "L. E. Craddock, manager of the Opera House at Dalias, Texas, is expected in the city during the latter part of the weck",
+    "url": "https://archive.org/details/per_new-york-dramatic-mirror_the-new-york-mirror_1882-06-10_7_180"
+   }
+  ],
+  "notes": "Full first name NOT found. Mirror 10 June 1882 gives 'L. E. Craddock'; ads give initial 'L.'. Handbook of Texas (tshaonline.org) returned 403. Dallas Daily Herald pages (loc.gov sn83025733, 1881) mention a Craddock running a saloon at Main and Austin streets on 'Opera House Row' and a liquor business, but OCR gives the initials as 'N. E.'/'X. E.'/'N. K.', so I did not add a who/why line from it. Possible later who/why if someone checks the page image: https://www.loc.gov/resource/sn83025733/1881-11-01/ed-1/?sp=5 . Hedge line dropped. 'touring combinations': the page says 'combinations'; 'touring' is a gloss of that 1880s term; drop the word if a strict reading is wanted."
+ },
+ "ST394": {
+  "hook": "On 21 November 1871 Grand Duke Alexis, son of Russia's Emperor Alexander II, moved into the Clarendon Hotel, while society on Union Square's grand stand hissed Colonel Fisk.",
+  "text": "Prince Alexis of Russia was conducted through the packed crowds of Union Square to his quarters in the Clarendon Hotel on 21 November 1871. Colonel Fisk, at the head of the Ninth Regiment, drew hearty cheers until he reached the grand stand of the Reception Committee's friends, who hissed him as he rode by, The Sun reported. That night Fisk's Ninth Regiment band serenaded the Duke at the Clarendon, and the Duke thanked him for the compliment. When Colonel James Fisk, Jr., was shot dead in January 1872, The Sun recalled that he had appeared in public with his mistress and was finally debarred from fashionable society.",
+  "source_label": null,
+  "evidence": [
+   {
+    "claim": "Paper dated Wed 22 Nov 1871; 'last night' the Duke was in his rooms at the Clarendon, so arrival = 21 Nov",
+    "quote": "NEW YORK. WEDNESDAY, NOVEMBER 22, 1871 ... I,ait night '.lie OranJ I'uko romnincil quu-ll v in till rooina in tbe Clarendon Hotel",
+    "url": "https://www.loc.gov/resource/sn83030272/1871-11-22/ed-1/?sp=1"
+   },
+   {
+    "claim": "Prince Alexis, son of Emperor Alexander II",
+    "quote": "The l'rlnce Alexia i aim a manly mau ... llli Imperial latnrr. Alexander II bai alwsra cr.ncet uli Irtrndihip tor tint count! r",
+    "url": "https://www.loc.gov/resource/sn83030272/1871-11-22/ed-1/?sp=1"
+   },
+   {
+    "claim": "Conducted through Union Square crowd to quarters in the Clarendon",
+    "quote": "Union Square was a mass c( humanity ... amid a cloud of white handkerchiefs, tne (Jraod Uuao waa conducted to bla quarters In the Clarendon Hotel",
+    "url": "https://www.loc.gov/resource/sn83030272/1871-11-22/ed-1/?sp=1"
+   },
+   {
+    "claim": "Fisk at head of Ninth Regiment",
+    "quote": "The Ninth Ilegiment baited for n minute at Uroadwa. ana Cnual street. Cot. Flsk waa recorotzeil at Its hi.d and entbuilaiticaliy nootauded",
+    "url": "https://www.loc.gov/resource/sn83030272/1871-11-22/ed-1/?sp=1"
+   },
+   {
+    "claim": "Cheered until the grand stand of the Reception Committee's friends, who hissed him",
+    "quote": "Col. Klsk tecelved nothing but hearty thesis un'l, be arrived In frout of the stand In the iqusre devoted to tbe high loned Iriends of the aristo cratic ltecsptlon Committee. These Is.Ues and gsn tlemen showed their bleh breeding by indulging in hlsiea the Colonel rode by.",
+    "url": "https://www.loc.gov/resource/sn83030272/1871-11-22/ed-1/?sp=1"
+   },
+   {
+    "claim": "Fisk's Ninth Regiment band serenaded at the Clarendon; Duke thanked Fisk",
+    "quote": "Col. Klk'e band appeared ... oppwnte Ihe wing of tne Clarendon, which the Duke occupies ... The Duke thanked Colonel Fisk tor the compliment ... and praised the eirrutlre ol Ibe Ninth Ketlmept band",
+    "url": "https://www.loc.gov/resource/sn83030272/1871-11-22/ed-1/?sp=1"
+   },
+   {
+    "claim": "(who/why) Full name James Fisk, Jr.; shot dead Jan 1872; seen in public with mistress; debarred from fashionable society",
+    "quote": "NEW YORK MONDAY JANUARY 8, 1872 ... culminated In tbe snaiilnitton ot Col. Fisk ... Mri. Liwloi wit Col. Hik's mletrisi ... he repesttdly appeared In public Willi her ... end wee finally debarred freer fashions cr\", tie society ... Within one abort hour after tho breath ot James Fisk, Jr., had left bli body ... He stoppvd at a guntmtlb'e on llioadway ... und purcbaaed tMe pistol",
+    "url": "https://www.loc.gov/resource/sn83030272/1872-01-08/ed-1/?sp=1"
+   }
+  ],
+  "notes": "Page does not call Fisk a financier, and Britannica returned 403, so the who/why sentence uses The Sun of 8 Jan 1872 instead. 'shot dead' rests on 'assassination' plus the coroner/murder account on that page (headline 'A Circumstantial Account of the Murder'). Page calls him 'Prince Alexis' and 'the Grand Duke'."
+ },
+ "ST006": {
+  "hook": "Ticket speculators bought up many seats for Charles Dickens's Steinway Hall readings and hawked them from $10 up, the Tribune warned on 11 December 1867.",
+  "text": "On 11 December 1867, the New-York Tribune printed an editorial against ticket speculators. Many of the Dickens tickets, it said, had been bought by speculators who were hawking them about. The paper hoped nobody would be foolish enough to buy them, since there would be other opportunities of hearing Mr. Dickens read. Dickens opened his first New York reading with the trial scene from Pickwick and A Christmas Carol, and later gave his last reading in America at Steinway Hall (George William Curtis, Harper's editor, \"From the Easy Chair\").",
+  "source_label": null,
+  "evidence": [
+   {
+    "claim": "'foolish enough'; speculators hawking at $10 and up; other opportunities",
+    "quote": "Many of the Dickens tickets have been bought by speculators, who are hawking them about now, at prices vary- ing from #10 to #0. We hope nobody will be foolish enongh to buy them. There will be other opportunities of hearing Mr. Dickens read",
+    "url": "https://www.loc.gov/resource/sn83030214/1867-12-11/ed-1/?sp=4"
+   },
+   {
+    "claim": "Readings at Steinway Hall",
+    "quote": "Another erowd greeted Mr. Dickens with af. feetionate welcome last night, at Steinway Hall",
+    "url": "https://www.loc.gov/resource/sn83030214/1867-12-11/ed-1/?sp=4"
+   }
+  ],
+  "notes": "Page reads 'foolish enough', not 'so foolish as to'. Hook: 'cornered' overstated the page ('Many of the Dickens tickets'), so it is softened to 'bought up many seats'; keep the old hook if you prefer, only the text fix is required. Curtis sentence not re-checked (outside this task)."
+ },
+ "ST156": {
+  "hook": "On 23 February 1853 Peter Cooper testified before a magistrate about election circulars, signed with his name, that a party of men seized from the Broadway Post Office.",
+  "text": "On 23 February 1853 Peter Cooper, of No. 9 Lexington Avenue, testified under oath before Justice Osborn, the New York Herald reported the next day. More than 80,000 circulars, signed with his name as chairman of a group of gentlemen, had listed the candidates of both parties, and nearly half of them were forcibly seized from the Broadway Post Office on 30 October 1852, before the election. Cooper had asked the Grand Jury to look into the seizure. He was the inventor, industrialist and philanthropist who founded the Cooper Union in 1859, according to the Cooper Union.",
+  "source_label": null,
+  "evidence": [
+   {
+    "claim": "Testified under oath before Justice Osborn; of No. 9 Lexington Ave; 'yesterday' in 24 Feb paper",
+    "quote": "Before Justice Osborn. Yee<f,r?Uy afternoon, at 4 o'clock ... Peter Cooper, of No. 9 Lexington avenue, who being duly sworn, says",
+    "url": "https://www.loc.gov/resource/sn83030313/1853-02-24/ed-1/?sp=4"
+   },
+   {
+    "claim": "Over 80,000 circulars, signed by him as chairman of a group of gentlemen, before the election; nearly half seized from Broadway Post Office by a party of men",
+    "quote": "Previous to the lust general election, over eighty thousand circulars, enclosed, with tickets, in sealed envelopes ... were pre pared at the expense and under the direction of a number of gentlemen of this city, and were signed by my name as their chairman ... nearly one half of these circulars were forcibly seized and carried awav from the Broadway l'ost Office by a party of men",
+    "url": "https://www.loc.gov/resource/sn83030313/1853-02-24/ed-1/?sp=4"
+   },
+   {
+    "claim": "Date of seizure 30 October 1852 (letter OCR shows 1862; question has 1852)",
+    "quote": "Q. Were you on the evening of October 30, 1852, at Mr. Harriott's office?",
+    "url": "https://www.loc.gov/resource/sn83030313/1853-02-24/ed-1/?sp=4"
+   },
+   {
+    "claim": "Circular listed candidates of both parties",
+    "quote": "the written document which I signed was a circular, with the names of all the candidates of both parties attached",
+    "url": "https://www.loc.gov/resource/sn83030313/1853-02-24/ed-1/?sp=4"
+   },
+   {
+    "claim": "Asked the Grand Jury to inquire",
+    "quote": "I therefore call upon the Grand Jury to inquire into the original offence",
+    "url": "https://www.loc.gov/resource/sn83030313/1853-02-24/ed-1/?sp=4"
+   },
+   {
+    "claim": "(who/why) inventor, industrialist, philanthropist; founded Cooper Union 1859",
+    "quote": "Founded by inventor, industrialist and philanthropist Peter Cooper in 1859, The Cooper Union for the Advancement of Science and Art offers education in art, architecture and engineering",
+    "url": "https://cooper.edu/about/history/peter-cooper"
+   }
+  ],
+  "notes": "Page fully explains the testimony: the seizure of election circulars (signed by Cooper as chairman) from James C. Harriott's Broadway city despatch post office. Keep the story."
+ },
+ "ST032": {
+  "hook": null,
+  "text": null,
+  "source_label": "The New York Times, 21 April 1861",
+  "evidence": [],
+  "notes": "Label tidy only; no research done."
+ },
+ "B2-K0a3750": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Days later the 1863 Draft Riots broke out; with the New York State Militia sent to assist Union troops at Gettysburg, the city's police had to try to suppress them (Wikipedia, citing Schouler's History of the United States, 1899).",
+  "evidence": [
+   {
+    "claim": "Days later the 1863 Draft Riots broke out; with the New York State Militia sent to assist Union troops at Gettysburg, the city's police had to try to suppress them (Wikipedia, citing Schouler's History of the United States, 1899).",
+    "url": "https://en.wikipedia.org/wiki/New_York_City_draft_riots"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K119956": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "This was the presidential vote of November 6, 1860, in which Abraham Lincoln was elected the 16th President of the United States (National Park Service, Election of 1860).",
+  "evidence": [
+   {
+    "claim": "This was the presidential vote of November 6, 1860, in which Abraham Lincoln was elected the 16th President of the United States (National Park Service, Election of 1860).",
+    "url": "https://www.nps.gov/subjects/inauguration/election-of-1860.htm"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K1b058b": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Its pastor, Howard Crosby, became New York University's fourth chancellor in 1870 while keeping this pulpit (NYU Libraries archives).",
+  "evidence": [
+   {
+    "claim": "Its pastor, Howard Crosby, became New York University's fourth chancellor in 1870 while keeping this pulpit (NYU Libraries archives).",
+    "url": "https://findingaids.library.nyu.edu/archives/mc_31"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K2aa422": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "One of its directors, Amos R. Eno, built the Fifth Avenue Hotel across from Madison Square Park in 1859; it was razed in 1908 for the Toy Center Building (Museum of the City of New York).",
+  "evidence": [
+   {
+    "claim": "One of its directors, Amos R. Eno, built the Fifth Avenue Hotel across from Madison Square Park in 1859; it was razed in 1908 for the Toy Center Building (Museum of the City of New York).",
+    "url": "https://mappingnyc.mcny.org/o/mcny/post/bf92dbc0-741d-4565-a56c-4b8c16b4d457"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K2cc817": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Stones salvaged from this Venetian Gothic building, designed by P.B. Wight, became the main fabric of Our Lady of Lourdes Church on West 142nd Street, built 1902-04 and now a city landmark (Landmarks Preservation Commission report, 1975).",
+  "evidence": [
+   {
+    "claim": "Stones salvaged from this Venetian Gothic building, designed by P.B. Wight, became the main fabric of Our Lady of Lourdes Church on West 142nd Street, built 1902-04 and now a city landmark (Landmarks Preservation Commission report, 1975).",
+    "url": "https://s-media.nyc.gov/agencies/lpc/lp/0892.pdf"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K3a4e8e": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Today Baruch College's building at 17 Lexington Avenue stands on this corner, the site of the original Free Academy, where this college began (Baruch College Archives, 2020).",
+  "evidence": [
+   {
+    "claim": "Today Baruch College's building at 17 Lexington Avenue stands on this corner, the site of the original Free Academy, where this college began (Baruch College Archives, 2020).",
+    "url": "https://blogs.baruch.cuny.edu/baruchcollegearchives/?p=224"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K47aa91": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+  "evidence": [
+   {
+    "claim": "The Grand Lodge later decided to replace this hall with its current Masonic Temple, the Grand Lodge of New York building known today (Chancellor Robert R Livingston Masonic Library history).",
+    "url": "https://nymasoniclibrary.org/1875-masonic-hall-exhibit/"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K6203ce": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The society was set up in 1875 after the case of Mary Ellen Wilson, a mistreated child, and is called \"the first child protective agency\" (Dictionary of American History).",
+  "evidence": [
+   {
+    "claim": "The society was set up in 1875 after the case of Mary Ellen Wilson, a mistreated child, and is called \"the first child protective agency\" (Dictionary of American History).",
+    "url": "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/society-prevention-cruelty-children"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K67e31d": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "Henry Walters bought the Rome collection of Don Marcello Massarenti; paintings from it are now in the Walters Art Museum in Baltimore (Walters Art Museum collection record).",
+  "evidence": [
+   {
+    "claim": "Henry Walters bought the Rome collection of Don Marcello Massarenti; paintings from it are now in the Walters Art Museum in Baltimore (Walters Art Museum collection record).",
+    "url": "https://artsandculture.google.com/asset/LAGrlahQQwRVXA"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K6df0ea": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The McAdoo tunnel was finished by William G. McAdoo, later Treasury Secretary under Woodrow Wilson; his Hudson and Manhattan Railroad became the basis of today's PATH trains (American Society of Civil Engineers landmark history).",
+  "evidence": [
+   {
+    "claim": "The McAdoo tunnel was finished by William G. McAdoo, later Treasury Secretary under Woodrow Wilson; his Hudson and Manhattan Railroad became the basis of today's PATH trains (American Society of Civil Engineers landmark history).",
+    "url": "https://www.asce.org/about-civil-engineering/history-and-heritage/historic-landmarks/hudson-and-manhattan-railroad-tunnel"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K7d50a5": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "That year, hundreds of migrants who came to New York to leave for Liberia were left stranded by the American Colonization Society, in what historians call the 1892 \"crisis\" (Journal of Slavery and Data Preservation, 2024).",
+  "evidence": [
+   {
+    "claim": "That year, hundreds of migrants who came to New York to leave for Liberia were left stranded by the American Colonization Society, in what historians call the 1892 \"crisis\" (Journal of Slavery and Data Preservation, 2024).",
+    "url": "https://jsdp.enslaved.org/assets/downloaded/40-59-101/AAML-Article-20240814.pdf"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K8415ba": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "W. L. Dodge (William de Leftwich Dodge) later received a commission to paint the murals in the Library of Congress's Northwest Pavilion (Library of Congress Information Bulletin, 1997).",
+  "evidence": [
+   {
+    "claim": "W. L. Dodge (William de Leftwich Dodge) later received a commission to paint the murals in the Library of Congress's Northwest Pavilion (Library of Congress Information Bulletin, 1997).",
+    "url": "https://loc.gov/loc/lcib/970505/dodge.html"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K886433": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "That market shared its triangle with the Jefferson Market Courthouse, which survives today as a New York Public Library branch (National Park Service landmark nomination, 1977).",
+  "evidence": [
+   {
+    "claim": "That market shared its triangle with the Jefferson Market Courthouse, which survives today as a New York Public Library branch (National Park Service landmark nomination, 1977).",
+    "url": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/72000875_text"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-K9193b1": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The missing speaker was Horace Greeley, who founded the New York Tribune in 1841, edited it until his death, and ran for President in 1872 (U.S. House of Representatives History, Art & Archives).",
+  "evidence": [
+   {
+    "claim": "The missing speaker was Horace Greeley, who founded the New York Tribune in 1841, edited it until his death, and ran for President in 1872 (U.S. House of Representatives History, Art & Archives).",
+    "url": "https://history.house.gov/People/Listing/G/GREELEY%2C-Horace-%28G000405%29/"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kc73b91": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The groom, engineer Gustav Lindenthal, got the contract to bridge Hell Gate, the part of the East River between the Bronx and Queens; his railway bridge there was completed in 1916 (Linda Hall Library, 2018).",
+  "evidence": [
+   {
+    "claim": "The groom, engineer Gustav Lindenthal, got the contract to bridge Hell Gate, the part of the East River between the Bronx and Queens; his railway bridge there was completed in 1916 (Linda Hall Library, 2018).",
+    "url": "https://www.lindahall.org/about/news/scientist-of-the-day/gustav-lindenthal/"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kc92d15": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The painter was Frederic Church, and this 1859 canvas was \"the pinnacle of his critical and popular success as America's preeminent landscape artist\" (The Olana Partnership, 2023).",
+  "evidence": [
+   {
+    "claim": "The painter was Frederic Church, and this 1859 canvas was \"the pinnacle of his critical and popular success as America's preeminent landscape artist\" (The Olana Partnership, 2023).",
+    "url": "https://olana.org/?p=1018"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kd507cc": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The hall was in what the YMCA calls \"the first purpose-built YMCA building in the U.S.,\" designed by architect James Renwick, Jr. (YMCA of Greater New York, McBurney YMCA history).",
+  "evidence": [
+   {
+    "claim": "The hall was in what the YMCA calls \"the first purpose-built YMCA building in the U.S.,\" designed by architect James Renwick, Jr. (YMCA of Greater New York, McBurney YMCA history).",
+    "url": "https://ymcanyc.org/node/4871"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ },
+ "B2-Kf8aad2": {
+  "hook": null,
+  "text": null,
+  "source_label": null,
+  "append": "The Twenty-third Street tower was the Flatiron Building, by architect Daniel Burnham, which has \"stood free on its island since 1902\" as one of the most photogenic early skyscrapers (National Park Service landmark form, 1989).",
+  "evidence": [
+   {
+    "claim": "The Twenty-third Street tower was the Flatiron Building, by architect Daniel Burnham, which has \"stood free on its island since 1902\" as one of the most photogenic early skyscrapers (National Park Service landmark form, 1989).",
+    "url": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/79001603_text"
+   }
+  ],
+  "notes": "Dec 22 who/why backfill, Stephen approved 11:31Z"
+ }
+}

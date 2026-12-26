@@ -1,0 +1,57 @@
+{
+ "note": "Party copy: approved sizzle stories added to existing pins (tools/party/sizzle/convert.py).",
+ "stories": [
+  {
+   "era": "1852",
+   "place_id": "st-marks-church-in-the-bowery-131-east-10th-street",
+   "story": {
+    "id": "SZ-S54a5fe",
+    "hook": "Commodore Matthew C. Perry, the naval hero, was buried with military honors at St. Mark's Church on 6 March 1858.",
+    "text": "The Seventh Regiment and United States Marines marched in the procession, with sailors who had served under Perry in the Mexican War and the Japan Expedition. Gen. Winfield Scott was among the pall bearers, and the crowd pressed around his carriage for a sight of him. After the service the coffin was placed in a grave in the yard west of the church, and Marines fired three volleys over it.",
+    "source": "The New-York Times, 8 March 1858",
+    "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1858-03-08_7_2017",
+    "source_label": "The New-York Times, 8 March 1858",
+    "link_label": "See the issue (Internet Archive)"
+   }
+  },
+  {
+   "era": "1902",
+   "place_id": "calvary-church-277-park-avenue-south",
+   "story": {
+    "id": "SZ-S81e3d7",
+    "hook": "Col. Archibald Gracie, haunted by the Titanic wreck he lived through, was to have his funeral at Calvary Church on 6 December 1912.",
+    "text": "Col. Archibald Gracie, U. S. A., retired, died in his apartment at the Hotel St. Louis, haunted by memories of the wreck of the Titanic. He had been gathering data for his book, \"The Truth About the Titanic.\" Funeral services were announced for Friday afternoon at Calvary Church, Fourth Avenue and Twenty-first Street.",
+    "source": "The New York Times, 5 December 1912",
+    "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1912-12-05_62_20039",
+    "source_label": "The New York Times, 5 December 1912",
+    "link_label": "See the issue (Internet Archive)"
+   }
+  },
+  {
+   "era": "1877",
+   "place_id": "national-academy-of-design-fourth-avenue-23rd-street",
+   "story": {
+    "id": "SZ-S0f3c5a",
+    "hook": "Emma Lazarus's poem \"The New Colossus\" was read at the Academy of Design on 3 December 1883, as the Bartholdi pedestal fund's art exhibition opened.",
+    "text": "An Art Loan Exhibition in aid of the Bartholdi statue pedestal fund opened at the Academy of Design on the evening of 3 December 1883, and the galleries were well-nigh impassable at 9:30. F. Hopkinson Smith, director of the exhibition, read a poem by Emma Lazarus entitled \"The New Colossus,\" written for the collection's portfolio. William M. Evarts said it was such an exhibition as the country never saw before.",
+    "source": "The New-York Times, 4 December 1883",
+    "link": "https://archive.org/details/sim_new-york-times_1883-12-04_33_10061",
+    "source_label": "The New-York Times, 4 December 1883",
+    "link_label": "See the issue (Internet Archive)"
+   }
+  },
+  {
+   "era": "1877",
+   "place_id": "national-academy-of-design-fourth-avenue-23rd-street",
+   "story": {
+    "id": "SZ-S74398b",
+    "hook": "Renoir and other Paris \"impressionists\" went on show at the National Academy of Design, reported on 28 May 1886 with a jab at \"polychromatic daubs.\"",
+    "text": "A collection of oils and pastels by the \"impressionists\" of Paris, lately at the American Art Galleries, was moved to the National Academy of Design, the Times reported on 28 May 1886. It included Renoir's \"Déjeuner à Bougival\" and Caillebotte's \"The Planers.\" The writer praised some canvases and scorned the \"polychromatic daubs of the extremists of the school.\"",
+    "source": "The New-York Times, 28 May 1886",
+    "link": "https://archive.org/details/sim_new-york-times_1886-05-28_35_10838",
+    "source_label": "The New-York Times, 28 May 1886",
+    "link_label": "See the issue (Internet Archive)"
+   }
+  }
+ ]
+}
