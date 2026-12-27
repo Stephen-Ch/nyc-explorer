@@ -18,10 +18,10 @@ test('same street point: message, no line, no list', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByTestId('era-picker').selectOption('1877');
-  await page.getByTestId('walk-from').selectOption('fx-jumel');
-  await page.getByTestId('walk-to').selectOption('fx-irving');
+  await page.getByTestId('walk-from').fill('Jumel House');
+  await page.getByTestId('walk-to').fill('Irving Place Inn');
   await page.getByTestId('walk-go').click();
-  await expect(page.getByTestId('walk-message')).toHaveText('These two places are at the same spot on the street map.');
+  await expect(page.getByTestId('walk-message')).toHaveText('From and To are the same spot. Pick two different places.');
   await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(0);
   await expect(page.getByTestId('walk-item')).toHaveCount(0);
 });

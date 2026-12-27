@@ -23,6 +23,9 @@ if (Array.isArray(window.__nycEraListForTest)) {
   });
 }
 ERAS.sort(); // oldest first, whatever order the list is written in
+// Show only the range the points of interest come from, never the map year (Stephen, Dec 24 2026). The keys stay as they are.
+const ERA_LABEL = { today: 'Today', 1852: '1815 to 1864', 1877: '1865 to 1889', 1902: '1890 to 1913' };
+window.__nycEraLabel = (era) => ERA_LABEL[era] || era;
 
 const eraTitleEl = document.querySelector('h1');
 let eraSelect = null;
@@ -31,7 +34,7 @@ if (eraTitleEl) {
   eraRow.setAttribute('style', 'display:flex; align-items:center; gap:0.5rem; margin:0.5rem 0 1rem;');
   const eraLabel = document.createElement('label');
   eraLabel.htmlFor = 'era-select';
-  eraLabel.textContent = 'Era';
+  eraLabel.textContent = 'Years';
   eraRow.appendChild(eraLabel);
 
   eraSelect = document.createElement('select');
@@ -40,7 +43,7 @@ if (eraTitleEl) {
   ['today', ...ERAS].forEach((era) => {
     const option = document.createElement('option');
     option.value = era;
-    option.textContent = era === 'today' ? 'Today' : era;
+    option.textContent = window.__nycEraLabel(era);
     eraSelect.appendChild(option);
   });
   eraSelect.value = currentEra;
@@ -72,6 +75,10 @@ window.__nycSetEra = (era) => {
   if (eraSelect && eraSelect.value !== currentEra) {
     eraSelect.value = currentEra;
   }
+
+  // The story years have their own layout (site.css): Today's controls are hidden and the map is taller.
+  document.body.classList.toggle('story-years', currentEra !== 'today');
+  map.invalidateSize({ animate: false });
 
   erasForMarkers();
   placeButtons();
@@ -210,9 +217,12 @@ fetch('/content/poi.v1.json')
     }
   });
 
-const storyScript = document.createElement('script');
-storyScript.src = '/js/stories.js';
-storyScript.async = false;
-document.body.appendChild(storyScript);
+// Loaded in this order (async = false); each one needs the ones before it.
+['data-fetch', 'stories', 'walk-core', 'walk-route', 'street-norm', 'lookup', 'walk-landmarks', 'walk'].forEach((name) => {
+  const script = document.createElement('script');
+  script.src = `/js/${name}.js`;
+  script.async = false;
+  document.body.appendChild(script);
+});
 
 window.__nycSetEra(currentEra);

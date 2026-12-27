@@ -16,6 +16,7 @@
   let activeCard = null;
   let activePin = null;
   let storyData = null;
+  let quietIds = new Set();
   let keptIds = null; // A4: after a walk, only these group ids keep their pins (null = all)
 
   function ensureNode(testId, tagName, attrName, attrValue) {
@@ -375,6 +376,7 @@
         } else if (!show && map.hasLayer(marker)) {
           map.removeLayer(marker);
         }
+        marker.setOpacity(group && quietIds.has(group.id) ? 0.5 : 1);
       }
       button.hidden = !show;
     });
@@ -395,7 +397,7 @@
       storyRequest += 1;
       const request = storyRequest;
       const isStale = () => request !== storyRequest;
-      storyPromise = fetch(storyFileFor(era), { cache: 'no-store' })
+      storyPromise = window.__nycFetch(storyFileFor(era))
         .then(async (response) => {
           if (isStale()) {
             return null;
@@ -421,11 +423,12 @@
             return null;
           }
           console.error('[story-fetch]', error);
-          setStoryError(`Unable to load ${era} stories.`);
+          setStoryError(`Unable to load points of interest for ${window.__nycEraLabel(era)}.`);
           storyData = null;
           removeStoryMarkers();
           closeCard(false);
           storyPromise = null;
+          document.dispatchEvent(new CustomEvent('nyc:stories-failed'));
           return null;
         });
     }
@@ -452,6 +455,7 @@
     storyPromise = null;
     storyData = null;
     keptIds = null;
+    quietIds = new Set();
     clearStoryError();
     closeCard(false);
     removeStoryMarkers();
@@ -464,8 +468,10 @@
 
   window.__nycGetStoryGroups = () => (storyData && Array.isArray(storyData.groups) ? storyData.groups : null);
   window.__nycCloseStoryCard = () => closeCard(false);
-  window.__nycShowOnlyStoryPins = (ids) => {
+  window.__nycLoadStories = loadStories; // Go asks again after a failed load
+  window.__nycShowOnlyStoryPins = (ids, quiet) => {
     keptIds = Array.isArray(ids) ? new Set(ids) : null;
+    quietIds = new Set(quiet || []); // still on the route, but not what was picked: a paler pin
     applyKept();
   };
   window.__nycOpenStoryGroup = (id, openerEl) => {
@@ -489,16 +495,6 @@
   };
 
   window.__nycOnEra(handleEraChange);
-
-  const walkCoreScript = document.createElement('script');
-  walkCoreScript.src = '/js/walk-core.js';
-  walkCoreScript.async = false;
-  document.body.appendChild(walkCoreScript);
-
-  const walkScript = document.createElement('script');
-  walkScript.src = '/js/walk.js';
-  walkScript.async = false;
-  document.body.appendChild(walkScript);
 
   if (currentEra() !== 'today') {
     loadStories();

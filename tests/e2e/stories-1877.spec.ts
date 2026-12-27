@@ -182,7 +182,7 @@ test.describe('PLAN-41 slice 1a — 1877 stories', () => {
     await expect(page.getByTestId('poi-error')).toHaveText('');
 
     await pickEra(page, '1877');
-    await expect(page.getByTestId('stories-error')).toHaveText('Unable to load 1877 stories.');
+    await expect(page.getByTestId('stories-error')).toHaveText('Unable to load points of interest for 1865 to 1889.');
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(0);
 
     await pickEra(page, 'today');
@@ -288,7 +288,7 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await pickEra(page, '1877');
-    await expect(page.getByTestId('stories-error')).toHaveText('Unable to load 1877 stories.');
+    await expect(page.getByTestId('stories-error')).toHaveText('Unable to load points of interest for 1865 to 1889.');
     await pickEra(page, 'today');
     await pickEra(page, '1877');
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(3);
@@ -344,6 +344,7 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(3);
 
     const icons = page.locator('.leaflet-marker-icon');
+    await page.locator('#map').scrollIntoViewIfNeeded();
     for (let i = 0; i < 3; i += 1) {
       const box = await icons.nth(i).boundingBox();
       expect(box).not.toBeNull();
@@ -364,6 +365,7 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
     const names: string[] = [];
     for (let i = 0; i < count; i += 1) names.push((await pins.nth(i).getAttribute('aria-label'))!.split(',')[0]);
 
+    await page.locator('#map').scrollIntoViewIfNeeded();
     const wrong: string[] = [];
     const icons = page.locator('.leaflet-marker-icon');
     for (let i = 0; i < count; i += 1) {

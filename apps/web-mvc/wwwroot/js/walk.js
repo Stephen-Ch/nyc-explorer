@@ -1,522 +1,618 @@
+// The route maker, shown in the story years (never in Today). From/To: a typed address, corner or place (with
+// suggestions), a tap on the map, or My location. Everything is looked up on the phone; nothing typed or located is sent
+// anywhere. Comes from the party's party-walk.js (docs/party-port.md says what differs, for copying a late fix across).
 (function () {
   const map = window.__nycMap;
-  const WalkCore = window.WalkCore;
-  if (!map || !WalkCore || typeof window.__nycOnEra !== 'function') {
-    return;
+  const W = window.WalkCore;
+  const R = window.WalkRoute;
+  const LK = window.PartyLookup;
+  if (!map || !W || !R || !LK || typeof window.__nycOnEra !== 'function') return;
+
+  // ---- state that survives a year change
+  const ends = { from: newEnd(), to: newEnd() };
+  const picked = new Set();
+  let runId = 0; // bumped by every change; async answers with an old runId are ignored
+  let graph = null; let graphPromise = null;
+  let outline = null; let outlinePromise = null;
+  let corners = null; let cornersPromise = null;
+  let addresses = null; let addressesPromise = null; let addressesFailed = false;
+  let pickingFor = null;
+  let routeLine = null;
+  const endMarkers = { from: null, to: null };
+  const snapMarkers = [];
+
+  // place: the story place this end was set to ({ id, name, lat, lng }), kept through year changes; seen: one typed but not yet used
+  function newEnd() { return { text: '', kind: null, id: null, lat: null, lng: null, label: '', confirmed: false, place: null, seen: null }; }
+
+  // ---- panel elements (rebuilt on each year change, as the app does)
+  let panel = null; let ui = null; let results = null; // results (route list, Clear route) sit below the map
+
+  const sideName = (which) => (which === 'from' ? 'From' : 'To');
+  const el = (tag, attrs, text) => {
+    const node = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const clear = (node) => { while (node && node.firstChild) node.removeChild(node.firstChild); };
+  const groups = () => (typeof window.__nycGetStoryGroups === 'function' ? window.__nycGetStoryGroups() : null) || [];
+  const inStoryYears = () => window.__nycGetEra() !== 'today';
+  const HOME = { center: map.getCenter(), zoom: map.getZoom() };
+  const OUT_MSG = 'That spot is outside Manhattan. Pick one on the island.';
+  const FAR_MSG = 'That spot is too far from a street. Pick one closer to a street.';
+  const badSpot = (reason) => (reason === 'far' ? FAR_MSG : OUT_MSG);
+  // No 'not found' style wording: typed text that matches nothing gets a hint
+  const TRY_HINT = 'Try an address, a corner like 5th Ave & 14th St, or Pick on map.';
+  const LOCATE_OUT = "You're outside Manhattan right now. Type a place, or Pick on map.";
+  let lastResult = null;
+
+  const fetchJson = (url) => window.__nycFetch(url).then((r) => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
+  const ensureGraph = () => graph ? Promise.resolve(graph) : (graphPromise = graphPromise || fetchJson('/content/walk-graph.v1.json')
+    .then((j) => {
+      const made = W.prepareGraph(j);
+      if (!made.edges.length) throw new Error('walk graph has no streets');
+      graph = made;
+      return graph;
+    }).catch((e) => { graphPromise = null; throw e; }));
+  const ensureOutline = () => outline ? Promise.resolve(outline) : (outlinePromise = outlinePromise || fetchJson('/content/manhattan-outline.json')
+    .then((j) => { outline = j; return j; }).catch((e) => { outlinePromise = null; throw e; }));
+  const ensureCorners = () => corners ? Promise.resolve(corners) : (cornersPromise = cornersPromise || fetchJson('/content/corners.v1.json')
+    .then((j) => { corners = LK.prepareCorners(j); return corners; }).catch((e) => { cornersPromise = null; throw e; }));
+  const ensureAddresses = () => addresses ? Promise.resolve(addresses) : (addressesPromise = addressesPromise || fetchJson('/content/addresses.v1.json')
+    .then((j) => { addresses = LK.prepareAddresses(j); addressesFailed = false; return addresses; })
+    .catch((e) => { addressesPromise = null; addressesFailed = true; throw e; }));
+
+  // ---- clearing: any change wipes the drawn route
+  let rowCache = new Map(); // list rows of the drawn route by place, so a card opened from one returns focus to it
+  function clearRoute() {
+    const hadRoute = !!routeLine;
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    snapMarkers.splice(0).forEach((m) => map.removeLayer(m));
+    if (typeof window.__nycCloseStoryCard === 'function') window.__nycCloseStoryCard();
+    if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(null);
+    if (ui) { clear(ui.list); ui.message.textContent = ''; ui.slow.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; }
+    lastResult = null;
+    rowCache = new Map();
+    return hadRoute;
+  }
+  const goHome = () => map.setView(HOME.center, HOME.zoom, { animate: false });
+  // ---- interests are search criteria for the current From/To and year, chosen before Go
+  let previewSeq = 0;
+  let shownTags = new Set();
+  const NOTE_SET = 'Set From and To to see the interests on that route.';
+  function setInterestNote(text) {
+    if (!ui) return;
+    clear(ui.interestList);
+    shownTags = new Set();
+    ui.interestNote.textContent = text;
+  }
+  // any change to From, To or year: picks and old buttons go at once
+  function endsChanged() {
+    previewSeq += 1;
+    picked.clear();
+    setInterestNote(NOTE_SET);
+  }
+  // A story place as an end: remembered by id, name and spot. In a year without it, its spot is used as a map point.
+  const placeOf = (id) => { const g = groups().find((x) => x.id === id); return g ? { id: g.id, name: g.name, lat: g.lat, lng: g.lng } : null; };
+  function settlePlaces() {
+    if (!groups().length) return;
+    for (const which of ['from', 'to']) {
+      const e = ends[which];
+      if (e.kind || !e.place || waiting[which]) continue; // a location on its way replaces this end
+      const p = e.place;
+      const g = groups().find((x) => x.id === p.id) || groups().find((x) => x.name === p.name);
+      Object.assign(e, g ? { kind: 'place', id: g.id, lat: null, lng: null, label: g.name }
+        : { kind: 'point', id: null, lat: p.lat, lng: p.lng, label: `${p.name} (map point)`, confirmed: true });
+      if (ui) ui[which].status.textContent = `Using: ${e.label}`;
+      drawEndMarker(which);
+    }
+  }
+  const loadFailText = (r) => (r.what === 'streets' ? 'Street names could not load. Check your signal, or Pick on map.' : 'Addresses could not load. Try a corner or Pick on map.');
+  async function previewEnd(which) {
+    const e = ends[which];
+    if (e.kind === 'place') return groups().some((g) => g.id === e.id) ? { end: { kind: 'place', id: e.id } } : { note: NOTE_SET };
+    if (e.kind === 'point') return { end: { kind: 'point', lat: e.lat, lng: e.lng } };
+    if (!e.text.trim()) return { note: NOTE_SET };
+    const r = await resolveText(e.text);
+    if (r.status === 'one') { const it = r.items[0]; return { end: it.kind === 'place' ? { kind: 'place', id: it.id } : { kind: 'point', lat: it.lat, lng: it.lng } }; }
+    if (r.status === 'choices') return { note: `Pick one of the choices for ${sideName(which)}.` };
+    if (r.status === 'loading-failed') return { note: loadFailText(r) };
+    if (r.reason === 'outside' || r.reason === 'far') return { note: badSpot(r.reason) };
+    return { note: `${sideName(which)}: keep typing, or try a corner like 5th Ave & 14th St.` };
+  }
+  async function preview(scrollAfter) {
+    if (!ui) return;
+    previewSeq += 1;
+    const my = previewSeq;
+    const stale = () => my !== previewSeq || !ui;
+    if (!groups().length) { setInterestNote('Loading...'); return; }
+    settlePlaces();
+    const ends2 = {};
+    for (const which of ['from', 'to']) {
+      const p2 = await previewEnd(which);
+      if (stale()) return;
+      if (p2.note) { setInterestNote(p2.note); return; }
+      ends2[which] = p2.end;
+    }
+    let G; let O;
+    try { [G, O] = await Promise.all([ensureGraph(), ensureOutline()]); } catch (err) { if (!stale()) setInterestNote('Routes are not available right now.'); return; }
+    if (stale()) return;
+    for (const which of ['from', 'to']) {
+      const e = ends2[which];
+      if (e.kind !== 'point') continue;
+      const c = R.checkPoint(W, G, O, e.lat, e.lng);
+      if (!c.ok) { setInterestNote(`${sideName(which)}: ${badSpot(c.reason)}`); return; }
+    }
+    const r = R.route(W, G, groups(), ends2.from, ends2.to);
+    if (stale()) return;
+    if (!r.ok) { setInterestNote(r.reason === 'same-place' || r.reason === 'same-point' ? 'From and To are the same spot. Pick two different places.' : 'No route found between these places.'); return; }
+    fillInterests(r.interestCounts, r.stops);
+    if (scrollAfter) ui.interestBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function stopPick() {
+    pickingFor = null;
+    document.body.classList.remove('walk-picking');
+    const hint = document.getElementById('pick-hint');
+    if (hint) hint.remove();
+  }
+  function changed(keepPick) {
+    runId += 1;
+    goAsked = false;
+    if (!keepPick) stopPick();
+    return clearRoute();
   }
 
-  const HIDDEN_IDS = ['route-inputs', 'geo-typeahead', 'geo-to-typeahead'];
-  const previousDisplay = new Map();
-
-  let panel = null;
-  let fromSelect = null;
-  let toSelect = null;
-  let goButton = null;
-  let showAllButton = null;
-  let message = null;
-  let list = null;
-  let walkLine = null;
-  let graph = null;
-  let graphPromise = null;
-  let goRunToken = 0;
-  // Plan 62: interest buttons. picked = slugs pressed; walkFull = the drawn walk's full list (null when none drawn).
-  let interestBox = null;
-  let interestList = null;
-  const picked = new Set();
-  let walkFull = null;
-  // List rows of the drawn walk by place id, made once per walk, so a re-filter keeps the same buttons
-  // (a card opened from a list button returns focus to that button when it closes).
-  let walkRows = null;
-
-  const byId = (id) => document.getElementById(id);
-  const clearChildren = (element) => {
-    while (element.firstChild) {
-      element.removeChild(element.firstChild);
+  function drawEndMarker(which) {
+    if (endMarkers[which]) { map.removeLayer(endMarkers[which]); endMarkers[which] = null; }
+    const e = ends[which];
+    if (e.kind === 'point' && Number.isFinite(e.lat)) {
+      endMarkers[which] = L.circleMarker([e.lat, e.lng], { radius: 8, color: which === 'from' ? '#2e7d32' : '#b71c1c', weight: 3, fillOpacity: 0.6 }).addTo(map);
     }
-  };
+  }
 
-  const showAllPins = () => {
-    if (typeof window.__nycShowOnlyStoryPins === 'function') {
-      window.__nycShowOnlyStoryPins(null);
-    }
-    if (showAllButton) {
-      showAllButton.hidden = true;
-    }
-  };
-
-  const clearWalkVisuals = () => {
-    walkFull = null;
-    walkRows = null;
-    showAllPins();
-    if (walkLine) {
-      map.removeLayer(walkLine);
-      walkLine = null;
-    }
-    if (list) {
-      clearChildren(list);
-    }
-  };
-
-  const setMessage = (text) => {
-    if (message) {
-      message.textContent = text || '';
-    }
-  };
-
-  const ensurePanel = () => {
-    if (panel) {
-      return panel;
-    }
-
-    const mapWrap = byId('map-wrap');
-    if (!mapWrap || !mapWrap.parentNode) {
-      return null;
-    }
-
-    panel = document.createElement('section');
-    panel.setAttribute('data-testid', 'walk-panel');
-    panel.setAttribute('aria-labelledby', 'walk-title');
-
-    const title = document.createElement('h2');
-    title.id = 'walk-title';
-    title.textContent = `Walk in ${window.__nycGetEra()}`;
-    panel.appendChild(title);
-
-    // Plan 62: interests sit above From/To. Filled from the story file (fillInterests); hidden while it has none.
-    interestBox = document.createElement('div');
-    interestBox.setAttribute('role', 'group');
-    interestBox.setAttribute('aria-labelledby', 'walk-interests-title');
-    interestBox.hidden = true;
-    const interestTitle = document.createElement('p');
-    interestTitle.id = 'walk-interests-title';
-    interestTitle.textContent = 'Interests (pick any)';
-    interestTitle.style.margin = '0.25rem 0';
-    interestBox.appendChild(interestTitle);
-    interestList = document.createElement('div');
-    interestList.style.display = 'flex';
-    interestList.style.flexWrap = 'wrap';
-    interestList.style.gap = '0.25rem';
-    interestList.style.marginBottom = '0.5rem';
-    interestBox.appendChild(interestList);
-    panel.appendChild(interestBox);
-
-    const fromLabel = document.createElement('label');
-    fromLabel.setAttribute('for', 'walk-from');
-    fromLabel.textContent = 'From';
-    panel.appendChild(fromLabel);
-
-    fromSelect = document.createElement('select');
-    fromSelect.id = 'walk-from';
-    fromSelect.setAttribute('data-testid', 'walk-from');
-    panel.appendChild(fromSelect);
-
-    const toLabel = document.createElement('label');
-    toLabel.setAttribute('for', 'walk-to');
-    toLabel.textContent = 'To';
-    panel.appendChild(toLabel);
-
-    toSelect = document.createElement('select');
-    toSelect.id = 'walk-to';
-    toSelect.setAttribute('data-testid', 'walk-to');
-    panel.appendChild(toSelect);
-
-    goButton = document.createElement('button');
-    goButton.type = 'button';
-    goButton.setAttribute('data-testid', 'walk-go');
-    goButton.textContent = 'Go';
-    panel.appendChild(goButton);
-
-    showAllButton = document.createElement('button');
-    showAllButton.type = 'button';
-    showAllButton.setAttribute('data-testid', 'walk-show-all');
-    showAllButton.textContent = 'Show all places';
-    showAllButton.hidden = true;
-    showAllButton.addEventListener('click', () => {
-      goRunToken += 1;
-      if (typeof window.__nycCloseStoryCard === 'function') {
-        window.__nycCloseStoryCard();
+  // late: a My location answer that came while the guest was doing something else; a map pick for the other end goes on
+  function setEnd(which, patch, scrollAfter, late) {
+    dropLocate(which);
+    if (!late) acts += 1;
+    Object.assign(ends[which], newEnd(), patch);
+    if (patch.kind === 'place') ends[which].place = placeOf(patch.id);
+    endsChanged();
+    if (ui) {
+      ui[which].input.value = ends[which].text;
+      ui[which].status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
+      if (ends[which].kind === 'point') {
+        const e = ends[which];
+        if (outline && !R.inOutline(outline, e.lat, e.lng)) ui[which].status.textContent = OUT_MSG;
       }
-      clearWalkVisuals();
-      setMessage('');
-      if (goButton) {
-        goButton.focus();
-      }
-    });
-    panel.appendChild(showAllButton);
-
-    message = document.createElement('div');
-    message.setAttribute('data-testid', 'walk-message');
-    message.setAttribute('aria-live', 'polite');
-    panel.appendChild(message);
-
-    list = document.createElement('ol');
-    list.setAttribute('data-testid', 'walk-list');
-    panel.appendChild(list);
-
-    mapWrap.parentNode.insertBefore(panel, mapWrap);
-
-    goButton.addEventListener('click', runWalk);
-    resetSelectPlaceholder(fromSelect);
-    resetSelectPlaceholder(toSelect);
-    return panel;
-  };
-
-  const removePanel = () => {
-    if (panel && panel.parentNode) {
-      panel.parentNode.removeChild(panel);
+      clear(ui[which].choices);
     }
-    panel = null;
-    interestBox = null;
-    interestList = null;
-    picked.clear();
-    fromSelect = null;
-    toSelect = null;
-    goButton = null;
-    showAllButton = null;
-    message = null;
-    list = null;
-  };
+    drawEndMarker(which);
+    changed(late);
+    preview(scrollAfter);
+  }
 
-  const hideTodayControls = () => {
-    HIDDEN_IDS.forEach((id) => {
-      const element = byId(id);
-      if (!element) {
-        return;
-      }
-      if (!previousDisplay.has(id)) {
-        previousDisplay.set(id, element.style.display);
-      }
-      element.style.display = 'none';
-    });
-  };
+  // ---- reading typed text: place, then corner, then address
+  function placeMatches(text, list) {
+    const t = text.trim().toLowerCase();
+    if (!t) return [];
+    const exact = list.filter((g) => g.name.toLowerCase() === t);
+    if (exact.length) return exact;
+    return list.filter((g) => g.name.toLowerCase().startsWith(t));
+  }
 
-  const restoreTodayControls = () => {
-    HIDDEN_IDS.forEach((id) => {
-      const element = byId(id);
-      // Plan 63: only put back what was hidden (an era change from Today must not wipe the inline display)
-      if (!element || !previousDisplay.has(id)) {
-        return;
-      }
-      element.style.display = previousDisplay.get(id);
-      previousDisplay.delete(id);
-    });
-  };
-
-  const resetSelectPlaceholder = (select) => {
-    clearChildren(select);
-    const option = document.createElement('option');
-    option.value = '';
-    option.textContent = 'Choose a place';
-    select.appendChild(option);
-  };
-
-  const fillSelects = (groups) => {
-    if (!fromSelect || !toSelect || !Array.isArray(groups)) {
-      return;
+  // -> Promise<{ status: 'one'|'choices'|'none'|'loading-failed', items: [{label, kind, id?, lat?, lng?}], reason }>
+  async function usable(items) {
+    let G; let O;
+    try { [G, O] = await Promise.all([ensureGraph(), ensureOutline()]); } catch (e) { return items; }
+    const checks = items.map((i) => (i.kind === 'point' ? R.checkPoint(W, G, O, i.lat, i.lng) : { ok: true }));
+    const kept = items.filter((_, n) => checks[n].ok);
+    kept.why = (checks.find((c) => !c.ok) || {}).reason;
+    return kept;
+  }
+  async function resolveText(text) {
+    const r = await resolveRaw(text);
+    if (r.status !== 'one' && r.status !== 'choices') return r;
+    const items = await usable(r.items);
+    if (!items.length) return { status: 'none', items: [], reason: items.why };
+    return { ...r, status: items.length === 1 && r.status === 'one' ? 'one' : (items.length === 1 ? 'choices' : r.status), items };
+  }
+  // Well-known names people type, each set to a nearby corner on today's streets (walk-landmarks.spec.ts checks them all)
+  const LANDMARKS = window.WalkLandmarks || [];
+  async function landmark(text) {
+    const t = text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.,!]+$/, '');
+    const hit = LANDMARKS.find(([re]) => re.test(t));
+    if (!hit) return null;
+    const c = LK.findCorner(await ensureCorners(), hit[2]);
+    if (c.status !== 'one') return null;
+    return { status: 'one', items: [{ ...c.items[0], kind: 'point', label: `${hit[1]} (${hit[2]})` }] };
+  }
+  async function resolveRaw(text) {
+    const places = placeMatches(text, groups());
+    if (places.length) return { status: places.length === 1 ? 'one' : 'choices', items: places.map((g) => ({ label: g.name, kind: 'place', id: g.id })) };
+    const typed = window.StreetNorm.cleanTyped(text);
+    const isCorner = !!window.StreetNorm.splitCorner(typed);
+    let lm; let c;
+    try {
+      lm = await landmark(text);
+      if (!lm && isCorner) c = LK.findCorner(await ensureCorners(), text);
+    } catch (e) { return { status: 'loading-failed', what: 'streets', items: [] }; }
+    if (lm) return lm;
+    if (isCorner) {
+      if (c.status !== 'none') return { status: c.status, items: c.items.map((i) => ({ ...i, kind: 'point' })) };
+      if (!window.StreetNorm.splitAddress(typed)) return { status: 'none', items: [], reason: 'corner' };
     }
-    if (fromSelect.options.length !== 1 || toSelect.options.length !== 1) {
-      return;
+    if (window.StreetNorm.splitAddress(typed)) {
+      let A;
+      try { A = await ensureAddresses(); } catch (e) { return { status: 'loading-failed', items: [] }; }
+      const a = LK.findAddress(A, text);
+      return { status: a.status, items: a.items.map((i) => ({ ...i, kind: 'point' })), reason: a.reason || 'address' };
     }
+    return { status: 'none', items: [], reason: 'unknown' };
+  }
 
-    const sorted = [...groups].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    sorted.forEach((group) => {
-      const fromOption = document.createElement('option');
-      fromOption.value = group.id;
-      fromOption.textContent = group.name;
-      fromSelect.appendChild(fromOption);
-
-      const toOption = document.createElement('option');
-      toOption.value = group.id;
-      toOption.textContent = group.name;
-      toSelect.appendChild(toOption);
-    });
-  };
-
-  const labelFor = (slug) => (WalkCore.INTEREST_LABELS && WalkCore.INTEREST_LABELS[slug]) || slug;
-
-  const fillInterests = (groups) => {
-    if (!interestList || !Array.isArray(groups) || interestList.childNodes.length) {
-      return;
-    }
-    const counts = new Map();
-    groups.forEach((group) => {
-      const tags = group && Array.isArray(group.interests) ? group.interests : [];
-      new Set(tags).forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
-    });
-    const tags = [...counts.keys()].sort((a, b) => labelFor(a).localeCompare(labelFor(b)));
-    tags.forEach((tag) => {
-      const n = counts.get(tag);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('data-testid', 'walk-interest');
-      button.setAttribute('data-tag', tag);
-      button.setAttribute('aria-pressed', 'false');
-      button.textContent = `${labelFor(tag)} (${n} ${n === 1 ? 'place' : 'places'})`;
-      button.addEventListener('click', () => {
-        if (picked.has(tag)) {
-          picked.delete(tag);
-        } else {
-          picked.add(tag);
-        }
-        button.setAttribute('aria-pressed', picked.has(tag) ? 'true' : 'false');
-        // With a walk drawn, re-filter the drawn list only: no new walk, the card stays open, focus stays here.
-        if (walkFull) {
-          showWalkList(walkFull);
-        }
+  function showChoices(which, items, heading) {
+    const box = ui[which].choices;
+    clear(box);
+    if (!items.length) return;
+    box.appendChild(el('p', { class: 'choices-head' }, heading));
+    items.slice(0, 6).forEach((it) => {
+      const b = el('button', { type: 'button', 'data-testid': `walk-${which}-choice` }, it.label);
+      b.addEventListener('click', (ev) => {
+        if (ev.detail === 0) ui[which].input.focus(); // by keyboard: this button is about to go
+        setEnd(which, { text: it.label, kind: it.kind, id: it.id || null, lat: it.lat ?? null, lng: it.lng ?? null, label: it.label });
       });
-      interestList.appendChild(button);
+      box.appendChild(b);
     });
-    if (interestBox) {
-      interestBox.hidden = tags.length === 0;
-    }
-  };
+  }
 
-  const getStoryGroups = () => {
-    if (typeof window.__nycGetStoryGroups === 'function') {
-      return window.__nycGetStoryGroups();
-    }
-    return null;
-  };
-
-  const ensureGraph = () => {
-    if (graph) {
-      return Promise.resolve(graph);
-    }
-    if (graphPromise) {
-      return graphPromise;
-    }
-
-    graphPromise = fetch('/content/walk-graph.v1.json', { cache: 'no-store' })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`walk graph request failed: ${response.status}`);
-        }
-        const payload = await response.json();
-        const prepared = WalkCore.prepareGraph(payload);
-        if (!prepared.edges.length) {
-          throw new Error('walk graph has no streets');
-        }
-        graph = prepared;
-        return graph;
-      })
-      .catch((error) => {
-        console.error('[walk-graph-fetch]', error);
-        graph = null;
-        graphPromise = null;
-        setMessage('Walks are not available right now.');
-        throw error;
-      });
-
-    return graphPromise;
-  };
-
-  const drawWalk = (linePoints) => {
-    walkLine = L.polyline(linePoints, {
-      color: '#b5651d',
-      weight: 5,
-      opacity: 0.85,
-      interactive: false,
-    }).addTo(map);
-    const element = walkLine.getElement();
-    if (element) {
-      element.setAttribute('data-testid', 'walk-line');
-    }
-  };
-
-  const renderList = (items, rows) => {
-    if (!list) {
-      return;
-    }
-    items.forEach((item) => {
-      if (rows && rows.has(item.id)) {
-        list.appendChild(rows.get(item.id));
+  // Suggestions while typing (all from the phone's own lists)
+  const suggestTimer = { from: null, to: null };
+  const suggestSeq = { from: 0, to: 0 };
+  function onType(which) {
+    const text = ui[which].input.value;
+    dropLocate(which);
+    acts += 1;
+    Object.assign(ends[which], newEnd(), { text });
+    drawEndMarker(which);
+    ui[which].status.textContent = '';
+    changed();
+    endsChanged();
+    clearTimeout(suggestTimer[which]);
+    suggestSeq[which] += 1;
+    const my = suggestSeq[which];
+    suggestTimer[which] = setTimeout(async () => {
+      if (text.trim().length < 2) { clear(ui[which].choices); return; }
+      if (window.StreetNorm.splitAddress(text) && !addresses) ui[which].status.textContent = 'Loading addresses...';
+      const r = await resolveText(text);
+      if (my !== suggestSeq[which] || !ui || ui[which].input.value !== text) {
+        if (ui && ui[which].status.textContent === 'Loading addresses...') ui[which].status.textContent = '';
         return;
       }
-      const li = document.createElement('li');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('data-testid', 'walk-item');
-      button.setAttribute('data-point-id', item.id);
-      const storyCountLabel = item.count === 1 ? '1 story' : `${item.count} stories`;
-      button.textContent = `${item.name}, ${storyCountLabel}`;
-      button.addEventListener('click', () => {
-        if (typeof window.__nycOpenStoryGroup === 'function') {
-          window.__nycOpenStoryGroup(item.id, button);
-        }
-      });
-      li.appendChild(button);
-      list.appendChild(li);
-      if (rows) {
-        rows.set(item.id, li);
-      }
-    });
-  };
+      if (ends[which].kind) return; // Go was quicker and has settled this end
+      ui[which].status.textContent = r.status === 'loading-failed' ? loadFailText(r) : r.reason === 'outside' || r.reason === 'far' ? badSpot(r.reason) : '';
+      if (r.status === 'one' || r.status === 'choices') showChoices(which, r.items, r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : 'Suggestions:');
+      else clear(ui[which].choices);
+      if (r.status === 'one' && r.items[0].kind === 'place' && !ends[which].kind) ends[which].seen = placeOf(r.items[0].id);
+      preview(false);
+    }, 200);
+  }
 
-  // Plan 62: show the drawn walk's list through the interest filter; pins follow the shown list.
-  const showWalkList = (full) => {
-    const groups = getStoryGroups();
-    const groupsById = new Map((Array.isArray(groups) ? groups : []).map((group) => [group.id, group]));
-    const shown = WalkCore.filterWalkList(full, groupsById, picked);
-    if (list) {
-      clearChildren(list);
-    }
-    if (!walkRows) {
-      walkRows = new Map();
-    }
-    renderList(shown, walkRows);
-    if (typeof window.__nycShowOnlyStoryPins === 'function') {
-      window.__nycShowOnlyStoryPins(shown.map((item) => item.id));
-    }
-    if (picked.size && shown.length <= 2) {
-      const labels = [...picked].map(labelFor).sort((a, b) => a.localeCompare(b));
-      setMessage(`No ${labels.join(' or ')} stories between these two places. Try another interest.`);
-    } else {
-      setMessage(`${shown.length} places on this walk`);
-    }
-  };
+  // ---- My location (asked only on the tap). Each end has its own ticket: only a change to that same end drops the wait,
+  // so typing or picking the other end, Go and a year change do not lose the answer.
+  const ticket = { from: 0, to: 0 };
+  const waiting = { from: false, to: false };
+  let acts = 0; // counts what the guest does, so a late answer never scrolls the page under them
+  let goAsked = false; // Go was pressed while a location was on its way
+  const FINDING = 'Finding your location...';
+  function dropLocate(which) { ticket[which] += 1; waiting[which] = false; }
+  function locate(which) {
+    if (!navigator.geolocation) { ui[which].status.textContent = 'This phone cannot share its location. Type a place or Pick on map.'; return; }
+    changed(pickingFor && pickingFor !== which);
+    dropLocate(which);
+    waiting[which] = true;
+    acts += 1;
+    const my = ticket[which];
+    const myActs = acts;
+    ui[which].status.textContent = FINDING;
+    const stale = () => { if (my !== ticket[which]) return true; waiting[which] = false; return false; };
+    const failed = (text) => { ui[which].status.textContent = text; if (goAsked) { goAsked = false; ui.message.textContent = ''; } };
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const island = await ensureOutline().catch(() => null); // Go checks the spot again
+      if (stale()) return;
+      if (island && !R.inOutline(island, pos.coords.latitude, pos.coords.longitude)) { failed(LOCATE_OUT); return; }
+      if (pos.coords.accuracy > 200) { failed('Location too rough. Type a corner or Pick on map.'); return; }
+      const asked = goAsked;
+      setEnd(which, { text: 'My location', kind: 'point', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'My location' }, myActs === acts, true);
+      if (asked) ui.message.textContent = 'Location found. Press Go.';
+    }, (err) => {
+      if (stale()) return;
+      failed(err && err.code === 1
+        ? 'Location is turned off for this page. Type a place or Pick on map.'
+        : 'Could not find your location in time. Type a place or Pick on map.');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
 
-  const runWalk = async () => {
-    goRunToken += 1;
-    const runToken = goRunToken;
-
-    if (typeof window.__nycCloseStoryCard === 'function') {
-      window.__nycCloseStoryCard();
-    }
-    clearWalkVisuals();
-    setMessage('');
-
-    if (!fromSelect || !toSelect) {
-      return;
-    }
-
-    const checkChoice = () => {
-      if (!fromSelect.value || !toSelect.value) {
-        setMessage('Pick a From and a To place.');
-        return false;
-      }
-      if (fromSelect.value === toSelect.value) {
-        setMessage('Pick two different places.');
-        return false;
-      }
-      return true;
-    };
-    if (!checkChoice()) {
-      return;
-    }
-
-    let graphData = graph;
-    if (!graphData) {
-      try {
-        await ensureGraph();
-      } catch {
-        if (runToken !== goRunToken) {
-          return;
-        }
-        if (goButton) {
-          goButton.focus();
-        }
-        return;
-      }
-      if (runToken !== goRunToken || !panel || window.__nycGetEra() === 'today') {
-        return;
-      }
-      clearWalkVisuals();
-      // The walker may have changed From/To while the file loaded: use what is picked now.
-      if (!checkChoice()) {
-        return;
-      }
-      graphData = graph;
-    }
-
-    const fromId = fromSelect.value;
-    const toId = toSelect.value;
-
-    if (!graphData) {
-      setMessage('Walks are not available right now.');
-      if (goButton) {
-        goButton.focus();
-      }
-      return;
-    }
-
-    const groups = getStoryGroups();
-    if (!Array.isArray(groups)) {
-      setMessage('Walks are not available right now.');
-      if (goButton) {
-        goButton.focus();
-      }
-      return;
-    }
-
-    const plan = WalkCore.planWalk(graphData, groups, fromId, toId, WalkCore.NEAR_METRES);
-    if (!plan.ok) {
-      if (plan.reason === 'no-walk') {
-        setMessage('No walk found between these places.');
-      } else if (plan.reason === 'same-place') {
-        setMessage('Pick two different places.');
-      } else if (plan.reason === 'same-point') {
-        setMessage('These two places are at the same spot on the street map.');
-      } else {
-        setMessage('Pick a From and a To place.');
-      }
-      if (goButton) {
-        goButton.focus();
-      }
-      return;
-    }
-
-    // A card may have been opened from a pin while the walk file loaded; its pin may now hide.
-    if (typeof window.__nycCloseStoryCard === 'function') {
-      window.__nycCloseStoryCard();
-    }
-    drawWalk(plan.line);
-    walkFull = plan.list;
-    showWalkList(walkFull);
-    if (showAllButton) {
-      showAllButton.hidden = false;
-    }
-    if (goButton) {
-      goButton.focus();
-    }
-  };
-
-  const onStoriesLoaded = () => {
-    if (window.__nycGetEra && window.__nycGetEra() !== 'today') {
-      fillSelects(getStoryGroups());
-      fillInterests(getStoryGroups());
-    }
-  };
-
-  const enterEra = () => {
-    if (!ensurePanel()) {
-      return;
-    }
-    hideTodayControls();
-    fillSelects(getStoryGroups());
-    fillInterests(getStoryGroups());
-    // Failure is already shown in the message; catch so the browser sees no unhandled rejection.
-    ensureGraph().catch(() => {});
-  };
-
-  const enterToday = () => {
-    goRunToken += 1; // a Go still waiting for the walk file must not draw after leaving its era
-    clearWalkVisuals();
-    setMessage('');
-    removePanel();
-    restoreTodayControls();
-  };
-
-  // Plan 63: every era change drops the old panel (lists, chips, picks, line, waiting Go), then builds a fresh one.
-  window.__nycOnEra((era) => {
-    enterToday();
-    if (era !== 'today') {
-      enterEra();
-    }
+  // ---- Pick on map
+  function startPick(which) {
+    changed();
+    dropLocate(which);
+    acts += 1;
+    pickingFor = which;
+    document.body.classList.add('walk-picking');
+    ui[which].status.textContent = 'Tap the map to set this point.';
+    const wrap = document.getElementById('map-wrap');
+    // The status line sits above the map, out of view once we scroll to it, so repeat it on the map
+    let hint = document.getElementById('pick-hint');
+    if (!hint) { hint = el('div', { id: 'pick-hint', class: 'pick-hint', role: 'status' }); wrap.appendChild(hint); }
+    hint.textContent = `Tap the map or a pin to set your ${which === 'from' ? 'start' : 'end'}.`;
+    wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  map.on('click', (ev) => {
+    if (!pickingFor) return;
+    const which = pickingFor;
+    stopPick();
+    setEnd(which, { text: 'Picked on map', kind: 'point', lat: ev.latlng.lat, lng: ev.latlng.lng, label: 'Picked on map' }, true);
   });
 
-  document.addEventListener('nyc:stories-loaded', onStoriesLoaded);
-
-  if (window.__nycGetEra && window.__nycGetEra() !== 'today') {
-    enterEra();
+  // The year's pins are on the map before Go: while picking, a pin means "this place", not "open its card".
+  function pickPin(ev) {
+    if (!pickingFor || (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ')) return;
+    const pin = ev.target.closest('[data-testid="story-pin"]');
+    const place = pin && placeOf(pin.getAttribute('data-point-id'));
+    if (!place) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const which = pickingFor;
+    stopPick();
+    setEnd(which, { text: place.name, kind: 'place', id: place.id, label: place.name }, true);
   }
+  ['click', 'keydown'].forEach((type) => document.getElementById('story-overlay').addEventListener(type, pickPin, true));
+
+  // ---- Go
+  async function go(confirmed) {
+    acts += 1;
+    if (waiting.from || waiting.to) {
+      goAsked = true;
+      ui.message.textContent = 'Still finding your location. Wait a moment, or type a place.';
+      return;
+    }
+    previewSeq += 1; // no late preview may rebuild the box after Go
+    changed();
+    const my = runId;
+    ui.message.textContent = 'Making your route...';
+    const slow = setTimeout(() => { if (my === runId && ui) ui.slow.textContent = 'Weak signal can make this slow.'; }, 6000);
+    try { await makeRoute(confirmed, my); } finally {
+      clearTimeout(slow);
+      if (my === runId && ui) ui.slow.textContent = '';
+    }
+  }
+  async function makeRoute(confirmed, my) {
+    // Everything Go needs is asked for together; a file that failed before is asked for again.
+    const stories = groups().length ? null : window.__nycLoadStories();
+    let G; let O;
+    try { [G, O] = await Promise.all([ensureGraph(), ensureOutline()]); } catch (e) {
+      if (my === runId) ui.message.textContent = 'The map could not load. Check your signal, then press Go again.';
+      return;
+    }
+    await stories;
+    if (my !== runId) return;
+    if (!groups().length) { ui.message.textContent = 'Points of interest could not load. Check your signal, then press Go again.'; return; }
+    settlePlaces();
+    // Resolve typed text that has not been resolved yet (or a place name in a new year).
+    for (const which of ['from', 'to']) {
+      const e = ends[which];
+      if (e.kind === 'place' && !groups().some((g) => g.id === e.id)) { e.kind = null; e.id = null; }
+      if (!e.kind) {
+        if (!e.text.trim()) { ui.message.textContent = 'Pick a From and a To.'; return; }
+        const r = await resolveText(e.text);
+        if (my !== runId) return;
+        if (r.status === 'one') {
+          Object.assign(e, { kind: r.items[0].kind, id: r.items[0].id || null, lat: r.items[0].lat ?? null, lng: r.items[0].lng ?? null, label: r.items[0].label });
+          if (e.kind === 'place') e.place = placeOf(e.id);
+          ui[which].status.textContent = `Using: ${e.label}`;
+          drawEndMarker(which);
+          clear(ui[which].choices);
+        } else if (r.status === 'choices') {
+          showChoices(which, r.items, r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : 'Which one?');
+          ui.message.textContent = `Pick one of the choices for ${sideName(which)}.`;
+          return;
+        } else if (r.status === 'loading-failed') {
+          ui.message.textContent = loadFailText(r);
+          return;
+        } else {
+          const why = r.reason === 'outside' || r.reason === 'far' ? badSpot(r.reason)
+            : `We couldn't place that ${r.reason === 'unknown' ? 'name' : 'address'}. ${TRY_HINT}`;
+          ui.message.textContent = `${sideName(which)}: ${why}`;
+          return;
+        }
+      }
+    }
+    // Check point ends
+    const needConfirm = [];
+    const snaps = [];
+    for (const which of ['from', 'to']) {
+      const e = ends[which];
+      if (e.kind !== 'point') continue;
+      const c = R.checkPoint(W, G, O, e.lat, e.lng);
+      if (!c.ok) { ui.message.textContent = `${sideName(which)}: ${badSpot(c.reason)}`; return; }
+      snaps.push(c.snap);
+      if (c.confirm && !e.confirmed) needConfirm.push([which, Math.round(c.snap.metres)]);
+    }
+    snaps.forEach((p) => snapMarkers.push(L.circleMarker([p.lat, p.lng], { radius: 4, color: '#555', weight: 2 }).addTo(map)));
+    if (needConfirm.length && !confirmed) {
+      ui.message.textContent = needConfirm.map(([w, m]) => `${w === 'from' ? 'From' : 'To'} is ${m} m from the nearest street.`).join(' ') + ' Start from the street point shown?';
+      ui.confirm.hidden = false;
+      return;
+    }
+    needConfirm.forEach(([w]) => { ends[w].confirmed = true; });
+    const result = R.route(W, G, groups(), endFor('from'), endFor('to'));
+    if (my !== runId) return;
+    if (!result.ok) {
+      ui.message.textContent = result.reason === 'same-place' || result.reason === 'same-point'
+        ? 'From and To are the same spot. Pick two different places.' : 'No route found between these places.';
+      return;
+    }
+    routeLine = L.polyline(result.line, { color: '#b5651d', weight: 5, opacity: 0.85, interactive: false }).addTo(map);
+    const lineEl = routeLine.getElement(); if (lineEl) lineEl.setAttribute('data-testid', 'walk-line');
+    const box = routeLine.getBounds();
+    ['from', 'to'].forEach((w) => { const e = ends[w]; if (e.kind === 'point') box.extend([e.lat, e.lng]); });
+    if (!shownTags.size) fillInterests(result.interestCounts, result.stops); // Go was quicker than the preview
+    const shown = showResult(result);
+    shown.storyPlaceIds.forEach((id) => { const g = result.byId.get(id); box.extend([g.lat, g.lng]); });
+    map.fitBounds(box, { padding: [32, 32], maxZoom: 17 });
+    lastResult = result;
+    ui.clearBtn.hidden = false;
+    document.getElementById('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function showResult(route) {
+    const goPicks = [...picked].filter((t) => shownTags.has(t));
+    const shown = R.arrange(W, route, goPicks);
+    renderRows(shown.rows);
+    if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(shown.storyPlaceIds, shown.quietIds);
+    const n = shown.storyPlaceIds.length;
+    if (!n) ui.message.textContent = 'No points of interest on this route yet. Try another start or end.';
+    else if (shown.mode === 'sort' && shown.quietIds.length) ui.message.textContent = `${shown.matchCount} of ${n} places on this route match and come first. The numbers show walking order.`;
+    else ui.message.textContent = `${n} ${n === 1 ? 'place' : 'places'} near this route`;
+    return shown;
+  }
+  // Interest tap: same route, only the list and pins follow. An open card stays open.
+  function refilter() { if (lastResult) showResult(lastResult); }
+  const endFor = (w) => (ends[w].kind === 'place' ? { kind: 'place', id: ends[w].id } : { kind: 'point', lat: ends[w].lat, lng: ends[w].lng });
+
+  function renderRows(rows) {
+    clear(ui.list);
+    rows.forEach((row) => {
+      const key = `${row.id}|${row.isStory}`;
+      const li = rowCache.get(key) || newRow(row);
+      rowCache.set(key, li);
+      li.value = row.position;
+      li.className = row.quiet ? 'walk-quiet' : row.match ? 'walk-match' : '';
+      ui.list.appendChild(li);
+    });
+  }
+  function newRow(row) {
+    const li = el('li');
+    const prefix = row.role === 'start' ? 'Start: ' : row.role === 'end' ? 'End: ' : '';
+    const name = row.name || ends[row.role === 'start' ? 'from' : 'to'].label || 'your point';
+    if (row.isStory) {
+      const b = el('button', { type: 'button', 'data-testid': 'walk-item', 'data-point-id': row.id }, `${prefix}${name}, ${row.count === 1 ? '1 point of interest' : `${row.count} points of interest`}`);
+      b.addEventListener('click', () => window.__nycOpenStoryGroup && window.__nycOpenStoryGroup(row.id, b));
+      li.appendChild(b);
+    } else {
+      li.appendChild(el('span', { 'data-testid': 'walk-endpoint', 'data-point-id': row.id }, `${prefix}${name}`));
+    }
+    return li;
+  }
+
+  // ---- panel
+  function endBlock(which, labelText) {
+    const wrap = el('div', { class: 'end-block' });
+    const label = el('label', { for: `walk-${which}` }, labelText);
+    const input = el('input', { id: `walk-${which}`, 'data-testid': `walk-${which}`, type: 'text', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
+      placeholder: 'Address, corner or place' });
+    input.value = ends[which].text;
+    input.addEventListener('input', () => onType(which));
+    const buttons = el('div', { class: 'end-buttons' });
+    const loc = el('button', { type: 'button', 'data-testid': `walk-${which}-locate` }, 'My location');
+    loc.addEventListener('click', () => locate(which));
+    const pick = el('button', { type: 'button', 'data-testid': `walk-${which}-pick` }, 'Pick on map');
+    pick.addEventListener('click', () => startPick(which));
+    buttons.appendChild(loc); buttons.appendChild(pick);
+    const status = el('div', { 'data-testid': `walk-${which}-status`, 'aria-live': 'polite', class: 'end-status' });
+    status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
+    const choices = el('div', { 'data-testid': `walk-${which}-choices`, class: 'choices' });
+    [label, input, buttons, status, choices].forEach((n) => wrap.appendChild(n));
+    return { wrap, input, status, choices };
+  }
+
+  function buildPanel() {
+    const mapWrap = document.getElementById('map-wrap');
+    panel = el('section', { 'data-testid': 'walk-panel', 'aria-labelledby': 'walk-title' });
+    panel.appendChild(el('h2', { id: 'walk-title' }, `Make a route, ${window.__nycEraLabel(window.__nycGetEra())}`));
+    // From and To first (like a maps app), then interests
+    const from = endBlock('from', 'From');
+    const to = endBlock('to', 'To');
+    panel.appendChild(from.wrap); panel.appendChild(to.wrap);
+    const interestBox = el('div', { role: 'group', 'aria-labelledby': 'walk-interests-title', 'data-testid': 'walk-interests', class: 'interest-box' });
+    interestBox.appendChild(el('p', { id: 'walk-interests-title' }, 'Interests on this route (pick any, then Go)'));
+    const interestNote = el('p', { 'data-testid': 'walk-interest-note', class: 'interest-note', 'aria-live': 'polite' }, NOTE_SET);
+    interestBox.appendChild(interestNote);
+    const interestList = el('div', { class: 'interest-list' });
+    interestBox.appendChild(interestList);
+    panel.appendChild(interestBox);
+    panel.appendChild(el('p', { class: 'privacy' }, 'Your location and what you type stay on your device. Map pictures come from OpenStreetMap, so it sees which part of the map you view.'));
+    const goBtn = el('button', { type: 'button', 'data-testid': 'walk-go' }, 'Go');
+    goBtn.addEventListener('click', () => go(false));
+    const confirm = el('button', { type: 'button', 'data-testid': 'walk-confirm' }, 'Yes, start from the street point');
+    confirm.hidden = true;
+    confirm.addEventListener('click', () => { goBtn.focus({ preventScroll: true }); go(true); });
+    const clearBtn = el('button', { type: 'button', 'data-testid': 'walk-show-all' }, 'Clear route');
+    clearBtn.hidden = true;
+    clearBtn.addEventListener('click', () => { if (changed()) goHome(); goBtn.focus({ preventScroll: true }); });
+    const message = el('div', { 'data-testid': 'walk-message', 'aria-live': 'polite' });
+    const slow = el('div', { 'data-testid': 'walk-slow', class: 'interest-note', 'aria-live': 'polite' });
+    const list = el('ol', { 'data-testid': 'walk-list' });
+    [goBtn, confirm, message, slow].forEach((n) => panel.appendChild(n));
+    mapWrap.parentNode.insertBefore(panel, mapWrap);
+    results = el('section', { class: 'walk-results', 'aria-label': 'Your route' });
+    [list, clearBtn].forEach((n) => results.appendChild(n));
+    mapWrap.parentNode.insertBefore(results, mapWrap.nextSibling);
+    ui = { from, to, message, slow, list, confirm, clearBtn, interestList, interestBox, interestNote, goBtn };
+    ['from', 'to'].forEach(drawEndMarker);
+  }
+
+  const labelFor = (slug) => (W.INTEREST_LABELS && W.INTEREST_LABELS[slug]) || slug;
+  // Buttons for the interests on the route between the current ends; 1 or more are shown
+  function fillInterests(counts, storyPlaces) {
+    clear(ui.interestList);
+    const tags = Object.keys(counts || {});
+    shownTags = new Set(tags);
+    [...picked].forEach((t) => { if (!shownTags.has(t)) picked.delete(t); });
+    if (!tags.length) {
+      ui.interestNote.textContent = storyPlaces ? 'No interest tags on this route yet. Press Go to see its points of interest.' : 'No points of interest on this route yet. Try another start or end.';
+      return;
+    }
+    ui.interestNote.textContent = '';
+    tags.sort((a, b) => labelFor(a).localeCompare(labelFor(b))).forEach((tag) => {
+      const n = counts[tag];
+      const b = el('button', { type: 'button', 'data-testid': 'walk-interest', 'data-tag': tag, 'aria-pressed': picked.has(tag) ? 'true' : 'false' },
+        `${labelFor(tag)} (${n} ${n === 1 ? 'place' : 'places'})`);
+      b.addEventListener('click', () => {
+        if (picked.has(tag)) picked.delete(tag); else picked.add(tag);
+        b.setAttribute('aria-pressed', picked.has(tag) ? 'true' : 'false');
+        refilter(); // after Go: same route, re-filtered in place; before Go: just a pick
+      });
+      ui.interestList.appendChild(b);
+    });
+  }
+
+  // Every year change builds the panel again; From and To stay. Today has no panel and nothing of the route maker's on its map.
+  function onEra() {
+    if (changed()) goHome();
+    endsChanged();
+    ['from', 'to'].forEach((w) => {
+      const e = ends[w];
+      if (!e.kind && !e.place) e.place = e.seen;
+      if (e.place) Object.assign(e, { kind: null, id: null, lat: null, lng: null, label: '', confirmed: false }); // settled again once the new year's places load
+    });
+    [panel, results].forEach((node) => { if (node) node.remove(); });
+    panel = null; ui = null; results = null;
+    if (!inStoryYears()) {
+      ['from', 'to'].forEach((w) => {
+        dropLocate(w);
+        clearTimeout(suggestTimer[w]);
+        if (endMarkers[w]) { map.removeLayer(endMarkers[w]); endMarkers[w] = null; }
+      });
+      return;
+    }
+    buildPanel();
+    ['from', 'to'].forEach((w) => { if (ends[w].text.trim() && !ends[w].kind) ui[w].status.textContent = 'Press Go to use this for the new year.'; if (waiting[w]) ui[w].status.textContent = FINDING; });
+    // While the new year's points of interest load, say so; nyc:stories-failed says when they did not arrive
+    if (ends.from.text.trim() && ends.to.text.trim()) setInterestNote('Loading...');
+    [ensureGraph, ensureCorners, ensureOutline].forEach((load) => load().catch(() => {})); // Go asks again and says so
+  }
+  window.__nycOnEra(onEra);
+  document.addEventListener('nyc:stories-loaded', () => preview(false));
+  document.addEventListener('nyc:stories-failed', () => setInterestNote('Points of interest could not load. Check your signal, then press Go.'));
+  if (inStoryYears()) onEra();
 })();

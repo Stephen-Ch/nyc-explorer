@@ -24,3 +24,45 @@
 .story-clip { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; margin: 0.3rem 0; }
 [data-testid="story-link"] { color: #0b5394; font-size: 0.9rem; font-weight: 600; }
 [data-testid="story-attribution"] { font-size: 0.72rem; font-style: italic; color: #6b6b6b; border-top: 1px solid #eadfcb; margin-top: 0.8rem; padding-top: 0.6rem; }
+
+/* ---- The story years (body.story-years, set by home.js). Today's controls step aside; nothing here touches Today's page. */
+body.story-years { margin: 0; padding: 0.75rem; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; background: #faf8f3; }
+@media (min-width: 900px) { body.story-years { max-width: 900px; margin: 0 auto; } }
+body.story-years #route-inputs, body.story-years #geo-typeahead, body.story-years #geo-to-typeahead, body.story-years label[for="search-input"], body.story-years #search-input, body.story-years [data-testid="poi-error"], body.story-years #poi-list, body.story-years #route-msg, body.story-years [data-testid="dir-status"], body.story-years [data-testid="turn-list"], body.story-years #route-steps { display: none !important; }
+body.story-years > h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+body.story-years #era-select { font: inherit; min-width: 8rem; min-height: 44px; }
+body.story-years #map-wrap { margin-top: 0.6rem; }
+body.story-years #map { height: 55vh !important; min-height: 260px; border-radius: 6px; }
+
+[data-testid="walk-panel"], [data-testid="walk-panel"] *, .walk-results, .walk-results * { box-sizing: border-box; }
+[data-testid="walk-panel"] h2 { font-size: 1.1rem; margin: 0.5rem 0 0.25rem; }
+[data-testid="walk-panel"] [hidden], .walk-results [hidden] { display: none; }
+[data-testid="walk-panel"] button, .walk-results button { font: inherit; color: inherit; min-height: 44px; cursor: pointer; } /* color: iPhone Safari paints button text blue unless told */
+[data-testid="walk-panel"] label { display: block; font-weight: 600; }
+[data-testid="walk-panel"] input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 1px solid #767676; border-radius: 6px; }
+[data-testid="walk-panel"] :focus-visible, .walk-results :focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+.end-block { margin-top: 0.6rem; padding: 0.4rem; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+.end-buttons { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+.end-buttons button { flex: 1; background: #fff; border: 1px solid #b5651d; border-radius: 6px; }
+.end-status { font-size: 0.9rem; color: #2e5d1e; min-height: 1.2em; margin-top: 0.2rem; }
+.choices { display: flex; flex-direction: column; gap: 0.3rem; }
+.choices-head { margin: 0.3rem 0 0; font-size: 0.9rem; font-weight: 600; }
+.choices button { text-align: left; background: #f3efe6; border: 1px solid #ccc; border-radius: 6px; padding: 0.3rem 0.6rem; }
+/* Fixed height, so Go never moves as buttons come and go; the shadows show there is more to scroll to. */
+.interest-box { margin-top: 0.6rem; height: 11rem; overflow-y: auto; border: 1px solid #e3dccd; border-radius: 6px; padding: 0 0.4rem; background: linear-gradient(#fff 30%, rgba(255,255,255,0)) top / 100% 1.6rem no-repeat local, linear-gradient(rgba(255,255,255,0), #fff 70%) bottom / 100% 1.6rem no-repeat local, radial-gradient(farthest-side at 50% 0, rgba(0,0,0,0.35), rgba(0,0,0,0)) top / 100% 0.7rem no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,0.35), rgba(0,0,0,0)) bottom / 100% 0.7rem no-repeat scroll; background-color: #fff; }
+.interest-note { margin: 0.2rem 0; font-size: 0.9rem; color: #555; }
+.interest-list { display: flex; flex-wrap: wrap; gap: 0.3rem; padding-bottom: 0.4rem; }
+[data-testid="walk-panel"] [data-testid="walk-interest"] { min-height: 40px; border: 1px solid #b5651d; background: #fff; border-radius: 20px; padding: 0 0.7rem; }
+[data-testid="walk-panel"] [data-testid="walk-interest"][aria-pressed="true"] { background: #a4570f; color: #fff; }
+.privacy { font-size: 0.72rem; font-style: italic; color: #555; margin: 0.6rem 0 0.2rem; }
+[data-testid="walk-panel"] [data-testid="walk-go"] { width: 100%; margin-top: 0.5rem; background: #a4570f; color: #fff; border: 0; border-radius: 6px; font-weight: 600; }
+[data-testid="walk-panel"] [data-testid="walk-confirm"] { width: 100%; margin-top: 0.4rem; background: #fff; border: 2px solid #b5651d; border-radius: 6px; font-weight: 600; }
+[data-testid="walk-message"] { margin: 0.4rem 0; font-weight: 600; }
+.walk-results [data-testid="walk-list"] { padding-left: 1.9rem; margin: 0.6rem 0; }
+.walk-results [data-testid="walk-item"] { display: block; width: 100%; text-align: left; background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0.2rem 0; }
+.walk-results .walk-match { background: #f7ead8; border-radius: 6px; font-weight: 600; }
+.walk-results .walk-quiet { font-size: 0.92rem; }
+.walk-results .walk-quiet [data-testid="walk-item"] { color: #4d6272; }
+.walk-results [data-testid="walk-show-all"] { width: 100%; background: #fff; border: 1px solid #767676; border-radius: 6px; }
+.pick-hint { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 1rem); background: #2b2116; color: #fff; padding: 0.45rem 0.9rem; border-radius: 18px; font-weight: 600; font-size: 0.95rem; box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none; }
+body.walk-picking #map { cursor: crosshair; }

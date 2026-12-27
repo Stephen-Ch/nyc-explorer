@@ -211,9 +211,8 @@ test.describe('Panel plan 3 — the Today line shows only in Today', () => {
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(12);
     await expect(line(page)).toHaveCount(0);
     await expect(dots(page)).toHaveCount(0);
-    const options = await page.getByTestId('walk-from').locator('option').evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value).filter(Boolean));
-    await page.getByTestId('walk-from').selectOption(options[0]);
-    await page.getByTestId('walk-to').selectOption(options[options.length - 1]);
+    await page.getByTestId('walk-from').fill('Astor Hall');
+    await page.getByTestId('walk-to').fill('Knickerbocker');
     await page.getByTestId('walk-go').click();
     await expect(page.getByTestId('walk-item').first()).toBeVisible();
     await page.evaluate(() => {

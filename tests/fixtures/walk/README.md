@@ -12,7 +12,7 @@ Delmonico Room (-145, 80), Echo Hall (-230, 120), Fable House (-170, 120), Grang
 Hudson Hotel (150, 7), Irving Place Inn (50, -30), Jumel House (0, 0), Knickerbocker (195, 260),
 Lafayette Hall (240, 200).
 
-Expected walks (near = 50 m):
+Expected walks (near = 50 m, walk-core's own; the route maker reaches 100 m, which adds Delmonico to walks 1 and 2):
 1. Astor -> Bowery, up avenue x=-200: Cooper 40 m; Grange, Echo, Fable level at y=120 (within 1 m),
    so nearer first (Grange 10 m), then Echo and Fable (both 30 m) by name. Delmonico 55 m: not listed.
 2. Astor -> Hudson, north to y=0 then east (450 m, only shortest): Cooper 40 m off the street,
