@@ -98,30 +98,34 @@ def surfaces(parts, pictured):
 
 
 def leaves(parts, info):
-    """Light shines through leaves. If this can't be made, the plain leaves stay."""
+    """Light shines through leaves; horses and faces hardly shine. If one of these can't be made, the plain surface stays."""
     lib, tools = unreal.MaterialEditingLibrary, unreal.AssetToolsHelpers.get_asset_tools()
     for name, d in info.items():
         def make():
             users = [(m, i) for m in parts.values() for i in range(m.get_num_sections(0)) if m.get_material(i) and re.sub(r'^MI?_', '', m.get_material(i).get_name()) == name]
-            pic = next(v for v in lib.get_material_used_textures(users[0][0].get_material(users[0][1])) if v and name in v.get_name())
+            pic = next(v for v in lib.get_material_used_textures(users[0][0].get_material(users[0][1])) if v and d.get('pic', name) in v.get_name())
             m = tools.create_asset('Leaf_' + name, '/Game/Leaves_' + B.S['stamp'], unreal.Material, unreal.MaterialFactoryNew())
             m.set_editor_property('two_sided', True)
-            m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+            if 'through' in d:
+                m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
             t = lib.create_material_expression(m, unreal.MaterialExpressionTextureSample, -600, 0)
             t.set_editor_property('texture', pic)
-            for prop, k in ((unreal.MaterialProperty.MP_BASE_COLOR, d['front']), (unreal.MaterialProperty.MP_SUBSURFACE_COLOR, d['through'])):
+            if 'shine' in d and not lib.connect_material_property(t, 'RGB', unreal.MaterialProperty.MP_BASE_COLOR):
+                raise RuntimeError('not connected')
+            for prop, k in ((unreal.MaterialProperty.MP_BASE_COLOR, d['front']), (unreal.MaterialProperty.MP_SUBSURFACE_COLOR, d['through'])) if 'through' in d else ():
                 c = lib.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -600, 300)
                 c.set_editor_property('constant', unreal.LinearColor(*k, 1.0))
                 x = lib.create_material_expression(m, unreal.MaterialExpressionMultiply, -300, 0)
                 if not (lib.connect_material_expressions(t, 'RGB', x, 'A') and lib.connect_material_expressions(c, '', x, 'B') and lib.connect_material_property(x, '', prop)):
                     raise RuntimeError('not connected')
-            r = lib.create_material_expression(m, unreal.MaterialExpressionConstant, -300, 500)
-            r.set_editor_property('r', 0.5)
-            lib.connect_material_property(r, '', unreal.MaterialProperty.MP_ROUGHNESS)
+            for prop, k in ((unreal.MaterialProperty.MP_ROUGHNESS, d.get('rough', .5)), (unreal.MaterialProperty.MP_SPECULAR, .5 * d.get('shine', 1.))):
+                r = lib.create_material_expression(m, unreal.MaterialExpressionConstant, -300, 500)
+                r.set_editor_property('r', k)
+                lib.connect_material_property(r, '', prop)
             lib.recompile_material(m)
             for q, i in users:
                 q.set_material(i, m)
-        soft('leaves ' + name, make)
+        soft('surface ' + name, make)
 
 
 def light(J, folder):

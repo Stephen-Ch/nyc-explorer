@@ -41,7 +41,7 @@ else:
         bpy.data.objects.remove(o)
     for m in bpy.data.materials:                            # light through leaves, as square_batch.py makes it in Unreal
         d = J['leaves'].get(m.name)
-        if d:
+        if d and 'share' in d:
             t, P_ = m.node_tree, P.shader(m)
             tr, mx, hs = t.nodes.new('ShaderNodeBsdfTranslucent'), t.nodes.new('ShaderNodeMixShader'), t.nodes.new('ShaderNodeHueSaturation')
             for i, x in enumerate(d['hue']):

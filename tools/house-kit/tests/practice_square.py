@@ -18,7 +18,7 @@ import go
 import square
 
 go.POLL, square.LIMIT = .2, {'import': 20., 'first': 8., 'next': 8.}
-square.Square.side = 512
+square.Square.side, square.WAIT, square.ROOM = 512, 1., 1e6
 sys.modules['__main__'].go = go
 bad = 0
 
@@ -46,7 +46,7 @@ def tiny(folder):
     M.save(folder + '/models.glb')
     b = lambda q: [float(x) for x in (*q[..., :3].reshape(-1, 3).min(0), *q[..., :3].reshape(-1, 3).max(0))]
     m = [1, 0, 0, 5, 0, 1, 0, 5, 0, 0, 1, 3, 0, 0, 0, 1]
-    json.dump(dict(test=dict(t_ball=b(c)), test_at=[0, -4, 1], at=[0, 0, 1.8], middle=80.3, pictured=['brick', 'MAN'], leaves={}, sizes=dict(s_wall=b(c), s_plain=b(c + 3), m_MAN=b(c * 2)), places=dict(m_MAN=[[1, 2, 0, 30, 1], [4, 2, 0, -90, 1]]),
+    json.dump(dict(test=dict(t_ball=b(c)), test_at=[0, -4, 1], at=[0, 0, 1.8], middle=80.3, pictured=['brick', 'MAN'], leaves=dict(MAN=dict(pic='m_MAN_c', rough=.7, shine=.07), brick=dict(pic='b', front=[.5] * 3, through=[.5] * 3)), sizes=dict(s_wall=b(c), s_plain=b(c + 3), m_MAN=b(c * 2)), places=dict(m_MAN=[[1, 2, 0, 30, 1], [4, 2, 0, -90, 1]]),
                    lamps=[dict(name='l', watts=100, color=[1, 1, 1], size=[1, 1], matrix=m)], sun=dict(power=5.2, color=[1, .9, .8], angle=.05, to=[.6, -.5, .6245]), sky=dict(power=.75)), open(folder + '/scene.json', 'w'))
     open(folder + '/sky.hdr', 'w').write('x')
 
@@ -76,7 +76,7 @@ zp = work + '/pack.zip'
 with zipfile.ZipFile(zp, 'w', zipfile.ZIP_LZMA) as z:
     for f in os.listdir(work + '/tiny'):
         z.write(work + '/tiny/' + f, f)
-real = open(square.HERE + '/square-pack.txt').read() if os.path.exists(square.HERE + '/square-pack.txt') else ''
+real = open(square.HERE + '/square-pack.txt', 'rb').read() if os.path.exists(square.HERE + '/square-pack.txt') else b''
 
 
 def session(fault='', seconds=3000, name='square-pack.zip', spoil=False):
@@ -111,6 +111,7 @@ try:
         d = np.stack([np.sin(Y) * np.cos(P), np.cos(Y) * np.cos(P), np.sin(P)], -1)
         off = np.abs(a - d).max()
         say('every direction of the round picture is right (off by %.4f)' % off, off < .02)
+    say('leaves and dull surfaces are made', t.count('SET surface') == 2 and 'NOT SET surface' not in t, t[-3000:])
     for f, word in (('moved', 'out of place'), ('missing', 'parts missing')):
         s, t, e = session(f)
         say('%s: refused, nothing drawn, no second try' % f, word in t and 'PICTURE path_n' not in t and t.count(' START ') == 1 and len(s.sent) == 1, t[-2500:])
@@ -128,13 +129,17 @@ try:
         say(f + ': started once more, the other way is whole', way + ': 6 of 6' in t and t.count(' START ') == 2, t[-2500:])
     s, t, e = session(spoil=True)
     say('a broken file is refused before Unreal starts', 'not whole' in e and ' START ' not in t, t + e)
+    square.ROOM = 1e18
+    s, t, e = session()
+    say('a full disk is said before anything is unpacked', 'not enough room' in e and ' START ' not in t, t + e)
+    square.ROOM = 1e6
     s, t, e = session(name='other.zip')
     say('a missing file is said plainly', 'not on Vagon Files' in e, t + e)
     s, t, e = session(seconds=go.PACK_TIME + 1)
     say('out of time: stops and packs', 'SESSION u1 ENDS' in t and s.sent, t[-2500:])
 finally:
     if real:
-        open(square.HERE + '/square-pack.txt', 'w').write(real)
+        open(square.HERE + '/square-pack.txt', 'wb').write(real)     # byte for byte: the kit checks its own files
     else:
         os.remove(square.HERE + '/square-pack.txt')
 print('ALL PASS' if not bad else '%d FAILED' % bad)

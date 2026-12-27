@@ -21,9 +21,15 @@ GROUND = ('street', 'gravel', 'grass', 'bluestone', 'track_bed', 'rail', 'rail_r
 LYING = ('roof', 'slate', 'dung', 'straw', 'rubbish')       # surfaces that mostly lie flat
 BIG = ('brick', 'ashlar', 'plaster', 'paint_white', 'paint_drab', 'brownstone', 'marble', 'paint_stone', 'stone_', 'wood')
 PEOPLE = ('MAN', 'WOMAN', 'GIRL', 'BOY', 'KEEPER')
-CLEAR = {'glass': ((.02, .025, .03), .16, .03), 'shop_glass': ((.02, .025, .03), .10, .03), 'omni_glass': ((.02, .025, .03), .32, .04), 'lamp_glass': ((.7, .71, .64), .45, .1),
+CLEAR = {'glass': ((.3, .3, .31), .25, .03), 'shop_glass': ((.02, .025, .03), .10, .03), 'omni_glass': ((.02, .025, .03), .32, .04), 'lamp_glass': ((.7, .71, .64), .45, .1),
          'amber': ((.30, .10, .01), .75, .1), 'cobalt': ((.01, .03, .30), .75, .1), 'blue_water': ((.01, .10, .85), .8, .1), 'green_water': ((.01, .6, .1), .8, .1), 'pink_water': ((.95, .25, .45), .8, .1), 'red_water': ((.85, .01, .02), .8, .1)}
 base = lambda n: re.sub(r'\.\d+$', '', n)
+
+
+def dull(m):
+    """Horses and faces: a surface that hardly shines (IOR 1000 with a nearly black tint)"""
+    P = shader(m)
+    return bool(P) and P.inputs['IOR'].default_value > 10 and P.inputs['Specular Tint'].is_linked
 
 
 def out_of(m):
@@ -59,30 +65,12 @@ class Swap:
             t.links.new(a.outputs[0], e.inputs[0])
         else:
             i = P.inputs[what]
-            if what == 'Base Color' and P.inputs['IOR'].default_value > 10 and P.inputs['Specular Tint'].is_linked:
-                s.shiny(P, e)
-            elif i.is_linked:
+            if i.is_linked:
                 t.links.new(i.links[0].from_socket, e.inputs[0])
             else:
                 v = i.default_value
                 e.inputs[0].default_value = tuple(v) if hasattr(v, '__len__') else (v, v, v, 1)
         t.links.new(e.outputs[0], s.o.inputs[0])
-
-    def shiny(s, P, e):
-        """Horses and faces hardly shine (IOR 1000 with a nearly black tint). A plain surface adds a gray shine of about .035, so it is taken off the color first"""
-        t, i = s.t, P.inputs['Base Color']
-        less, floor, most = (t.nodes.new('ShaderNodeVectorMath') for _ in range(3))
-        s.made += [less, floor, most]
-        less.operation, floor.operation, most.operation = 'SUBTRACT', 'SCALE', 'MAXIMUM'
-        less.inputs[1].default_value, floor.inputs['Scale'].default_value = (.035,) * 3, .4
-        for q in (less, floor):
-            if i.is_linked:
-                t.links.new(i.links[0].from_socket, q.inputs[0])
-            else:
-                q.inputs[0].default_value = i.default_value[:3]
-        t.links.new(less.outputs[0], most.inputs[0])
-        t.links.new(floor.outputs[0], most.inputs[1])
-        t.links.new(most.outputs[0], e.inputs[0])
 
     def back(s):
         if s.old:
@@ -346,7 +334,7 @@ class Glb:
             s.pic[path] = len(s.tx) - 1
         return dict(index=s.pic[path])
 
-    def material(s, name, color=(1, 1, 1), alpha=1., rough=.8, metal=0., glow=None, pic=None, nor=None, orm=None, mode='OPAQUE'):
+    def material(s, name, color=(1, 1, 1), alpha=1., rough=.8, metal=0., glow=None, pic=None, nor=None, orm=None, mode='OPAQUE', shine=1.):
         name = re.sub(r'\W', '_', name)
         if name not in s.names:
             if pic:
@@ -366,6 +354,8 @@ class Glb:
                 m['emissiveFactor'] = [float(x / max(k, 1)) for x in glow]
                 if k > 1:
                     m['extensions'] = {'KHR_materials_emissive_strength': {'emissiveStrength': float(k)}}
+            if shine < 1:
+                m.setdefault('extensions', {})['KHR_materials_specular'] = {'specularFactor': shine}
             s.m.append(m)
             s.names[name] = len(s.m) - 1
         return s.names[name]
@@ -398,7 +388,7 @@ class Glb:
         s.no.append(dict(name=name, mesh=len(s.me) - 1))
 
     def save(s, path):
-        ext = ['KHR_materials_emissive_strength'] if any('extensions' in m for m in s.m) else []
+        ext = sorted({e for m in s.m for e in m.get('extensions', {})})
         j = dict(asset=dict(version='2.0', generator='square-unreal'), scene=0, scenes=[dict(nodes=list(range(len(s.no))))], nodes=s.no, meshes=s.me, materials=s.m, textures=s.tx, images=s.im,
                  samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)], accessors=s.a, bufferViews=s.v, buffers=[dict(byteLength=s.at)], **({'extensionsUsed': ext} if ext else {}))
         t = json.dumps({k: v for k, v in j.items() if v != []}, separators=(',', ':')).encode()
@@ -753,7 +743,11 @@ def pack(blend, out, at, folders, scale=1., redo='all', middle=0.):
         glow = np.array([base(q) == 'flame' for q in names])[mi]
         holes = np.array([bool(shader(bpy.data.materials[q]) and shader(bpy.data.materials[q]).inputs['Alpha'].is_linked) for q in names])[mi]
         f = '%s/m_%s' % (skin, n)
-        pr = [(c[~(clear | holes | glow)], B.material(n, pic=f + '_c.jpg', orm=f + '_r.jpg', rough=1))]
+        no = np.array([dull(bpy.data.materials[q]) for q in names])[mi] & ~(clear | holes | glow)
+        pr = [(c[~(clear | holes | glow | no)], B.material(n, pic=f + '_c.jpg', orm=f + '_r.jpg', rough=1))]
+        if no.any():
+            pr.append((c[no], B.material(n + '_dull', pic=f + '_c.jpg', rough=.7, shine=.07)))
+            leaves[n + '_dull'] = dict(pic='m_%s_c' % n, rough=.7, shine=.07)
         if holes.any():
             pr.append((c[holes], B.material(n + '_holes', pic=f + '_a.png', rough=.8, mode='MASK')))
         if glow.any():

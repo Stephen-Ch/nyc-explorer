@@ -80,7 +80,8 @@ u.InterchangeManager.create_source_data.side_effect = lambda p: p
 u.EditorAssetLibrary.list_assets.side_effect = lambda f, **k: ['/sky'] if 'Sky_' in f else [p for p in st['assets'] if p.startswith(f + '/')]
 u.load_asset.side_effect = lambda p: TextureCube() if p == '/sky' else st['assets'][p]
 u.EditorAssetLibrary.save_directory.side_effect = lambda *a, **k: False      # nothing is really kept, so a second start imports again
-u.MaterialEditingLibrary.get_material_used_textures.side_effect = lambda m: [MagicMock()] if getattr(m, 'pic', True) else []
+u.AssetToolsHelpers.get_asset_tools.return_value.create_asset.side_effect = lambda name, *a: MagicMock(get_name=lambda: name)
+u.MaterialEditingLibrary.get_material_used_textures.side_effect = lambda m: [MagicMock(get_name=lambda: 'm_MAN_c b')] if getattr(m, 'pic', True) else []
 u.SystemLibrary.quit_editor.side_effect = lambda: st.update(quit=True)
 u.register_slate_post_tick_callback.side_effect = lambda f: st.update(cb=f) or 1
 

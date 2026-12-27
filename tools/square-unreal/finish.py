@@ -41,6 +41,12 @@ def far(pack, at, out, w, trial=''):
     t.links.new(s.outputs['Value'], e.inputs['Strength'])
     t.links.new(e.outputs[0], o.inputs[0])
     S.view_layers[0].material_override = m
+    S.render.use_persistent_data = False
+    for q in list(bpy.data.materials):                     # no surface pictures are needed for distances, and they fill the memory
+        if q != m:
+            bpy.data.materials.remove(q)
+    for q in list(bpy.data.images):
+        bpy.data.images.remove(q)
     S.world = None
     for q in bpy.data.objects:
         if q.type == 'LIGHT' or q.name.startswith('s_water'):
@@ -63,16 +69,14 @@ def sky_round(pack, w, middle):
     """The turned sky picture seen from the middle direction, as a round picture"""
     a = plain(pack + '/sky.hdr')
     h0, w0 = a.shape[:2]
-    # Blender's round sky: its middle column looks along -y (compass 180), and columns run clockwise like ours
-    x = ((np.arange(w) + .5) / w - .5 + (middle - J_SOUTH) / 360 + .5) % 1 * w0 - .5
+    # Blender's round sky: its middle column looks east (compass 90), and columns run clockwise like ours
+    x = ((np.arange(w) + .5) / w - .5 + (middle - 90) / 360 + .5) % 1 * w0 - .5
     y = np.clip((np.arange(w // 2) + .5) / (w // 2) * h0 - .5, 0, h0 - 1.001)
     i, j = np.floor(y).astype(int), np.floor(x).astype(int)
     v, u = (y - i)[:, None, None], (x - j)[None, :, None]
     q = lambda r, c: a[r][:, c % w0]
     return (q(i, j) * (1 - u) + q(i, j + 1) * u) * (1 - v) + (q(i + 1, j) * (1 - u) + q(i + 1, j + 1) * u) * v
 
-
-J_SOUTH = 180.
 
 
 def toned(a, out, stops):

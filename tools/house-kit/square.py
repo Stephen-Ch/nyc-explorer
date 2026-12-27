@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import sys
 import time
 import zipfile
@@ -17,6 +18,9 @@ WIDE = 100.
 WAYS = ('path', 'lumen')                                         # the exact light first: it is the one like our own drawing
 START = 1500.                                                   # ray tracing makes Unreal build more on its first start than the house project did
 LIMIT = {'import': 1200., 'first': 900., 'next': 420.}          # seconds for one import, for a way's first pictures (shaders are built then), for the others
+
+WAIT = 180.                                                    # seconds for the file to appear on the Vagon Files drive after the computer is switched on
+ROOM = 12e9                                                   # bytes that must be free: unpacked files, what Unreal makes of them, pictures
 
 
 def read(path):
@@ -129,6 +133,12 @@ class Square(go.Session):
         if os.path.exists(to + '/ready.txt'):
             s.log('SQUARE already here')
             return to
+        free, since = shutil.disk_usage(s.root).free, time.time()
+        s.log('DISK %.0f GB free' % (free / 1e9))
+        if free < ROOM:
+            raise RuntimeError('not enough room on the disk')
+        while not any(os.path.exists(os.path.join(d, name)) for d in [s.root] + s.places_out()) and time.time() - since < WAIT:
+            time.sleep(min(5., WAIT))
         for d in [s.root] + s.places_out():
             p = os.path.join(d, name)
             if not os.path.exists(p):
