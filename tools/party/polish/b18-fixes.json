@@ -1,5 +1,5 @@
 {
- "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area). | b23 (Dec 24): \"NYC Landmarks Preservation Commission\" written out in ST418 and B2-K048487 (Stephen: no \"NYC\" anywhere, 15:04Z). | b24 adds overstatement-check fixes ST553, ST657, ST811 (Stephen \"Yes, all 12\" Dec 24 20:07Z; research/overstatement-check/party-wording-changes.json). ST418 held: it reverses the b18 fix. | b26 adds live-map corrections ST666 ST733 ST782 ST537 BV-12 BV-06 (Stephen \"ll ok\" Dec 26 9:07am ET; plans/live-map-corrections/corrections.json).",
+ "note": "b18: Stephen \"Yes, all 10\" Dec 23 12:48Z (plans/nye-demo/b18/proposed-fixes.md). Each old must occur exactly once in that field of the live b17b text; applied after factfix. | b19 adds (Stephen \"Yes, all 4\" Dec 23 16:16Z; research/what-happened-next/final/card-fixes-2.json): ST856 $95, ST517 name, ST843 Harry, drop B2-K467c53 (Times correction: 25th St, outside the area). | b23 (Dec 24): \"NYC Landmarks Preservation Commission\" written out in ST418 and B2-K048487 (Stephen: no \"NYC\" anywhere, 15:04Z). | b24 adds overstatement-check fixes ST553, ST657, ST811 (Stephen \"Yes, all 12\" Dec 24 20:07Z; research/overstatement-check/party-wording-changes.json). ST418 held: it reverses the b18 fix. | b26 adds live-map corrections ST666 ST733 ST782 ST537 BV-12 BV-06 (Stephen \"ll ok\" Dec 26 9:07am ET; plans/live-map-corrections/corrections.json). | b29 adds corrections-2 BV-06 hook + ST410 hook (Stephen \"Yes, both\" Dec 27 9:14am ET), ST410 source_label gains the Jewish Encyclopedia.",
  "fixes": [
   {
    "id": "ST773",
@@ -270,6 +270,24 @@
    "where": "link_label",
    "old": "See the issue (Internet Archive)",
    "new": "See the book (Internet Archive)"
+  },
+  {
+   "id": "BV-06",
+   "where": "hook",
+   "old": "On February 4, 1887, a Native American student at the Academy of Music made a New York audience laugh at the claim that Native Americans should be wiped out.",
+   "new": "On February 4, 1887, at the Academy of Music, a Native American student answered the claim that Native Americans should be wiped out, and his reply made the audience laugh."
+  },
+  {
+   "id": "ST410",
+   "where": "hook",
+   "old": "Felix Adler, whose Ethical Culture a 1961 Supreme Court opinion lists among religions in this country, was advertised to lecture on Good God at Chickering Hall on 20 March 1881.",
+   "new": "Felix Adler, a rabbi's son, founded Ethical Culture, a movement to live rightly without requiring any religious belief. He was advertised to lecture at Chickering Hall on 20 March 1881. His subject: \"Good God.\""
+  },
+  {
+   "id": "ST410",
+   "where": "source_label",
+   "old": "New-York Tribune, 1881-03-19, page 3 (religious notices column)",
+   "new": "New-York Tribune, 1881-03-19, page 3 (religious notices column); Jewish Encyclopedia, \"Adler, Felix\""
   }
  ],
  "drop": [

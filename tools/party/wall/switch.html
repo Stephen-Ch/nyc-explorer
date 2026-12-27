@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Party map switch</title><style>
+body{margin:0;background:#18222b;color:#fff;font:19px/1.45 Georgia,serif}main{max-width:460px;margin:auto;padding:40px 20px}#big{font-size:76px;font-weight:700;line-height:1}#line{min-height:56px;margin:8px 0 20px}button{display:block;width:100%;min-height:64px;font:700 21px Georgia,serif;color:#fff;background:#a8322a;border:0;border-radius:4px;margin:12px 0}button[hidden],#code[hidden]{display:none}button:disabled{opacity:.5}#code{overflow-wrap:anywhere;font:16px monospace;background:#0e151b;padding:12px;user-select:all}</style></head><body><main><div id="big">…</div><p id="line" role="status">Looking…</p><button id="b" hidden></button><button id="b2" hidden></button><p id="code" hidden></p></main><script>{
+const $=i=>document.getElementById(i),b=$('b'),b2=$('b2');let rev=0,key=null;try{key=localStorage.getItem('party-key')}catch{}
+const hex=a=>[...new Uint8Array(a)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const show=(big,line,label,act,label2,act2)=>{$('big').textContent=big;$('line').textContent=line;b.hidden=!label;b.disabled=false;if(label){b.textContent=label;b.onclick=act}b2.hidden=!label2;b2.disabled=false;if(label2){b2.textContent=label2;b2.onclick=act2}};
+const code=async()=>{$('code').hidden=false;$('code').textContent=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))};
+const copy=async()=>{try{await navigator.clipboard.writeText($('code').textContent);b.textContent='Copied'}catch{$('line').textContent='Press and hold the code to copy it.'}};
+const ask=async want=>{b.disabled=true;b2.disabled=true;try{
+ const r=await fetch('/switch/do',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key,want,rev}),signal:AbortSignal.timeout(10000)});
+ if(r.status===403){show('Not yet','This phone has a key, but the map doesn’t know it. Send Claude this code. It is safe to share.','Copy the code',copy);return code()}
+ const a=await r.json();if(!r.ok||typeof a.left!=='number')throw 0;const was=a.ok===false&&want!=='look';rev=a.rev;
+ if(a.left>0)show('ON',(was?'Not changed: it was already changed somewhere else. ':'')+'On until '+new Date(Date.now()+a.left).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'. Then it turns itself off.','Start 4 hours again',()=>ask('on'),'Turn off now',()=>ask('off'));
+ else show('OFF',(was?'Not changed: it was already changed somewhere else. ':'')+'Guests see “closed right now”.','Turn on for 4 hours',()=>ask('on'))
+ }catch{show('?','I can’t tell if it is on or off.','Look again',()=>ask('look'))}};
+if(key)ask('look');else show('Hello','This phone can’t switch the map yet.','Make my key',async()=>{key=hex(crypto.getRandomValues(new Uint8Array(32)));try{localStorage.setItem('party-key',key);navigator.storage?.persist?.()}catch{key=null;return show('Hello','This browser won’t keep a key. Please open this page in Chrome.')}show('Done','Send Claude this code. It is safe to share. The key itself stays on this phone.','Copy the code',copy);code()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key&&!b.disabled)ask('look')});
+addEventListener('pageshow',e=>{if(e.persisted&&key)ask('look')});
+}</script></body></html>
