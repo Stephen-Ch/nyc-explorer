@@ -28,6 +28,9 @@
   let panel = null; let ui = null; let results = null; // results (route list, Clear route) sit below the map
 
   const sideName = (which) => (which === 'from' ? 'From' : 'To');
+  // The line under From or To. A problem looks different from good news.
+  const say = (which, text, problem) => { ui[which].status.textContent = text; ui[which].status.classList.toggle('end-problem', !!problem); };
+  const usingText = (which) => (ends[which].label ? `Using: ${ends[which].label}` : '');
   const el = (tag, attrs, text) => {
     const node = document.createElement(tag);
     Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
@@ -42,6 +45,7 @@
   const FAR_MSG = 'That spot is too far from a street. Pick one closer to a street.';
   const badSpot = (reason) => (reason === 'far' ? FAR_MSG : OUT_MSG);
   // No 'not found' style wording: typed text that matches nothing gets a hint
+  const NO_NUMBER = 'That number is not on our address list. Try a nearby corner, or Pick on map.';
   const TRY_HINT = 'Try an address, a corner like 5th Ave & 14th St, or Pick on map.';
   const LOCATE_OUT = "You're outside Manhattan right now. Type a place, or Pick on map.";
   let lastResult = null;
@@ -64,12 +68,12 @@
 
   // ---- clearing: any change wipes the drawn route
   let rowCache = new Map(); // list rows of the drawn route by place, so a card opened from one returns focus to it
-  function clearRoute() {
+  function clearRoute(keepCard) {
     const hadRoute = !!routeLine;
     if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
     snapMarkers.splice(0).forEach((m) => map.removeLayer(m));
-    if (typeof window.__nycCloseStoryCard === 'function') window.__nycCloseStoryCard();
-    if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(null);
+    if (!keepCard) window.__nycCloseStoryCard();
+    window.__nycShowOnlyStoryPins(null);
     if (ui) { clear(ui.list); ui.message.textContent = ''; ui.slow.textContent = ''; ui.confirm.hidden = true; ui.clearBtn.hidden = true; }
     lastResult = null;
     rowCache = new Map();
@@ -103,7 +107,7 @@
       const g = groups().find((x) => x.id === p.id) || groups().find((x) => x.name === p.name);
       Object.assign(e, g ? { kind: 'place', id: g.id, lat: null, lng: null, label: g.name }
         : { kind: 'point', id: null, lat: p.lat, lng: p.lng, label: `${p.name} (map point)`, confirmed: true });
-      if (ui) ui[which].status.textContent = `Using: ${e.label}`;
+      if (ui) say(which, `Using: ${e.label}`);
       drawEndMarker(which);
     }
   }
@@ -118,6 +122,7 @@
     if (r.status === 'choices') return { note: `Pick one of the choices for ${sideName(which)}.` };
     if (r.status === 'loading-failed') return { note: loadFailText(r) };
     if (r.reason === 'outside' || r.reason === 'far') return { note: badSpot(r.reason) };
+    if (r.reason === 'number-not-listed') return { note: `${sideName(which)}: ${NO_NUMBER}` };
     return { note: `${sideName(which)}: keep typing, or try a corner like 5th Ave & 14th St.` };
   }
   async function preview(scrollAfter) {
@@ -150,27 +155,29 @@
     if (scrollAfter) ui.interestBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function stopPick() {
+    if (pickingFor && ui) { say(pickingFor, usingText(pickingFor)); ui[pickingFor].pick.textContent = 'Pick on map'; }
     pickingFor = null;
     document.body.classList.remove('walk-picking');
     const hint = document.getElementById('pick-hint');
     if (hint) hint.remove();
   }
-  function changed(keepPick) {
+  // late: a My location answer, so a map pick for the other end goes on and a card being read stays open
+  function changed(keepPick, keepCard) {
     runId += 1;
     goAsked = false;
     if (!keepPick) stopPick();
-    return clearRoute();
+    return clearRoute(keepCard);
   }
 
   function drawEndMarker(which) {
     if (endMarkers[which]) { map.removeLayer(endMarkers[which]); endMarkers[which] = null; }
     const e = ends[which];
-    if (e.kind === 'point' && Number.isFinite(e.lat)) {
-      endMarkers[which] = L.circleMarker([e.lat, e.lng], { radius: 8, color: which === 'from' ? '#2e7d32' : '#b71c1c', weight: 3, fillOpacity: 0.6 }).addTo(map);
+    const at = e.kind === 'place' ? placeOf(e.id) : e.kind === 'point' ? e : null;
+    if (at) {
+      endMarkers[which] = L.circleMarker([at.lat, at.lng], { radius: 8, color: which === 'from' ? '#2e7d32' : '#b71c1c', weight: 3, fillOpacity: 0.6 }).addTo(map);
     }
   }
 
-  // late: a My location answer that came while the guest was doing something else; a map pick for the other end goes on
   function setEnd(which, patch, scrollAfter, late) {
     dropLocate(which);
     if (!late) acts += 1;
@@ -179,15 +186,11 @@
     endsChanged();
     if (ui) {
       ui[which].input.value = ends[which].text;
-      ui[which].status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
-      if (ends[which].kind === 'point') {
-        const e = ends[which];
-        if (outline && !R.inOutline(outline, e.lat, e.lng)) ui[which].status.textContent = OUT_MSG;
-      }
+      say(which, usingText(which));
       clear(ui[which].choices);
     }
     drawEndMarker(which);
-    changed(late);
+    changed(late, late);
     preview(scrollAfter);
   }
 
@@ -212,8 +215,8 @@
   async function resolveText(text) {
     const r = await resolveRaw(text);
     if (r.status !== 'one' && r.status !== 'choices') return r;
-    const items = await usable(r.items);
-    if (!items.length) return { status: 'none', items: [], reason: items.why };
+    const items = await usable(r.reason === 'number-not-listed' ? nearestFirst(r.items, text.trim()) : r.items);
+    if (!items.length) return { status: 'none', items: [], reason: r.reason === 'number-not-listed' ? r.reason : items.why };
     return { ...r, status: items.length === 1 && r.status === 'one' ? 'one' : (items.length === 1 ? 'choices' : r.status), items };
   }
   // Well-known names people type, each set to a nearby corner on today's streets (walk-landmarks.spec.ts checks them all)
@@ -247,15 +250,37 @@
       const a = LK.findAddress(A, text);
       return { status: a.status, items: a.items.map((i) => ({ ...i, kind: 'point' })), reason: a.reason || 'address' };
     }
+    const near = nameMatches(text);
+    if (near.length) return { status: near.length === 1 ? 'one' : 'choices', items: near.map((g) => ({ label: g.name, kind: 'place', id: g.id })) };
     return { status: 'none', items: [], reason: 'unknown' };
   }
+  // Last try: a word from inside a place's name, however it is punctuated ("Macy's" finds "R. H. Macy & Co.")
+  const words = (text) => ` ${text.toLowerCase().replace(/['\u2019]s\b/g, '').replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()}`;
+  function nameMatches(text) {
+    const typed = words(text);
+    if (typed.length < 5) return [];
+    const having = (t) => groups().filter((g) => words(g.name).includes(t));
+    const found = having(typed);
+    return found.length || !typed.endsWith('s') ? found : having(typed.slice(0, -1)); // "macys"
+  }
 
+  // Numbers near the one typed: closest first, taking turns between the streets that fit, so none is left out.
+  function nearestFirst(items, text) {
+    const want = parseInt(text, 10);
+    const byStreet = new Map();
+    items.forEach((it) => {
+      const street = it.label.replace(/^\S+ /, '');
+      byStreet.set(street, [...(byStreet.get(street) || []), it]);
+    });
+    const lists = [...byStreet.values()].map((list) => list.sort((a, b) => Math.abs(parseInt(a.label, 10) - want) - Math.abs(parseInt(b.label, 10) - want)));
+    return lists.flatMap((list) => list.map((it, n) => ({ it, n }))).sort((a, b) => a.n - b.n).map((x) => x.it);
+  }
   function showChoices(which, items, heading) {
     const box = ui[which].choices;
     clear(box);
     if (!items.length) return;
     box.appendChild(el('p', { class: 'choices-head' }, heading));
-    items.slice(0, 6).forEach((it) => {
+    items.slice(0, 12).forEach((it) => { // the list scrolls
       const b = el('button', { type: 'button', 'data-testid': `walk-${which}-choice` }, it.label);
       b.addEventListener('click', (ev) => {
         if (ev.detail === 0) ui[which].input.focus(); // by keyboard: this button is about to go
@@ -274,7 +299,7 @@
     acts += 1;
     Object.assign(ends[which], newEnd(), { text });
     drawEndMarker(which);
-    ui[which].status.textContent = '';
+    say(which, '');
     changed();
     endsChanged();
     clearTimeout(suggestTimer[which]);
@@ -282,19 +307,34 @@
     const my = suggestSeq[which];
     suggestTimer[which] = setTimeout(async () => {
       if (text.trim().length < 2) { clear(ui[which].choices); return; }
-      if (window.StreetNorm.splitAddress(text) && !addresses) ui[which].status.textContent = 'Loading addresses...';
+      if (window.StreetNorm.splitAddress(text) && !addresses) say(which, 'Loading addresses...');
       const r = await resolveText(text);
       if (my !== suggestSeq[which] || !ui || ui[which].input.value !== text) {
-        if (ui && ui[which].status.textContent === 'Loading addresses...') ui[which].status.textContent = '';
+        if (ui && ui[which].status.textContent === 'Loading addresses...') say(which, '');
         return;
       }
       if (ends[which].kind) return; // Go was quicker and has settled this end
-      ui[which].status.textContent = r.status === 'loading-failed' ? loadFailText(r) : r.reason === 'outside' || r.reason === 'far' ? badSpot(r.reason) : '';
+      const problem = r.status === 'loading-failed' ? loadFailText(r) : r.status !== 'none' ? ''
+        : r.reason === 'outside' || r.reason === 'far' ? badSpot(r.reason) : r.reason === 'number-not-listed' ? NO_NUMBER : '';
+      say(which, problem, true);
+      ends[which].lost = r.status === 'none' && !problem; // said once they leave the box, not while they type
+      if (document.activeElement !== ui[which].input) sayLost(which);
       if (r.status === 'one' || r.status === 'choices') showChoices(which, r.items, r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : 'Suggestions:');
       else clear(ui[which].choices);
       if (r.status === 'one' && r.items[0].kind === 'place' && !ends[which].kind) ends[which].seen = placeOf(r.items[0].id);
       preview(false);
     }, 200);
+  }
+
+  function sayLost(which) {
+    const e = ends[which];
+    if (e.lost && !e.kind) say(which, `We couldn't place that. ${TRY_HINT}`, true);
+  }
+  // Return: takes the first suggestion, or presses Go when this end is settled
+  function onEnter(which) {
+    const first = ui[which].choices.querySelector('button');
+    if (first && !ends[which].kind) first.click();
+    else go(false);
   }
 
   // ---- My location (asked only on the tap). Each end has its own ticket: only a change to that same end drops the wait,
@@ -306,16 +346,16 @@
   const FINDING = 'Finding your location...';
   function dropLocate(which) { ticket[which] += 1; waiting[which] = false; }
   function locate(which) {
-    if (!navigator.geolocation) { ui[which].status.textContent = 'This phone cannot share its location. Type a place or Pick on map.'; return; }
+    if (!navigator.geolocation) { say(which, 'This device cannot share its location. Type a place or Pick on map.', true); return; }
     changed(pickingFor && pickingFor !== which);
     dropLocate(which);
     waiting[which] = true;
     acts += 1;
     const my = ticket[which];
     const myActs = acts;
-    ui[which].status.textContent = FINDING;
+    say(which, FINDING);
     const stale = () => { if (my !== ticket[which]) return true; waiting[which] = false; return false; };
-    const failed = (text) => { ui[which].status.textContent = text; if (goAsked) { goAsked = false; ui.message.textContent = ''; } };
+    const failed = (text) => { say(which, text, true); if (goAsked) { goAsked = false; ui.message.textContent = ''; } };
     navigator.geolocation.getCurrentPosition(async (pos) => {
       const island = await ensureOutline().catch(() => null); // Go checks the spot again
       if (stale()) return;
@@ -334,12 +374,14 @@
 
   // ---- Pick on map
   function startPick(which) {
+    if (pickingFor === which) { stopPick(); return; } // the button says Cancel while picking
     changed();
     dropLocate(which);
     acts += 1;
     pickingFor = which;
     document.body.classList.add('walk-picking');
-    ui[which].status.textContent = 'Tap the map to set this point.';
+    say(which, 'Tap the map or a pin to set this point.');
+    ui[which].pick.textContent = 'Cancel picking';
     const wrap = document.getElementById('map-wrap');
     // The status line sits above the map, out of view once we scroll to it, so repeat it on the map
     let hint = document.getElementById('pick-hint');
@@ -347,10 +389,19 @@
     hint.textContent = `Tap the map or a pin to set your ${which === 'from' ? 'start' : 'end'}.`;
     wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  map.on('click', (ev) => {
+  map.on('click', async (ev) => {
     if (!pickingFor) return;
     const which = pickingFor;
     stopPick();
+    const mine = ticket[which];
+    const island = await ensureOutline().catch(() => null); // Go checks the spot again
+    if (!ui || mine !== ticket[which]) return;
+    if (island && !R.inOutline(island, ev.latlng.lat, ev.latlng.lng)) {
+      setEnd(which, {}, false);
+      say(which, OUT_MSG, true);
+      ui[which].status.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     setEnd(which, { text: 'Picked on map', kind: 'point', lat: ev.latlng.lat, lng: ev.latlng.lng, label: 'Picked on map' }, true);
   });
 
@@ -409,7 +460,7 @@
         if (r.status === 'one') {
           Object.assign(e, { kind: r.items[0].kind, id: r.items[0].id || null, lat: r.items[0].lat ?? null, lng: r.items[0].lng ?? null, label: r.items[0].label });
           if (e.kind === 'place') e.place = placeOf(e.id);
-          ui[which].status.textContent = `Using: ${e.label}`;
+          say(which, `Using: ${e.label}`);
           drawEndMarker(which);
           clear(ui[which].choices);
         } else if (r.status === 'choices') {
@@ -421,7 +472,7 @@
           return;
         } else {
           const why = r.reason === 'outside' || r.reason === 'far' ? badSpot(r.reason)
-            : `We couldn't place that ${r.reason === 'unknown' ? 'name' : 'address'}. ${TRY_HINT}`;
+            : r.reason === 'number-not-listed' ? NO_NUMBER : `We couldn't place that ${r.reason === 'unknown' ? 'name' : 'address'}. ${TRY_HINT}`;
           ui.message.textContent = `${sideName(which)}: ${why}`;
           return;
         }
@@ -468,9 +519,9 @@
     const goPicks = [...picked].filter((t) => shownTags.has(t));
     const shown = R.arrange(W, route, goPicks);
     renderRows(shown.rows);
-    if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(shown.storyPlaceIds, shown.quietIds);
+    if (typeof window.__nycShowOnlyStoryPins === 'function') window.__nycShowOnlyStoryPins(shown.storyPlaceIds.length ? shown.storyPlaceIds : null, shown.quietIds);
     const n = shown.storyPlaceIds.length;
-    if (!n) ui.message.textContent = 'No points of interest on this route yet. Try another start or end.';
+    if (!n) ui.message.textContent = 'No points of interest on this route yet. The pins show where they are.';
     else if (shown.mode === 'sort' && shown.quietIds.length) ui.message.textContent = `${shown.matchCount} of ${n} places on this route match and come first. The numbers show walking order.`;
     else ui.message.textContent = `${n} ${n === 1 ? 'place' : 'places'} near this route`;
     return shown;
@@ -508,10 +559,13 @@
   function endBlock(which, labelText) {
     const wrap = el('div', { class: 'end-block' });
     const label = el('label', { for: `walk-${which}` }, labelText);
-    const input = el('input', { id: `walk-${which}`, 'data-testid': `walk-${which}`, type: 'text', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
+    const input = el('input', { id: `walk-${which}`, 'data-testid': `walk-${which}`, type: 'text', autocomplete: 'off', autocapitalize: 'words', autocorrect: 'off', enterkeyhint: 'go', spellcheck: 'false',
       placeholder: 'Address, corner or place' });
     input.value = ends[which].text;
     input.addEventListener('input', () => onType(which));
+    input.addEventListener('blur', () => { if (ui) sayLost(which); });
+    input.addEventListener('focus', () => { if (ends[which].kind) input.select(); }); // typing replaces a settled end
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); onEnter(which); } });
     const buttons = el('div', { class: 'end-buttons' });
     const loc = el('button', { type: 'button', 'data-testid': `walk-${which}-locate` }, 'My location');
     loc.addEventListener('click', () => locate(which));
@@ -519,10 +573,10 @@
     pick.addEventListener('click', () => startPick(which));
     buttons.appendChild(loc); buttons.appendChild(pick);
     const status = el('div', { 'data-testid': `walk-${which}-status`, 'aria-live': 'polite', class: 'end-status' });
-    status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
+    status.textContent = usingText(which);
     const choices = el('div', { 'data-testid': `walk-${which}-choices`, class: 'choices' });
     [label, input, buttons, status, choices].forEach((n) => wrap.appendChild(n));
-    return { wrap, input, status, choices };
+    return { wrap, input, pick, status, choices };
   }
 
   function buildPanel() {
@@ -569,7 +623,7 @@
     shownTags = new Set(tags);
     [...picked].forEach((t) => { if (!shownTags.has(t)) picked.delete(t); });
     if (!tags.length) {
-      ui.interestNote.textContent = storyPlaces ? 'No interest tags on this route yet. Press Go to see its points of interest.' : 'No points of interest on this route yet. Try another start or end.';
+      ui.interestNote.textContent = storyPlaces ? 'No interest tags on this route yet. Press Go to see its points of interest.' : 'No points of interest on this route yet. The pins on the map show where they are.';
       return;
     }
     ui.interestNote.textContent = '';
@@ -588,7 +642,8 @@
 
   // Every year change builds the panel again; From and To stay. Today has no panel and nothing of the route maker's on its map.
   function onEra() {
-    if (changed()) goHome();
+    const hadRoute = changed();
+    if (hadRoute) goHome();
     endsChanged();
     ['from', 'to'].forEach((w) => {
       const e = ends[w];
@@ -606,7 +661,8 @@
       return;
     }
     buildPanel();
-    ['from', 'to'].forEach((w) => { if (ends[w].text.trim() && !ends[w].kind) ui[w].status.textContent = 'Press Go to use this for the new year.'; if (waiting[w]) ui[w].status.textContent = FINDING; });
+    ['from', 'to'].forEach((w) => { if (ends[w].text.trim() && !ends[w].kind) say(w, 'Press Go to use this for the new years.'); if (waiting[w]) say(w, FINDING); });
+    if (hadRoute) ui.message.textContent = `Press Go to see this route in ${window.__nycEraLabel(window.__nycGetEra())}.`;
     // While the new year's points of interest load, say so; nyc:stories-failed says when they did not arrive
     if (ends.from.text.trim() && ends.to.text.trim()) setInterestNote('Loading...');
     [ensureGraph, ensureCorners, ensureOutline].forEach((load) => load().catch(() => {})); // Go asks again and says so

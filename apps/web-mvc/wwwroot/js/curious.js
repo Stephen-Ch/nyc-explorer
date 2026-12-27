@@ -204,26 +204,42 @@
     });
   }
 
+  // Brings the map up and its pin into the part of the map that the card leaves free (on a phone the card covers the bottom).
+  function putOnView(group) {
+    const map = window.__nycMap;
+    const box = map.getContainer();
+    box.scrollIntoView({ block: 'start' });
+    const m = box.getBoundingClientRect();
+    const card = document.querySelector('[data-testid="story-card"]').getBoundingClientRect();
+    const below = card.top > m.top && card.left < m.left + m.width / 3; // the card is a sheet along the bottom
+    const beside = !below && card.left > m.left && card.left < m.right;
+    const wantX = (beside ? card.left - m.left : m.width) / 2;
+    const wantY = (below ? Math.min(m.height, card.top - m.top) : m.height) / 2 + 20; // the pin stands above its point
+    const at = map.latLngToContainerPoint([group.lat, group.lng]);
+    map.panBy([at.x - wantX, at.y - wantY], { animate: false });
+  }
+
   // Opens a point of interest, changing the years first if it belongs to others.
   let showing = 0;
   async function show({ era, groupId, storyId }) {
     showing += 1;
     const mine = showing;
     if (window.__nycGetEra() !== era) window.__nycSetEra(era);
+    const asked = window.__nycGetEra(); // years that are no longer offered become Today
     await window.__nycLoadStories();
-    if (mine !== showing) return;
+    if (mine !== showing || (window.__nycGetEra() !== era && window.__nycGetEra() !== asked)) return; // they went elsewhere meanwhile
     // The place it was saved from, or wherever it is now.
     const all = window.__nycGetStoryGroups() || [];
     const group = window.__nycGetEra() === era
       && (all.find((g) => g.id === groupId && g.stories.some((s) => s.id === storyId)) || groupWith(storyId));
-    if (!group) { openList(all.length ? 'That one is not on the map right now. It stays on your list.' : 'That one could not load. Check your signal, then try again.'); return; }
-    const map = window.__nycMap;
-    if (!map.getBounds().contains([group.lat, group.lng])) map.setView([group.lat, group.lng], map.getZoom(), { animate: false });
+    if (!group) { openList(all.length || asked !== era ? 'That one is not on the map right now. It stays on your list.' : 'That one could not load. Check your signal, then try again.'); return; }
+    window.__nycPeekStoryPin(group.id);
     window.__nycOpenStoryGroup(group.id, [...document.querySelectorAll('[data-testid="story-pin"]')].find((p) => p.getAttribute('data-point-id') === group.id && !p.hidden));
     const item = [...document.querySelectorAll('[data-testid="story-item"]')].find((x) => x.getAttribute('data-story-id') === storyId);
     const more = item && item.querySelector('[data-testid="story-more"]');
     if (more && more.getAttribute('aria-expanded') === 'false') more.click();
     if (item && item.previousElementSibling && item.previousElementSibling.matches('[data-testid="story-item"]')) item.scrollIntoView({ block: 'start' });
+    putOnView(group);
   }
 
   window.addEventListener('storage', (ev) => { if (ev.key === KEY || ev.key === null) refresh(); }); // changed in another tab

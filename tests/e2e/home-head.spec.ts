@@ -55,3 +55,10 @@ for (const name of ['corners.v1.json', 'addresses.v1.json', 'manhattan-outline.j
     expect((await raw.body()).equals(plain)).toBe(true);
   });
 }
+
+test('Today is no wider than a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByTestId('poi-item').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

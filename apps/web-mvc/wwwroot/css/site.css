@@ -44,15 +44,18 @@ body.story-years #map { height: 55vh !important; min-height: 260px; border-radiu
 .end-block { margin-top: 0.6rem; padding: 0.4rem; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
 .end-buttons { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
 .end-buttons button { flex: 1; background: #fff; border: 1px solid #b5651d; border-radius: 6px; }
+#route-inputs { flex-wrap: wrap; } /* Today, on a phone: wrap instead of running off the screen */
 .end-status { font-size: 0.9rem; color: #2e5d1e; min-height: 1.2em; margin-top: 0.2rem; }
-.choices { display: flex; flex-direction: column; gap: 0.3rem; }
+.end-status.end-problem { color: #9b1c1c; }
+.choices { display: flex; flex-direction: column; gap: 0.3rem; max-height: 21rem; overflow-y: auto; }
+.choices button { flex: none; }
 .choices-head { margin: 0.3rem 0 0; font-size: 0.9rem; font-weight: 600; }
 .choices button { text-align: left; background: #f3efe6; border: 1px solid #ccc; border-radius: 6px; padding: 0.3rem 0.6rem; }
 /* Fixed height, so Go never moves as buttons come and go; the shadows show there is more to scroll to. */
 .interest-box { margin-top: 0.6rem; height: 11rem; overflow-y: auto; border: 1px solid #e3dccd; border-radius: 6px; padding: 0 0.4rem; background: linear-gradient(#fff 30%, rgba(255,255,255,0)) top / 100% 1.6rem no-repeat local, linear-gradient(rgba(255,255,255,0), #fff 70%) bottom / 100% 1.6rem no-repeat local, radial-gradient(farthest-side at 50% 0, rgba(0,0,0,0.35), rgba(0,0,0,0)) top / 100% 0.7rem no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,0.35), rgba(0,0,0,0)) bottom / 100% 0.7rem no-repeat scroll; background-color: #fff; }
 .interest-note { margin: 0.2rem 0; font-size: 0.9rem; color: #555; }
 .interest-list { display: flex; flex-wrap: wrap; gap: 0.3rem; padding-bottom: 0.4rem; }
-[data-testid="walk-panel"] [data-testid="walk-interest"] { min-height: 40px; border: 1px solid #b5651d; background: #fff; border-radius: 20px; padding: 0 0.7rem; }
+[data-testid="walk-panel"] [data-testid="walk-interest"] { min-height: 44px; border: 1px solid #b5651d; background: #fff; border-radius: 20px; padding: 0 0.7rem; }
 [data-testid="walk-panel"] [data-testid="walk-interest"][aria-pressed="true"] { background: #a4570f; color: #fff; }
 .privacy { font-size: 0.72rem; font-style: italic; color: #555; margin: 0.6rem 0 0.2rem; }
 [data-testid="walk-panel"] [data-testid="walk-go"] { width: 100%; margin-top: 0.5rem; background: #a4570f; color: #fff; border: 0; border-radius: 6px; font-weight: 600; }

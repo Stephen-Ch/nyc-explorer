@@ -17,6 +17,7 @@
   let activePin = null;
   let storyData = null;
   let quietIds = new Set();
+  let peekId = null; // a place opened from My curious list: its pin shows while its card is open, on the route or not
   let keptIds = null; // A4: after a walk, only these group ids keep their pins (null = all)
 
   function ensureNode(testId, tagName, attrName, attrValue) {
@@ -45,7 +46,7 @@
       overlay = document.createElement('div');
       overlay.id = 'story-overlay';
       overlay.setAttribute('style', 'position:absolute; inset:0; z-index:651; pointer-events:none; overflow:clip;');
-      mapWrap.appendChild(overlay);
+      map.getContainer().appendChild(overlay); // inside the map, so a drag that starts on a pin still moves the map
     }
     return overlay;
   }
@@ -77,11 +78,23 @@
       activeCard.parentNode.removeChild(activeCard);
     }
 
+    const groupClosed = currentGroup;
     activeCard = null;
     currentGroup = null;
 
-    if (restoreFocus && activePin) {
-      activePin.focus();
+    const wasGroup = groupClosed ? groupClosed.id : null;
+    if (peekId) {
+      peekId = null;
+      applyKept();
+    }
+    if (restoreFocus) {
+      // Back to what opened the card; if that has gone (filtered out, off the route), the nearest thing still there.
+      const usable = (node) => node && node.isConnected && !node.hidden;
+      const sameId = (testId) => [...document.querySelectorAll(`[data-testid="${testId}"]`)].find((n) => n.getAttribute('data-point-id') === wasGroup);
+      const target = [activePin, sameId('walk-item'), sameId('story-pin'), document.querySelector('[data-testid="walk-go"]')].find(usable);
+      if (target) {
+        target.focus();
+      }
     }
 
     activePin = null;
@@ -153,7 +166,8 @@
     more.setAttribute('data-testid', 'story-more');
     more.setAttribute('aria-expanded', 'false');
     more.setAttribute('aria-controls', panelId);
-    more.textContent = hasText ? 'Learn more ›' : 'Source ›';
+    const closedLabel = hasText ? 'Learn more ›' : 'Source ›';
+    more.textContent = closedLabel;
     actions.appendChild(more);
     item.appendChild(actions);
 
@@ -198,10 +212,12 @@
         panel.insertBefore(img, source);
       }
       more.setAttribute('aria-expanded', open ? 'true' : 'false');
+      more.textContent = open ? 'Show less' : closedLabel;
       panel.hidden = !open;
     });
     item.appendChild(panel);
-    window.__nycCuriousAdd({ story, group, name: shownName(group), actions, panel });
+    // Its script may still be on its way on a weak signal: the card must open without it.
+    if (typeof window.__nycCuriousAdd === 'function') window.__nycCuriousAdd({ story, group, name: shownName(group), actions, panel });
   }
 
   function buildCard(group) {
@@ -312,7 +328,12 @@
     button.setAttribute('aria-label', `${shownName(group)}, ${getStoryCountLabel(group.stories.length)}`);
     button.setAttribute('tabindex', '0');
     button.style.cssText = 'position:absolute; width:25px; height:41px; border:none; border-radius:12px; background:transparent; pointer-events:auto; cursor:pointer; z-index:651;';
-    button.addEventListener('click', () => openStoryCard(group, button));
+    button.addEventListener('click', (event) => {
+      if (event.detail > 0 && map.dragging.moved()) {
+        return; // the end of a drag, not a tap
+      }
+      openStoryCard(group, button);
+    });
     button.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
@@ -371,7 +392,7 @@
     storyButtons.forEach((button, index) => {
       const group = storyGroups[index];
       const marker = storyMarkers[index];
-      const show = !keptIds || (group && keptIds.has(group.id));
+      const show = !keptIds || (group && (keptIds.has(group.id) || group.id === peekId));
       if (marker) {
         if (show && !map.hasLayer(marker)) {
           marker.addTo(map);
@@ -474,6 +495,10 @@
   window.__nycShowOnlyStoryPins = (ids, quiet) => {
     keptIds = Array.isArray(ids) ? new Set(ids) : null;
     quietIds = new Set(quiet || []); // still on the route, but not what was picked: a paler pin
+    applyKept();
+  };
+  window.__nycPeekStoryPin = (id) => {
+    peekId = id;
     applyKept();
   };
   window.__nycOpenStoryGroup = (id, openerEl) => {

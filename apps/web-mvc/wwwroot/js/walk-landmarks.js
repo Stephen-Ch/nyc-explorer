@@ -26,6 +26,11 @@
     [the('trinity church'), 'Trinity Church', 'Broadway & Wall St'],
     [the('city hall( park)?'), 'City Hall', 'Broadway & Murray St'],
     [the('chinatown'), 'Chinatown', 'Mott St & Canal St'],
+    [the('battery( park)?'), 'Battery Park', 'Broadway & Battery Pl'],
+    [the('brooklyn bridge'), 'Brooklyn Bridge', 'Centre St & Chambers St'],
+    [the('central park'), 'Central Park', '5th Ave & E 60th St'],
+    [the('met(ropolitan)?( museum( of art)?)?'), 'Metropolitan Museum', '5th Ave & E 82nd St'],
+    [the('harlem'), 'Harlem', 'Malcolm X Blvd & W 125th St'],
     [the('five points'), 'Five Points', 'Worth St & Baxter St'],
   ];
   if (typeof window !== 'undefined') window.WalkLandmarks = LANDMARKS;

@@ -129,7 +129,7 @@ test.describe('interest buttons (fixture)', () => {
 test('real files: buttons are labelled, and a pick on a real route sorts it without losing a place', async ({ page }) => {
   await page.goto('/');
   await pickEra(page, '1877');
-  await setEnds(page, 'Union Square', 'Flatiron');
+  await setEnds(page, 'Washington Square', 'Flatiron');
   await expect(page.getByTestId('walk-interest').first()).toBeVisible();
   const tags = await page.getByTestId('walk-interest').evaluateAll((els) => els.map((e) => [e.getAttribute('data-tag')!, e.textContent!]));
   for (const [tag, text] of tags) expect(text.startsWith(`${LABELS[tag]} (`)).toBe(true);
@@ -138,5 +138,9 @@ test('real files: buttons are labelled, and a pick on a real route sorts it with
   const before = await ids(page);
   expect(before.length).toBeGreaterThan(1);
   await page.getByTestId('walk-interest').first().click();
-  expect((await ids(page)).sort()).toEqual([...before].sort());
+  const tag = tags[0][0];
+  const real = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'stories.v1.json'), 'utf8')).groups as { id: string; interests?: string[] }[];
+  const has = (id: string | null) => !!real.find((g) => g.id === id)!.interests?.includes(tag);
+  expect(before.some(has) && !before.every(has)).toBe(true);
+  expect(await ids(page)).toEqual([...before.filter(has), ...before.filter((id) => !has(id))]);
 });

@@ -164,4 +164,39 @@ test('opening from the list keeps a drawn route', async ({ page }) => {
   await page.getByTestId('curious-open').click();
   await expect(page.getByTestId('story-card-title')).toHaveText('Hudson Hotel');
   await expect(items(page)).toHaveCount(7);
+  // Its pin shows while the card is open, on screen and above the card, though it is not on the route.
+  const pin = page.locator('[data-testid="story-pin"][data-point-id="fx-hudson"]');
+  await expect(pin).toBeVisible();
+  const at = (await pin.boundingBox())!;
+  const card = (await page.getByTestId('story-card').boundingBox())!;
+  expect(at.y).toBeGreaterThanOrEqual(0);
+  expect(at.y + at.height).toBeLessThanOrEqual(card.y);
+  await page.keyboard.press('Escape');
+  await expect(pin).toBeHidden();
+  await expect(page.getByTestId('walk-go')).toBeFocused();
+});
+
+test('going to Today while a saved one is loading: no list, no error', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nyc-curious-list-v1', JSON.stringify([
+    { kind: 'poi', title: 'Cooper.', storyId: 'x', groupId: 'fx-cooper', place: 'Cooper Club', era: '1877' }])));
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  await stub(page);
+  await page.route('**/content/stories.v1.json', async (route) => { await gate; await route.fulfill(json(STORIES)); });
+  await page.goto('/');
+  await pickEra(page, '1877');
+  await listButton(page).click();
+  await page.getByTestId('curious-open').click();
+  await pickEra(page, 'today');
+  release();
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('curious-list')).toBeHidden();
+});
+
+test('cards open even if the curious script never arrives', async ({ page }) => {
+  await page.route('**/js/curious.js', (route) => route.abort());
+  await open1877(page);
+  await openPin(page, 'fx-cooper');
+  await learnMore(page);
+  await expect(first(page).getByTestId('story-panel')).toBeVisible();
 });

@@ -152,7 +152,7 @@ test.describe('PLAN-63 era drop-down', () => {
     await expect(page.getByTestId('walk-from')).toHaveValue(G1877[0].name);
     await expect(page.getByTestId('walk-from-status')).toHaveText(`Using: ${G1877[0].name} (map point)`);
     await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(0);
-    await expect(page.getByTestId('walk-message')).toHaveText('');
+    await expect(page.getByTestId('walk-message')).toHaveText('Press Go to see this route in 1890 to 1913.');
     await expect.poll(async () => (await page.getByTestId('walk-interest').evaluateAll((els) => els.map((e) => e.getAttribute('data-tag')))).sort()).toEqual(['food-drink', 'transit']);
     await page.getByTestId('walk-go').click();
     await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(1);

@@ -282,4 +282,34 @@ test.describe('slow and missing files', () => {
     await expect(items(page)).toHaveCount(7);
     expect(fetches).toBe(1);
   });
+
+  test('a dropped connection is tried once more, by itself', async ({ page }) => {
+    let calls = 0;
+    await page.route('**/content/walk-graph.v1.json', (route) => { calls += 1; return calls === 1 ? route.abort() : route.fulfill(json(GRAPH)); });
+    await page.route('**/content/stories.v1.json', (route) => route.fulfill(json(STORIES)));
+    await page.goto('/');
+    await pickEra(page, '1877');
+    await walk(page, 'Astor Hall', 'Bowery Bank');
+    await expect(items(page)).toHaveCount(7);
+    expect(calls).toBe(2);
+  });
+
+  test('a file that stops arriving is given up after 12 quiet seconds and asked for again; Go says the signal is weak', async ({ page }) => {
+    await page.clock.install();
+    let calls = 0;
+    await page.route('**/content/walk-graph.v1.json', async (route) => { calls += 1; if (calls > 1) await route.fulfill(json(GRAPH)); });
+    await page.route('**/content/stories.v1.json', (route) => route.fulfill(json(STORIES)));
+    await page.goto('/');
+    await pickEra(page, '1877');
+    await expect(pins(page)).toHaveCount(12);
+    await setEnds(page, 'Astor Hall', 'Bowery Bank');
+    await go(page);
+    await page.clock.runFor(7000);
+    await expect(page.getByTestId('walk-slow')).toHaveText('Weak signal can make this slow.');
+    expect(calls).toBe(1);
+    await page.clock.runFor(8000);
+    await expect(items(page)).toHaveCount(7);
+    expect(calls).toBe(2);
+    await expect(page.getByTestId('walk-slow')).toHaveText('');
+  });
 });
