@@ -353,7 +353,7 @@
     previewSeq += 1; // no late preview may rebuild the box after Go (A3.1 step 6)
     changed();
     const my = runId;
-    ui.message.textContent = 'Making your route...';
+    ui.message.textContent = graph ? 'Making your route...' : 'Loading the street map, then making your route. The first one can take a little while.';
     const slow = setTimeout(() => { if (my === runId && ui) ui.slow.textContent = 'Weak signal can make this slow.'; }, 6000);
     try { await makeRoute(confirmed, my); } finally {
       clearTimeout(slow);
@@ -475,10 +475,11 @@
   function endBlock(which, labelText) {
     const wrap = el('div', { class: 'end-block' });
     const label = el('label', { for: `walk-${which}` }, labelText);
-    const input = el('input', { id: `walk-${which}`, 'data-testid': `walk-${which}`, type: 'text', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
+    const input = el('input', { id: `walk-${which}`, 'data-testid': `walk-${which}`, type: 'text', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', autocorrect: 'off', enterkeyhint: 'go', // rehearsal Dec 27: Return presses Go
       placeholder: 'Address, corner or place' });
     input.value = ends[which].text;
     input.addEventListener('input', () => onType(which));
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); input.blur(); go(false); } });
     const buttons = el('div', { class: 'end-buttons' });
     const loc = el('button', { type: 'button', 'data-testid': `walk-${which}-locate` }, 'My location');
     loc.addEventListener('click', () => locate(which));
@@ -487,12 +488,17 @@
     buttons.appendChild(loc); buttons.appendChild(pick);
     const status = el('div', { 'data-testid': `walk-${which}-status`, 'aria-live': 'polite', class: 'end-status' });
     status.textContent = ends[which].label ? `Using: ${ends[which].label}` : '';
+    // rehearsal Dec 27: a problem must not look like success; any other message shows in dark red
+    const fine = (t) => !t || /^(Using: |Loading addresses|Finding your location|Tap the map|Press Go)/.test(t);
+    const mark = () => status.classList.toggle('problem', !fine(status.textContent));
+    new MutationObserver(mark).observe(status, { childList: true, characterData: true, subtree: true }); mark();
     const choices = el('div', { 'data-testid': `walk-${which}-choices`, class: 'choices' });
     [label, input, buttons, status, choices].forEach((n) => wrap.appendChild(n));
     return { wrap, input, status, choices };
   }
 
   function buildPanel() {
+    const waitNote = document.getElementById('walk-loading'); if (waitNote) waitNote.remove(); // rehearsal Dec 27
     const mapWrap = document.getElementById('map-wrap');
     panel = el('section', { 'data-testid': 'walk-panel', 'aria-labelledby': 'walk-title' });
     const routeTitle = () => `Make a route, ${window.__nycEraLabel ? window.__nycEraLabel(window.__nycGetEra()) : window.__nycGetEra()}`;
@@ -555,7 +561,9 @@
     });
   }
 
+  let redoAfterEra = null; // rehearsal Dec 27: a route on screen is made again in the new years, with the same picks where they exist
   window.__nycOnEra(() => {
+    redoAfterEra = lastResult ? [...picked] : null;
     changed();
     pickingFor = null;
     endsChanged();
@@ -595,7 +603,15 @@
   };
   lockZoom();
   map.on('resize', lockZoom);
-  document.addEventListener('nyc:stories-loaded', () => preview(false)); // A3.1: year change preview once its places load
+  document.addEventListener('nyc:stories-loaded', async () => {
+    const keep = redoAfterEra; redoAfterEra = null;
+    if (!keep || !ui) { preview(false); return; }
+    keep.forEach((t) => picked.add(t)); // fillInterests keeps only the ones this year has
+    const seq = previewSeq + 1;
+    await preview(false);
+    if (previewSeq === seq) go(false); // nothing else changed meanwhile
+  }); // A3.1: year change preview once its places load
+  document.addEventListener('nyc:stories-failed', () => { redoAfterEra = null; }); // the note below says what to do
   document.addEventListener('nyc:stories-failed', () => setInterestNote('Stories could not load. Check your signal, then press Go.'));
   ensureGraph().catch(() => {});
   ensureCorners().catch(() => {});

@@ -52,9 +52,11 @@ async function open(opts = {}) {
 }
 const text = (p, id) => p.textContent(T(id));
 const type = async (p, w, t) => { await p.fill(T(`walk-${w}`), t); await p.waitForTimeout(450); };
-const settled = (p, ms = 20000) => p.waitForFunction(() => { const t = document.querySelector('[data-testid="walk-message"]').textContent; return t && t !== 'Making your route...'; }, null, { timeout: ms }).then(() => true, () => false);
+const settled = (p, ms = 20000) => p.waitForFunction(() => { const t = document.querySelector('[data-testid="walk-message"]').textContent; return t && t !== 'Making your route...' && !t.startsWith('Loading the street map'); }, null, { timeout: ms }).then(() => true, () => false);
 const go = async (p, ms) => { await p.click(T('walk-go')); const ok = await settled(p, ms); await p.waitForTimeout(150); return ok ? text(p, 'walk-message') : 'HUNG: ' + await text(p, 'walk-message'); };
-const year = async (p, y) => { await p.selectOption(T('era-picker'), y); await p.waitForFunction(() => window.__nycGetStoryGroups()); await p.waitForTimeout(250); };
+const year = async (p, y) => { await p.selectOption(T('era-picker'), y); await p.waitForFunction(() => window.__nycGetStoryGroups()); await p.waitForTimeout(250);
+  // b28: a route on screen is made again in the new years; wait until that redo has finished
+  await p.waitForFunction(() => { const m = document.querySelector('[data-testid="walk-message"]').textContent; const n = document.querySelector('[data-testid="walk-interest-note"]').textContent; return m !== 'Making your route...' && !m.startsWith('Loading the street map') && n !== 'Loading...'; }, null, { timeout: 15000 }).catch(() => {}); };
 const ROUTED = /near this route|No stories on this route|No points of interest on this route/;
 const lineOn = (p) => p.evaluate(() => !!document.querySelector('[data-testid="walk-line"]'));
 const done = async (p) => { const e = p.errs; await p.context().close(); return e; };
