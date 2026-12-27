@@ -5,8 +5,8 @@ param([string]$Root, [string]$Gpu, [switch]$NoWindow, [string]$Kit = 'C:\kit')
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
-$commit = '44e19da08d39a11c60a33890817f585b93557968'
-$listHash = 'dd3e61c875835cf7fd78309b22b0cbd5858e27018b12aef890bea711962ac624'
+$commit = '10670477f5a2b620520d7b4165e1ab04b409e9f1'
+$listHash = '545b4d5ddce21e747a60c2e72c963ef89c51dfdf4170a41c0fb2031253dc2162'
 try {
     if ($commit -notmatch '^[0-9a-f]{40}$') { throw 'no pinned commit' }
     $base = 'https://raw.githubusercontent.com/stephen-ch/nyc-explorer/' + $commit + '/tools/house-kit/'
@@ -33,5 +33,5 @@ try {
     exit 1
 }
 Write-Host ('KIT OK: ' + $n + ' files, commit ' + $commit) -ForegroundColor Green
-Write-Host 'Next line: powershell -executionpolicy bypass -file \kit\go.ps1 s1   (or s2, s3, s4)'
+Write-Host 'Next line: powershell -executionpolicy bypass -file \kit\go.ps1 s1   (or s2 to s6, u1)'
 exit 0
