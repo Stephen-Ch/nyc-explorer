@@ -218,7 +218,7 @@ fetch('/content/poi.v1.json')
   });
 
 // Loaded in this order (async = false); each one needs the ones before it.
-['data-fetch', 'stories', 'walk-core', 'walk-route', 'street-norm', 'lookup', 'walk-landmarks', 'walk'].forEach((name) => {
+['data-fetch', 'stories', 'curious', 'walk-core', 'walk-route', 'street-norm', 'lookup', 'walk-landmarks', 'walk'].forEach((name) => {
   const script = document.createElement('script');
   script.src = `/js/${name}.js`;
   script.async = false;

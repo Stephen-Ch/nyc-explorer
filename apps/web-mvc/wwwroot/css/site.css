@@ -66,3 +66,37 @@ body.story-years #map { height: 55vh !important; min-height: 260px; border-radiu
 .walk-results [data-testid="walk-show-all"] { width: 100%; background: #fff; border: 1px solid #767676; border-radius: 6px; }
 .pick-hint { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 1rem); background: #2b2116; color: #fff; padding: 0.45rem 0.9rem; border-radius: 18px; font-weight: 600; font-size: 0.95rem; box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none; }
 body.walk-picking #map { cursor: crosshair; }
+
+/* ---- Curious cards and My curious list */
+body:not(.story-years) #curious-list-button { display: none; }
+#curious-list-button { font: 600 0.92rem system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 44px; padding: 0 0.9rem; border: 1px solid #a85a16; border-radius: 22px; background: #fff; color: #8a4710; cursor: pointer; }
+[data-testid="story-card"] .story-more[aria-pressed="true"] { color: #2e5d1e; }
+.curious-section { border-top: 1px solid #eadfcb; }
+.curious-section h3 { margin: 0; font: inherit; }
+[data-testid="story-card"] .curious-head { display: block; position: relative; width: 100%; min-height: 48px; padding: 0.5rem 1.8rem 0.5rem 0; border: 0; background: none; text-align: left; }
+.curious-head::after { content: ""; position: absolute; right: 0.4rem; top: 50%; width: 0.5rem; height: 0.5rem; margin-top: -0.4rem; border: solid #a85a16; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.curious-head[aria-expanded="true"]::after { margin-top: -0.1rem; transform: rotate(-135deg); }
+.curious-title { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 1.08rem; color: #2b2116; }
+.curious-hint { display: block; font-size: 0.85rem; color: #6b5a3e; }
+.curious-body { padding-bottom: 0.6rem; }
+.curious-body p { margin: 0 0 0.6rem; }
+.curious-body a { color: #0b5394; }
+[data-testid="story-card"] .curious-link { width: 100%; padding: 0.6rem 0.7rem; border: 1px solid #d9c8a8; border-radius: 10px; background: #f7f0e2; text-align: left; }
+.curious-link span { display: block; margin-top: 0.2rem; font-weight: 600; color: #8a4710; }
+.curious-row { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; margin: 0.3rem 0 0.6rem; }
+.curious-row input { flex: 1; min-width: 0; min-height: 44px; padding: 0.3rem 0.5rem; border: 1px solid #767676; border-radius: 6px; font: inherit; font-size: 16px; }
+[data-testid="story-card"] .curious-row button { flex: none; min-height: 44px; padding: 0 0.9rem; border: 1px solid #a85a16; border-radius: 6px; background: #fff; color: #8a4710; font-weight: 600; }
+.curious-body .curious-said { font-size: 0.85rem; color: #2e5d1e; margin: 0; }
+.curious-list { box-sizing: border-box; width: 480px; max-width: calc(100vw - 2rem); max-height: calc(100vh - 2rem); padding: 1.1rem; border: 0; border-radius: 14px; background: #fffdf8; color: #222; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; }
+.curious-list::backdrop { background: rgba(43, 33, 22, 0.5); }
+.curious-list h2 { margin: 0 0 0.35rem; font: 1.35rem/1.25 Georgia, "Times New Roman", serif; color: #2b2116; }
+.curious-list button { font: inherit; cursor: pointer; }
+.curious-list .curious-close { position: sticky; top: 0; float: right; min-height: 44px; margin: -0.4rem -0.3rem 0 0.5rem; padding: 0 0.95rem; border: 0; border-radius: 22px; background: #efe7d8; color: #3b2f20; font-weight: 600; font-size: 0.9rem; }
+.curious-list article { border-top: 1px solid #eadfcb; padding: 0.7rem 0 0.1rem; }
+.curious-list p { margin: 0 0 0.3rem; }
+.curious-list .curious-note, .curious-list .curious-from { font-size: 0.85rem; color: #6b5a3e; }
+.curious-list .curious-kind { font-size: 0.8rem; font-weight: 600; color: #6b5a3e; }
+.curious-list .story-actions { display: flex; gap: 1.2rem; }
+.curious-list .story-more { min-height: 44px; padding: 0; border: 0; background: none; color: #a85a16; font-weight: 600; font-size: 0.92rem; }
+.curious-list :focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+.curious-list h2:focus { outline: none; }

@@ -201,6 +201,7 @@
       panel.hidden = !open;
     });
     item.appendChild(panel);
+    window.__nycCuriousAdd({ story, group, name: shownName(group), actions, panel });
   }
 
   function buildCard(group) {
@@ -244,6 +245,7 @@
     group.stories.forEach((story) => {
       const item = document.createElement('article');
       item.setAttribute('data-testid', 'story-item');
+      item.setAttribute('data-story-id', story.id);
 
       fillStory(item, story, group);
       card.appendChild(item);

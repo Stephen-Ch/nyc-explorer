@@ -16,6 +16,11 @@ public class StoriesController : Controller
         _logger = logger;
     }
 
+    // "What happened next": holds only entries Stephen has approved.
+    [HttpGet("/content/story-followups.v2.json")]
+    public Task<IActionResult> GetFollowups() =>
+        GzipJsonFile.SendAsync(this, _logger, "story-followups.file", ContentPathHelper.GetContentFilePath(_environment, "story-followups.v2.json"));
+
     [HttpGet("/content/stories.v1.json")]
     public async Task<IActionResult> GetStories()
     {
