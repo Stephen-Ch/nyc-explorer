@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('ROUTE-ADAPTER-1c-a — Find prefers RouteAdapter segment output', async ({ page }) => {
   await page.addInitScript(() => {
@@ -15,7 +16,7 @@ test('ROUTE-ADAPTER-1c-a — Find prefers RouteAdapter segment output', async ({
     };
   });
 
-  await page.goto('/');
+  await openToday(page);
   await page.getByTestId('route-from').fill('Union Square Park');
   await page.getByTestId('route-to').fill('Flatiron Building');
   await page.getByTestId('route-find').click();

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { routeSegment } from '../../apps/web-mvc/route';
+import { openToday } from '../helpers/today';
 
 const SELECTOR = {
   from: '[data-testid="route-from"]',
@@ -26,7 +27,7 @@ test('route message announces route state changes', async ({ page }) => {
   const segment = routeSegment(route[0].id, route[route.length - 1].id, pois);
   const resetCopy = 'Select both From and To to see steps.';
 
-  await page.goto('/');
+  await openToday(page);
   const msg = page.locator(SELECTOR.msg);
   await expect(msg).toHaveCount(1);
   await expect(msg).toHaveAttribute('aria-live', /polite/i);

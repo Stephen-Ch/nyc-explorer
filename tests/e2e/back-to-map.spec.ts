@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { TODAY } from '../helpers/today';
 
 test('back-to-map link navigates from detail page to home with map and POIs', async ({ request, page }) => {
   // Fetch POI data to get a valid ID
@@ -23,7 +24,7 @@ test('back-to-map link navigates from detail page to home with map and POIs', as
   await page.locator('[data-testid="back-to-map"]').click();
   
   // Verify we're back at home page
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL(TODAY);
   
   // Verify map is visible
   await expect(page.locator('#map')).toBeVisible();

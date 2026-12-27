@@ -47,5 +47,5 @@ for (const row of rows) {
 }
 const places = [...groups.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
 places.forEach((place) => place.stories.sort((a, b) => (a.id < b.id ? -1 : 1)));
-fs.writeFileSync(out, `${JSON.stringify({ version: 1, groups: places })}\n`);
+fs.writeFileSync(out, `${JSON.stringify({ version: 1, attribution: 'Map positions use OpenStreetMap data, (c) OpenStreetMap contributors (ODbL).', groups: places })}\n`);
 console.log(`${out}: ${seen.size} points of interest at ${places.length} places`);

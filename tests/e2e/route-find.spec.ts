@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 const SELECTOR = {
   from: '[data-testid="route-from"]',
@@ -41,7 +42,7 @@ test.describe('Find Route', () => {
     const fromPoi = target[0];
     const toPoi = target[1];
     const expected = segmentIds(fromPoi.id, toPoi.id, pois);
-    await page.goto('/');
+    await openToday(page);
     await page.fill(SELECTOR.from, fromPoi.id);
     await page.fill(SELECTOR.to, toPoi.id);
     await page.click(SELECTOR.find);
@@ -52,7 +53,7 @@ test.describe('Find Route', () => {
   });
 
   test('shows message when segment is missing', async ({ page }) => {
-    await page.goto('/');
+    await openToday(page);
     await page.fill(SELECTOR.from, 'poi-nonexistent-a');
     await page.fill(SELECTOR.to, 'poi-nonexistent-b');
     await page.click(SELECTOR.find);

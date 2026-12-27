@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('GEO-UI-3a — typeahead selections persist coords for RouteAdapter', async ({ page }) => {
   await page.addInitScript(() => {
@@ -20,7 +21,7 @@ test('GEO-UI-3a — typeahead selections persist coords for RouteAdapter', async
     };
   });
 
-  await page.goto('/');
+  await openToday(page);
   await page.getByTestId('geo-from').fill('from place');
   const fromOption = page.locator('#geo-from-list [data-testid="ta-option"]').first();
   await expect(fromOption).toBeVisible();

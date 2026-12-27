@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { useGeoFixture, useRouteFixture } from '../helpers/provider-fixtures';
 import { selectors } from '../helpers/selectors';
+import { openToday } from '../helpers/today';
 
 const loadFixture = (file: string) => {
   const fullPath = join(__dirname, '..', 'fixtures', 'route', file);
@@ -47,7 +48,7 @@ test.describe('ROUTE-FIND-4a — provider wiring contract (RED)', () => {
     const removeGeo = await configureGeo(page);
     const removeRoute = await useRouteFixture(page, { payload: unionRoute });
 
-    await page.goto('/');
+    await openToday(page);
     await enterStops(page);
 
     const pathNodes = page.getByTestId('route-node');
@@ -73,7 +74,7 @@ test.describe('ROUTE-FIND-4a — provider wiring contract (RED)', () => {
     const removeGeo = await configureGeo(page);
     const removeRoute = await useRouteFixture(page, { payload: stepsOnlyRoute });
 
-    await page.goto('/');
+    await openToday(page);
     await enterStops(page);
 
     const turnItems = page.locator(selectors.turnList).locator(selectors.turnItem);
@@ -101,7 +102,7 @@ test.describe('ROUTE-FIND-4a — provider wiring contract (RED)', () => {
     const timeoutHandler = async (route: any) => route.abort('failed');
     await page.route('**/directions', timeoutHandler);
 
-    await page.goto('/');
+    await openToday(page);
     await enterStops(page);
 
     const liveRegion = page

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { existsSync, mkdirSync } from 'fs';
+import { openToday } from '../helpers/today';
 
 const artifactDir = 'docs/artifacts/VIS-1';
 
@@ -8,7 +9,7 @@ test('capture map screenshot for visual smoke', async ({ page }) => {
   mkdirSync(artifactDir, { recursive: true });
   
   // Navigate to home page
-  await page.goto('/');
+  await openToday(page);
   
   // Wait for map to be visible
   await expect(page.locator('#map')).toBeVisible();

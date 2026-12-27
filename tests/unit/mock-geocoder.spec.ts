@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('GEO-ADAPTER-1b-a — MockGeocoder contract', async ({ page }) => {
-  await page.goto('/');
+  await openToday(page);
 
   const summary = await page.evaluate(async () => {
     const w = window as any;

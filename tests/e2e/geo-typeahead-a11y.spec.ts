@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('GEO-UI-1c-a — From typeahead keyboard + a11y contract', async ({ page }) => {
   await page.addInitScript(() => {
@@ -15,7 +16,7 @@ test('GEO-UI-1c-a — From typeahead keyboard + a11y contract', async ({ page })
     };
   });
 
-  await page.goto('./');
+  await openToday(page);
   const input = page.locator('[data-testid="geo-from"]');
   await input.fill('Uni');
 

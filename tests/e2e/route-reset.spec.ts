@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { routeSegment } from '../../apps/web-mvc/route';
+import { openToday } from '../helpers/today';
 
 const SELECTOR = {
   from: '[data-testid="route-from"]',
@@ -29,7 +30,7 @@ test('route UI resets when inputs are cleared or invalid', async ({ page }) => {
   const route = pickRoute(pois);
   const segment = routeSegment(route[0].id, route[route.length - 1].id, pois);
 
-  await page.goto('/');
+  await openToday(page);
   await page.fill(SELECTOR.from, segment[0].id);
   await page.fill(SELECTOR.to, segment[segment.length - 1].id);
   await page.click(SELECTOR.find);

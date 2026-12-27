@@ -10,7 +10,9 @@
     return node;
   };
 
-  // ---- the saved list: { kind: 'poi' | 'ask', title, storyId, groupId, place, era }, newest first
+  // ---- the saved list: { kind: 'poi' | 'ask', title, storyId, groupId, place, era, years, mark }, newest first. Older saves
+  // have the map year in era and no years or mark (the mark stands for the exact words of a point of interest).
+  const OLD_YEARS = { 1852: '1815 to 1864', 1877: '1865 to 1889', 1902: '1890 to 1913' };
   let memory = []; // what we go by when the browser won't store anything (private window, storage switched off)
   let stored = true;
   const sameItem = (a, b) => a.kind === b.kind && a.storyId === b.storyId && (a.kind === 'poi' || a.title === b.title);
@@ -40,6 +42,7 @@
   const watchers = new Map();
   function refresh() {
     watchers.forEach((update, node) => { if (node.isConnected) update(); else watchers.delete(node); });
+    listButton.hidden = !read().length;
     listButton.textContent = `My curious list (${read().length})`;
   }
   function saveButton(item, off, on, attrs) {
@@ -105,7 +108,7 @@
     if (group) {
       const b = el('button', { type: 'button', class: 'curious-link', 'data-testid': 'curious-linked' }, linked.line);
       b.appendChild(el('span', {}, 'See it on the map \u203a'));
-      b.addEventListener('click', () => show({ era: window.__nycGetEra(), groupId: group.id, storyId: linked.story_id }));
+      b.addEventListener('click', () => open(group, linked.story_id));
       body.appendChild(b);
     }
     return wrap;
@@ -138,8 +141,8 @@
 
   // Called by stories.js for each point of interest on a card.
   window.__nycCuriousAdd = ({ story, group, name, actions, panel }) => {
-    const base = { storyId: story.id, groupId: group.id, place: name, era: window.__nycGetEra() };
-    const curious = saveButton({ ...base, kind: 'poi', title: story.hook || name }, "I'm curious", 'On my list', { class: 'story-more', 'data-testid': 'curious-save' });
+    const base = { storyId: story.id, groupId: group.id, place: name, era: 'all', years: window.WalkFilter.yearsLabel([story]), mark: story.mark || '' };
+    const curious = saveButton({ ...base, kind: 'poi', title: story.headline }, "I'm curious", 'On my list', { class: 'story-more', 'data-testid': 'curious-save' });
     actions.appendChild(curious);
     const id = `${panel.id}-curious`;
     const ask = askSection(`${id}-ask`, base);
@@ -163,8 +166,9 @@
   // ---- My curious list
   const listButton = el('button', { type: 'button', id: 'curious-list-button', 'data-testid': 'curious-list-button' });
   listButton.addEventListener('click', () => { window.__nycCloseStoryCard(); openList(); });
-  document.getElementById('era-select').insertAdjacentElement('afterend', listButton);
+  document.querySelector('h1').insertAdjacentElement('afterend', listButton);
   const dialog = el('dialog', { 'data-testid': 'curious-list', 'aria-labelledby': 'curious-list-title', class: 'curious-list' });
+  dialog.addEventListener('close', () => { if (listButton.hidden) document.querySelector('[data-testid="filter-open"]')?.focus(); });
   document.body.appendChild(dialog);
 
   function openList(note) {
@@ -185,8 +189,8 @@
     list.forEach((item, n) => {
       const box = el('article', { 'data-testid': 'curious-item' });
       box.appendChild(el('p', { class: 'curious-kind' }, item.kind === 'poi' ? 'To come back to' : 'To look into'));
-      box.appendChild(el('p', { class: 'curious-what' }, item.title));
-      box.appendChild(el('p', { class: 'curious-from' }, `${item.kind === 'poi' ? '' : 'From: '}${item.place}, ${window.__nycEraLabel(item.era)}`));
+      box.appendChild(el('p', { class: 'curious-what' }, item.kind === 'poi' && gone(item) ? 'Not available right now' : item.title));
+      box.appendChild(el('p', { class: 'curious-from' }, `${item.kind === 'poi' ? '' : 'From: '}${[item.place, item.years || OLD_YEARS[item.era]].filter(Boolean).join(', ')}`));
       const row = el('div', { class: 'story-actions' });
       const go = el('button', { type: 'button', class: 'story-more', 'data-testid': 'curious-open' }, 'See it on the map \u203a');
       go.addEventListener('click', () => { dialog.close(); show(item); });
@@ -214,31 +218,33 @@
     const below = card.top > m.top && card.left < m.left + m.width / 3; // the card is a sheet along the bottom
     const beside = !below && card.left > m.left && card.left < m.right;
     const wantX = (beside ? card.left - m.left : m.width) / 2;
-    const wantY = (below ? Math.min(m.height, card.top - m.top) : m.height) / 2 + 20; // the pin stands above its point
+    const wantY = (below ? Math.min(m.height, card.top - m.top) : m.height) / 2;
     const at = map.latLngToContainerPoint([group.lat, group.lng]);
     map.panBy([at.x - wantX, at.y - wantY], { animate: false });
   }
 
-  // Opens a point of interest, changing the years first if it belongs to others.
-  let showing = 0;
-  async function show({ era, groupId, storyId }) {
-    showing += 1;
-    const mine = showing;
-    if (window.__nycGetEra() !== era) window.__nycSetEra(era);
-    const asked = window.__nycGetEra(); // years that are no longer offered become Today
-    await window.__nycLoadStories();
-    if (mine !== showing || (window.__nycGetEra() !== era && window.__nycGetEra() !== asked)) return; // they went elsewhere meanwhile
-    // The place it was saved from, or wherever it is now.
+  // An id alone proves nothing: the words must still be the ones that were saved.
+  function find(item) {
     const all = window.__nycGetStoryGroups() || [];
-    const group = window.__nycGetEra() === era
-      && (all.find((g) => g.id === groupId && g.stories.some((s) => s.id === storyId)) || groupWith(storyId));
-    if (!group) { openList(all.length || asked !== era ? 'That one is not on the map right now. It stays on your list.' : 'That one could not load. Check your signal, then try again.'); return; }
+    const same = (story) => story.id === item.storyId
+      && (item.mark ? story.mark === item.mark : item.kind === 'poi' && [story.headline, story.hook].includes(item.title));
+    return all.find((g) => g.id === item.groupId && g.stories.some(same)) || all.find((g) => g.stories.some(same));
+  }
+  const gone = (item) => Boolean(window.__nycGetStoryGroups()) && !find(item);
+
+  async function show(item) {
+    await window.__nycLoadStories();
+    const group = find(item);
+    if (group) open(group, item.storyId);
+    else openList(window.__nycGetStoryGroups() ? 'That one is not available right now. It stays on your list.' : 'That one could not load. Check your signal, then try again.');
+  }
+  function open(group, storyId) {
     window.__nycPeekStoryPin(group.id);
     window.__nycOpenStoryGroup(group.id, [...document.querySelectorAll('[data-testid="story-pin"]')].find((p) => p.getAttribute('data-point-id') === group.id && !p.hidden));
     const item = [...document.querySelectorAll('[data-testid="story-item"]')].find((x) => x.getAttribute('data-story-id') === storyId);
     const more = item && item.querySelector('[data-testid="story-more"]');
     if (more && more.getAttribute('aria-expanded') === 'false') more.click();
-    if (item && item.previousElementSibling && item.previousElementSibling.matches('[data-testid="story-item"]')) item.scrollIntoView({ block: 'start' });
+    if (item && item.previousElementSibling && item.previousElementSibling.matches('[data-testid="story-item"], .story-also')) item.scrollIntoView({ block: 'start' });
     putOnView(group);
   }
 

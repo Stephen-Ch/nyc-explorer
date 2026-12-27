@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { POINTS_FILE, asPoints } from '../helpers/route-maker';
 
 // Party port, step 2: the Place Card (address line, years on places that are gone, everything behind "Learn more",
 // clippings, Close always in reach). Runs at phone size, where the card is used.
@@ -21,10 +22,9 @@ const DATA = {
 };
 
 const open = async (page: Page, id: string) => {
-  await page.route('**/content/stories.v1.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DATA) }));
+  await page.route(POINTS_FILE, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: asPoints(JSON.stringify(DATA)) }));
   await page.route('**/clips/s1.jpg', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }));
   await page.goto('/');
-  await page.getByTestId('era-picker').selectOption('1877');
   await page.locator(`[data-testid="story-pin"][data-point-id="${id}"]`).dispatchEvent('click');
   await expect(page.getByTestId('story-card')).toBeVisible();
 };

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { TODAY } from '../helpers/today';
 
 const LIVE_REGIONS = ['geo-status', 'dir-status', 'route-msg'];
 const KEY_SELECTORS = ['#map', '[data-testid="poi-list"]', '[data-testid="turn-list"]', '[data-testid="route-msg"]'];
@@ -26,10 +27,10 @@ async function collectSnapshot(page: Page, path: string) {
 }
 
 test('shadow home view matches home DOM invariants', async ({ page }) => {
-  const canonical = await collectSnapshot(page, '/');
+  const canonical = await collectSnapshot(page, TODAY);
   expect(canonical.ready).toBe(true);
 
-  const shadow = await collectSnapshot(page, '/__view-home');
+  const shadow = await collectSnapshot(page, '/__view-home?today');
   expect(shadow.ready).toBe(true);
   expect(shadow.containers).toEqual(canonical.containers);
   expect(shadow.counts).toEqual(canonical.counts);

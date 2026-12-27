@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { TODAY } from '../helpers/today';
 
 async function captureEnv(page: Page, path: string) {
   await page.goto(path);
@@ -16,11 +17,11 @@ async function captureEnv(page: Page, path: string) {
 }
 
 test('hydrated window.ENV matches between home and shadow view', async ({ page }) => {
-  const home = await captureEnv(page, '/');
+  const home = await captureEnv(page, TODAY);
   expect(home.placeholder).toBe(false);
   expect(home.scriptCount).toBeGreaterThan(0);
 
-  const shadow = await captureEnv(page, '/__view-home');
+  const shadow = await captureEnv(page, '/__view-home?today');
   expect(shadow.placeholder).toBe(false);
   expect(shadow.scriptCount).toBe(home.scriptCount);
   expect(shadow.env).toEqual(home.env);

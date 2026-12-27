@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { routeSegment } from '../../apps/web-mvc/route';
+import { openToday } from '../helpers/today';
 
 const pickSegment = (pois: any[]) => {
   const withRoute = pois.filter((poi: any) => poi.route_id);
@@ -53,7 +54,7 @@ test.describe('ROUTE-SHARE-UI-1a — copy link share control', () => {
   });
 
   test('is disabled when no route is active', async ({ page }) => {
-    await page.goto('./');
+    await openToday(page);
     await expect(page.getByTestId('share-link')).toBeDisabled();
   });
 });

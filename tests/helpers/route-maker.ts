@@ -7,18 +7,29 @@ import * as path from 'node:path';
 // expected list is known by hand.
 const FIX = path.join(__dirname, '..', 'fixtures', 'walk');
 export const GRAPH = fs.readFileSync(path.join(FIX, 'walk-graph.fixture.json'), 'utf8');
-export const STORIES = fs.readFileSync(path.join(FIX, 'stories-walk.fixture.json'), 'utf8');
+export const POINTS_FILE = '**/content/points-all.v1.json';
+// The older sample files (one map year, a hook and one text) in the shape of the file with all years. The old text becomes
+// the full text behind "Learn more".
+export const asPoints = (stories: string) => {
+  const data = JSON.parse(stories);
+  for (const g of data.groups) {
+    g.stories = g.stories.map((s: any) => ({
+      ...s, headline: s.headline ?? `Headline ${s.id}`, text: [], full: s.text ? [s.text] : undefined, source_label: s.source_label ?? s.source,
+      link: s.link ? `${s.link_label ?? 'See the original'}: ${s.link}` : undefined, years: s.years ?? [[1877, 1877]], interests: s.interests ?? g.interests ?? [],
+    }));
+  }
+  return JSON.stringify(data);
+};
+export const STORIES = asPoints(fs.readFileSync(path.join(FIX, 'stories-walk.fixture.json'), 'utf8'));
 
 export const json = (body: string) => ({ status: 200, contentType: 'application/json', body });
 export const stub = async (page: Page, stories = STORIES, graph = GRAPH) => {
-  await page.route('**/content/stories.v1.json', (route) => route.fulfill(json(stories)));
+  await page.route(POINTS_FILE, (route) => route.fulfill(json(stories)));
   await page.route('**/content/walk-graph.v1.json', (route) => route.fulfill(json(graph)));
 };
-export const pickEra = (page: Page, era: string) => page.getByTestId('era-picker').selectOption(era);
-export const open1877 = async (page: Page, stories = STORIES) => {
+export const openMap = async (page: Page, stories = STORIES) => {
   await stub(page, stories);
   await page.goto('/');
-  await pickEra(page, '1877');
   await expect(pins(page)).toHaveCount(JSON.parse(stories).groups.length);
 };
 export type Side = 'from' | 'to';
@@ -49,12 +60,11 @@ export const choices = (page: Page) => page.getByTestId('walk-choice');
 export const count = (page: Page) => page.getByTestId('walk-count');
 export const pins = (page: Page) => page.locator('[data-testid="story-pin"]');
 export const shownPins = (page: Page) => page.locator('[data-testid="story-pin"]:not([hidden])');
-export const pinIcons = (page: Page) => page.locator('.leaflet-marker-icon');
 export const line = (page: Page) => page.locator('[data-testid="walk-line"]');
 export const items = (page: Page) => page.getByTestId('walk-item');
+export const itemPlaces = (page: Page) => page.getByTestId('walk-item').getByTestId('walk-item-place');
 export const item = (page: Page, id: string) => page.locator(`[data-testid="walk-item"][data-point-id="${id}"]`);
 export const message = (page: Page) => page.getByTestId('walk-message');
-export const chip = (page: Page, slug: string) => page.locator(`[data-testid="walk-interest"][data-tag="${slug}"]`);
 export const settle = (page: Page) =>
   page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
 
@@ -62,7 +72,7 @@ export const settle = (page: Page) =>
 export const holdGraph = async (page: Page, graph = GRAPH) => {
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/content/stories.v1.json', (route) => route.fulfill(json(STORIES)));
+  await page.route(POINTS_FILE, (route) => route.fulfill(json(STORIES)));
   await page.route('**/content/walk-graph.v1.json', async (route) => { await gate; await route.fulfill(json(graph)); });
   return () => release();
 };

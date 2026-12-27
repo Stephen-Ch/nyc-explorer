@@ -1,21 +1,13 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import { walk } from '../helpers/route-maker';
+import { openToday } from '../helpers/today';
 
-// Full-site panel plan 3: item 3 (Find Route uses what is in From and To, and only the newest Find) and
-// item 5 (the Today line and dots show only in Today, and are there on return).
+// Full-site panel plan 3: item 3 (Find Route uses what is in From and To, and only the newest Find).
 
-const FIX = path.join(__dirname, '..', 'fixtures', 'walk');
-const STORIES = fs.readFileSync(path.join(FIX, 'stories-walk.fixture.json'), 'utf8');
-const GRAPH = fs.readFileSync(path.join(FIX, 'walk-graph.fixture.json'), 'utf8');
 const PROMPT = 'Select both From and To to see steps.';
 
 // a search box that knows two places, and a route maker whose first answer can be held back
 const open = async (page: Page) => {
-  await page.route('**/content/stories.v1.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: STORIES }));
-  await page.route('**/content/walk-graph.v1.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: GRAPH }));
   await page.addInitScript(() => {
     const w = window as any;
     const places = [
@@ -38,7 +30,7 @@ const open = async (page: Page) => {
       },
     };
   });
-  await page.goto('/');
+  await openToday(page);
   await page.waitForLoadState('networkidle');
 };
 
@@ -53,13 +45,6 @@ const pickTrip = async (page: Page) => {
 const find = (page: Page) => page.getByTestId('route-find').click();
 const dots = (page: Page) => page.locator('[data-testid="route-node"], [data-testid="route-node-active"]');
 const line = (page: Page) => page.locator('[data-testid="route-path"] polyline');
-const pickEra = (page: Page, era: string) => page.getByTestId('era-picker').selectOption(era);
-
-// where Penn Station and Bryant Park are on the map right now
-const wantedPoints = (page: Page) => page.evaluate(() => {
-  const m = (window as any).__nycMap;
-  return [[40.7506, -73.9935], [40.7536, -73.9832]].map((p) => m.latLngToContainerPoint(p)).map((p: any) => `${p.x},${p.y}`).join(' ');
-});
 
 const typeSecondTrip = async (page: Page) => {
   await page.getByTestId('route-from').fill('Flatiron Building');
@@ -198,64 +183,5 @@ test.describe('Panel plan 3 — Find Route uses the newest From and To', () => {
     });
     await expectSecondTrip(page);
     expect(page.url()).toBe(url);
-  });
-});
-
-test.describe('Panel plan 3 — the Today line shows only in Today', () => {
-  test('hidden in 1877 through a walk, a drag and a zoom; back in the right place in Today before any drag', async ({ page }) => {
-    await open(page);
-    await pickTrip(page);
-    await find(page);
-    await expect(line(page)).toHaveCount(1);
-
-    await pickEra(page, '1877');
-    await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(12);
-    await expect(line(page)).toHaveCount(0);
-    await expect(dots(page)).toHaveCount(0);
-    await walk(page, 'Astor Hall', 'Knickerbocker');
-    await expect(page.getByTestId('walk-item').first()).toBeVisible();
-    await page.evaluate(() => {
-      const m = (window as any).__nycMap;
-      m.panBy([40, 25], { animate: false });
-      m.setZoom(m.getZoom() + 1, { animate: false });
-    });
-    await expect(line(page)).toHaveCount(0);
-    await expect(dots(page)).toHaveCount(0);
-
-    await pickEra(page, 'today');
-    await expect(line(page)).toHaveCount(1);
-    await expect(dots(page)).toHaveCount(2);
-    await expect.poll(async () => (await line(page).getAttribute('points')) === (await wantedPoints(page))).toBe(true);
-  });
-
-  test('an answer that arrives after the switch to 1877 draws nothing there, and shows on return', async ({ page }) => {
-    await open(page);
-    await pickTrip(page);
-    await page.evaluate(() => { (window as any).__hold = true; });
-    await find(page);
-    await page.waitForFunction(() => (window as any).__held.length === 1);
-    await pickEra(page, '1877');
-    await page.evaluate(() => (window as any).__held.forEach((go: () => void) => go()));
-    await expect(page.getByTestId('route-msg')).toHaveText('Route ready.');
-    await expect(line(page)).toHaveCount(0);
-    await expect(dots(page)).toHaveCount(0);
-
-    await pickEra(page, 'today');
-    await expect(line(page)).toHaveCount(1);
-    expect(await line(page).getAttribute('points')).toBe(await wantedPoints(page));
-  });
-
-  test('no route, or a cleared one: switching eras draws nothing', async ({ page }) => {
-    await open(page);
-    await pickTrip(page);
-    await find(page);
-    await expect(line(page)).toHaveCount(1);
-    await page.getByTestId('route-from').fill('');
-    await find(page);
-    await expect(line(page)).toHaveCount(0);
-    await pickEra(page, '1877');
-    await pickEra(page, 'today');
-    await expect(line(page)).toHaveCount(0);
-    await expect(page.getByTestId('share-link')).toBeDisabled();
   });
 });

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test.describe('ROUTE-SHARE-GEO-1a — adapter deep link', () => {
   test.beforeEach(async ({ page }) => {
@@ -17,7 +18,7 @@ test.describe('ROUTE-SHARE-GEO-1a — adapter deep link', () => {
   });
 
   test('pushes URL params and restores adapter path', async ({ page }) => {
-    await page.goto('./');
+    await openToday(page);
     const from = page.getByTestId('geo-from');
     await from.fill('from place');
     await page.getByTestId('ta-option').first().click();

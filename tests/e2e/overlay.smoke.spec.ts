@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
+import { openToday } from '../helpers/today';
 
 // Global type for overlay-core module
 declare global {
@@ -23,7 +24,7 @@ test.describe('overlay smoke (frozen)', () => {
     const data = JSON.parse(fs.readFileSync(fp, 'utf-8'));
     const poly = data.response.polyline;
 
-    await page.goto('/');
+    await openToday(page);
     await page.addScriptTag({ url: '/js/_overlay/overlay-core.js' });
     const res = await page.evaluate((poly) => {
       const pts = window.NYCOverlayCore!.toPointsFromPolyline(poly);
@@ -39,7 +40,7 @@ test.describe('overlay smoke (frozen)', () => {
   test('missing polyline fails gracefully', async ({ page }) => {
     const fp = path.resolve(__dirname, '../fixtures/overlay/route-missing-polyline.json');
     const data = JSON.parse(fs.readFileSync(fp, 'utf-8'));
-    await page.goto('/');
+    await openToday(page);
     await page.addScriptTag({ url: '/js/_overlay/overlay-core.js' });
     const res = await page.evaluate((resp) => window.NYCOverlayCore!.renderPolylineOrError(null, resp), data.response);
     const msg = await page.locator('[data-testid="overlay-error"]').innerText();
@@ -51,7 +52,7 @@ test.describe('overlay smoke (frozen)', () => {
   test('timeout shows timeout banner', async ({ page }) => {
     const fp = path.resolve(__dirname, '../fixtures/overlay/route-timeout.json');
     const data = JSON.parse(fs.readFileSync(fp, 'utf-8'));
-    await page.goto('/');
+    await openToday(page);
     await page.addScriptTag({ url: '/js/_overlay/overlay-core.js' });
     const res = await page.evaluate((err) => window.NYCOverlayCore!.renderTimeoutBanner(null, err), data.error);
     const msg = await page.locator('[data-testid="overlay-timeout"]').innerText();

@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('home page loads Leaflet and renders ≥3 markers', async ({ page }) => {
   // Navigate to home page
-  const response = await page.goto('/');
+  const response = await openToday(page);
   
   if (!response || !response.ok()) {
     throw new Error(`Navigation failed: ${response?.status()} at /`);

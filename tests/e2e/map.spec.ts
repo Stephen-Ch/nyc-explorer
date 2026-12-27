@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('home page renders map and POI list from /content/poi.v1.json', async ({ page, request }) => {
   // First, verify the POI endpoint is working
@@ -15,7 +16,7 @@ test('home page renders map and POI list from /content/poi.v1.json', async ({ pa
   }
 
   // Navigate to home page
-  await page.goto('/');
+  await openToday(page);
 
   // Check for map container
   const mapContainer = page.locator('#map');

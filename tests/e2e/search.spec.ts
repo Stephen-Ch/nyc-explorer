@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('search input filters POI list by name (case-insensitive)', async ({ request, page }) => {
   // Fetch POI data to get a valid search query
@@ -13,7 +14,7 @@ test('search input filters POI list by name (case-insensitive)', async ({ reques
   const q = pois[0].name.slice(0, 6);
   
   // Navigate to home page
-  await page.goto('/');
+  await openToday(page);
   
   // Verify search input is visible (will fail - RED)
   const searchInput = page.locator('[data-testid="search-input"]');

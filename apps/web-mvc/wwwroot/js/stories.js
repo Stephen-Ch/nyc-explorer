@@ -1,7 +1,8 @@
 (function () {
   const mapWrap = document.getElementById('map-wrap');
-  const map = window.__nycMap || window.map;
-  if (!mapWrap || !map) {
+  const map = window.__nycMap;
+  const F = window.WalkFilter;
+  if (!mapWrap || !map || !F) {
     return;
   }
 
@@ -9,16 +10,15 @@
   const storyStatus = ensureNode('story-status', 'div', 'aria-live', 'polite');
   const storyOverlay = ensureStoryOverlay();
   let storyGroups = [];
-  let storyMarkers = [];
   let storyButtons = [];
   let storyPromise = null;
   let currentGroup = null;
+  let openedId = null; // the place opened last keeps a ring on its dot
   let activeCard = null;
   let activePin = null;
   let storyData = null;
-  let quietIds = new Set();
-  let peekId = null; // a place opened from My curious list: its pin shows while its card is open, on the route or not
-  let keptIds = null; // A4: after a walk, only these group ids keep their pins (null = all)
+  let peekId = null; // a place opened from My curious list: its dot shows while its card is open, on the route or not
+  let dots = null; // place id -> { number, quiet }, set by walk.js; a place not in it is hidden (null = all, plain)
 
   function ensureNode(testId, tagName, attrName, attrValue) {
     let node = document.querySelector(`[data-testid="${testId}"]`);
@@ -53,6 +53,13 @@
 
   function setStoryError(message) {
     storyError.textContent = message;
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'load-again';
+    again.setAttribute('data-testid', 'stories-retry');
+    again.textContent = 'Try again';
+    again.addEventListener('click', loadStories);
+    storyError.append(' ', again);
     storyError.style.display = 'block';
   }
 
@@ -85,7 +92,7 @@
     const wasGroup = groupClosed ? groupClosed.id : null;
     if (peekId) {
       peekId = null;
-      applyKept();
+      drawDots();
     }
     if (restoreFocus) {
       // Back to what opened the card; if that has gone (filtered out, off the route), the nearest thing still there.
@@ -147,17 +154,49 @@
     }
   }
 
-  // One point of interest: its hook, then everything else behind "Learn more", closed until tapped.
+  const paragraphs = (value) => [].concat(value || []).filter((text) => String(text).trim());
+  function addParagraphs(parent, texts, testId) {
+    texts.forEach((text) => {
+      const p = document.createElement('p');
+      p.setAttribute('data-testid', testId);
+      p.textContent = text;
+      parent.appendChild(p);
+    });
+  }
+
+  // One point of interest: years, headline and short text, then the full text behind "Learn more", closed until tapped.
   // All text goes in with textContent; a clipping is only ever a file of this app's own.
   function fillStory(item, story, group) {
-    const hook = document.createElement('p');
-    hook.setAttribute('data-testid', 'story-hook');
-    hook.textContent = story.hook || '';
-    item.appendChild(hook);
+    const years = document.createElement('p');
+    years.setAttribute('data-testid', 'story-years');
+    years.className = 'story-years';
+    years.textContent = F.yearsLabel([story]);
+    item.appendChild(years);
+    const headline = document.createElement('h3');
+    headline.setAttribute('data-testid', 'story-headline');
+    headline.textContent = story.headline;
+    item.appendChild(headline);
 
-    const hasText = Boolean(story.text && String(story.text).trim());
-    const sourceLabel = story.source_label || story.source || '';
+    const short = document.createElement('div');
+    addParagraphs(short, paragraphs(story.hook), 'story-hook');
+    addParagraphs(short, paragraphs(story.text), 'story-short');
+    item.appendChild(short);
+
+    const full = paragraphs(story.full);
+    const sourceLabel = story.source_label || '';
     const panelId = `story-more-${group.id}-${story.id}`.replace(/[^A-Za-z0-9_-]/g, '-');
+
+    // "See the painting: https://..."
+    const [, linkText, linkUrl] = /^(.+?):\s*(https:\/\/\S+)$/.exec(story.link || '') || [];
+    if (linkUrl) {
+      const link = document.createElement('a');
+      link.setAttribute('data-testid', 'story-link');
+      link.href = linkUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = `${linkText} ›`;
+      item.appendChild(link);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'story-actions';
@@ -167,7 +206,7 @@
     more.setAttribute('data-testid', 'story-more');
     more.setAttribute('aria-expanded', 'false');
     more.setAttribute('aria-controls', panelId);
-    const closedLabel = hasText ? 'Learn more ›' : 'Source ›';
+    const closedLabel = full.length || !sourceLabel ? 'Learn more ›' : 'Source ›';
     more.textContent = closedLabel;
     actions.appendChild(more);
     item.appendChild(actions);
@@ -177,29 +216,14 @@
     panel.className = 'story-panel';
     panel.setAttribute('data-testid', 'story-panel');
     panel.hidden = true;
-
-    if (hasText) {
-      const text = document.createElement('p');
-      text.setAttribute('data-testid', 'story-text');
-      text.textContent = story.text;
-      panel.appendChild(text);
-    }
+    addParagraphs(panel, full, 'story-text');
 
     const source = document.createElement('p');
     source.setAttribute('data-testid', 'story-source');
     source.className = 'story-source';
     source.textContent = sourceLabel;
+    source.hidden = !sourceLabel;
     panel.appendChild(source);
-
-    if (typeof story.link === 'string' && story.link.startsWith('https://')) {
-      const link = document.createElement('a');
-      link.setAttribute('data-testid', 'story-link');
-      link.href = story.link;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = `${story.link_label || 'See the original'} ›`;
-      panel.appendChild(link);
-    }
 
     const clipPath = typeof story.clip === 'string' && /^clips\/[a-z0-9-]+\.jpg$/.test(story.clip) ? story.clip : '';
     more.addEventListener('click', () => {
@@ -215,6 +239,7 @@
       more.setAttribute('aria-expanded', open ? 'true' : 'false');
       more.textContent = open ? 'Show less' : closedLabel;
       panel.hidden = !open;
+      short.hidden = open && full.length > 0; // the full text tells it from the start
     });
     item.appendChild(panel);
     // Its script may still be on its way on a weak signal: the card must open without it.
@@ -257,16 +282,28 @@
     closeButton.addEventListener('click', () => {
       closeCard(true);
     });
-    card.appendChild(closeButton);
+    card.prepend(closeButton);
 
-    group.stories.forEach((story) => {
+    // What fits the filter first, then what else happened here.
+    const { matching, rest } = F.split([group], window.__nycChosen ? window.__nycChosen() : F.selection());
+    const { points, others } = matching[0] || rest[0];
+    const addItem = (story) => {
       const item = document.createElement('article');
       item.setAttribute('data-testid', 'story-item');
       item.setAttribute('data-story-id', story.id);
 
       fillStory(item, story, group);
       card.appendChild(item);
-    });
+    };
+    points.forEach(addItem);
+    if (points.length && others.length) {
+      const also = document.createElement('p');
+      also.className = 'story-also';
+      also.setAttribute('data-testid', 'story-also');
+      also.textContent = 'Other points of interest here';
+      card.appendChild(also);
+    }
+    others.forEach(addItem);
 
     const attribution = document.createElement('div');
     attribution.setAttribute('data-testid', 'story-attribution');
@@ -304,21 +341,31 @@
     activePin = pin;
     currentGroup = group;
     activeCard = buildCard(group);
+    document.dispatchEvent(new CustomEvent('nyc:card-opened', { detail: group.id }));
+    openedId = group.id;
+    drawDots();
   }
 
-  function removeStoryMarkers() {
-    storyMarkers.forEach((marker) => {
-      map.removeLayer(marker);
-    });
-    storyMarkers = [];
-
-    storyButtons.forEach((button) => {
-      if (button.parentNode) {
-        button.parentNode.removeChild(button);
-      }
-    });
+  function removeDots() {
     storyButtons = [];
-    storyOverlay.innerHTML = '';
+    storyOverlay.replaceChildren();
+  }
+
+  // Where dots crowd, a button's clear edge can lie over a neighbor's dot: the dot under the finger counts, then the nearest.
+  function dotAt(event, button) {
+    if (!event.detail) {
+      return button; // from the keyboard
+    }
+    const under = document.elementsFromPoint(event.clientX, event.clientY).filter((node) => storyOverlay.contains(node));
+    const dot = under.find((node) => node.tagName === 'SPAN');
+    if (dot) {
+      return dot.parentNode;
+    }
+    const away = (node) => {
+      const box = node.getBoundingClientRect();
+      return Math.hypot(box.x + box.width / 2 - event.clientX, box.y + box.height / 2 - event.clientY);
+    };
+    return under.filter((node) => storyButtons.includes(node)).sort((a, b) => away(a) - away(b))[0] || button;
   }
 
   function createStoryButton(group) {
@@ -326,14 +373,14 @@
     button.type = 'button';
     button.setAttribute('data-testid', 'story-pin');
     button.setAttribute('data-point-id', group.id);
-    button.setAttribute('aria-label', `${shownName(group)}, ${getStoryCountLabel(group.stories.length)}`);
     button.setAttribute('tabindex', '0');
-    button.style.cssText = 'position:absolute; width:25px; height:41px; border:none; border-radius:12px; background:transparent; pointer-events:auto; cursor:pointer; z-index:651;';
+    button.appendChild(document.createElement('span')); // the dot itself; the button around it is a bigger target
     button.addEventListener('click', (event) => {
       if (event.detail > 0 && map.dragging.moved()) {
         return; // the end of a drag, not a tap
       }
-      openStoryCard(group, button);
+      const tapped = dotAt(event, button);
+      openStoryCard(storyGroups[storyButtons.indexOf(tapped)], tapped);
     });
     button.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -344,163 +391,84 @@
     return button;
   }
 
-  function positionStoryButtons() {
+  function positionDots() {
     storyButtons.forEach((button, index) => {
       const group = storyGroups[index];
-      if (!group) {
-        return;
-      }
-
       const point = map.latLngToContainerPoint([group.lat, group.lng]);
-      // Cover the Leaflet pin picture (25x41, tip at the point), not just its tip.
-      button.style.left = `${point.x - 12}px`;
-      button.style.top = `${point.y - 41}px`;
-      // Same stacking as Leaflet draws the pins: the lower pin is on top.
-      const marker = storyMarkers[index];
-      const iconZ = marker && marker._icon ? Number(marker._icon.style.zIndex) || 0 : 0;
-      button.style.zIndex = String(100000 + iconZ);
+      button.style.left = `${point.x}px`;
+      button.style.top = `${point.y}px`;
     });
   }
+  ['move', 'zoom', 'resize'].forEach((eventName) => map.on(eventName, positionDots));
 
-  function renderStoryPins(groups) {
-    if (!Array.isArray(groups) || !groups.length) {
-      removeStoryMarkers();
-      return;
-    }
+  // Numbered: on the route and fits the filter. Quiet (small, plain): on the route, or anywhere before one, but does not fit.
+  function drawDots() {
+    storyButtons.forEach((button, index) => {
+      const group = storyGroups[index];
+      const state = dots ? dots.get(group.id) : {};
+      const number = (state && state.number) || '';
+      button.hidden = !state && group.id !== peekId;
+      button.classList.toggle('dot-quiet', Boolean(state && state.quiet));
+      button.classList.toggle('dot-numbered', Boolean(number));
+      button.classList.toggle('dot-open', group.id === openedId);
+      button.firstChild.textContent = number;
+      const said = `${shownName(group)}, ${getStoryCountLabel(group.stories.length)}`;
+      button.setAttribute('aria-label', number ? `${number}. ${said}` : said);
+    });
+    positionDots();
+  }
 
+  function renderDots(groups) {
+    removeDots();
     storyGroups = groups;
-    removeStoryMarkers();
-
     groups.forEach((group) => {
-      const marker = L.marker([group.lat, group.lng], { keyboard: false, interactive: false });
-      storyMarkers.push(marker);
-      marker.addTo(map);
-
       const button = createStoryButton(group);
       storyButtons.push(button);
       storyOverlay.appendChild(button);
     });
-
-    applyKept();
-    if (typeof window.__nycMap === 'object') {
-      ['move', 'zoom', 'resize'].forEach((eventName) => {
-        map.on(eventName, positionStoryButtons);
-      });
-    }
+    drawDots();
   }
 
-  function applyKept() {
-    storyButtons.forEach((button, index) => {
-      const group = storyGroups[index];
-      const marker = storyMarkers[index];
-      const show = !keptIds || (group && (keptIds.has(group.id) || group.id === peekId));
-      if (marker) {
-        if (show && !map.hasLayer(marker)) {
-          marker.addTo(map);
-        } else if (!show && map.hasLayer(marker)) {
-          map.removeLayer(marker);
-        }
-        marker.setOpacity(group && quietIds.has(group.id) ? 0.5 : 1);
-      }
-      button.hidden = !show;
-    });
-    positionStoryButtons();
-  }
-
-  // Plan 63: 1877 keeps its old file address; other eras use stories.<era>.v1.json.
-  const storyFileFor = (era) => (era === '1877' ? '/content/stories.v1.json' : `/content/stories.${era}.v1.json`);
-  const currentEra = () => (window.__nycGetEra ? window.__nycGetEra() : 'today');
-  let storyRequest = 0; // bumped on every era change; an answer for an older request is ignored
-
+  const FILE = '/content/points-all.v1.json';
+  // Asked for once; after a failure, asked for again by Try again and by the next route.
   function loadStories() {
-    const era = currentEra();
-    if (era === 'today') {
-      return Promise.resolve(null);
-    }
     if (!storyPromise) {
-      storyRequest += 1;
-      const request = storyRequest;
-      const isStale = () => request !== storyRequest;
-      storyPromise = window.__nycFetch(storyFileFor(era))
+      clearStoryError();
+      storyPromise = window.__nycFetch(FILE)
         .then(async (response) => {
-          if (isStale()) {
-            return null;
-          }
           if (!response.ok) {
-            throw new Error(`Stories request failed: ${response.status}`);
+            throw new Error(`Points of interest request failed: ${response.status}`);
           }
-
           const payload = await response.json();
-          if (isStale()) {
-            return null;
-          }
           if (!payload || !Array.isArray(payload.groups)) {
-            throw new Error('Stories payload is invalid');
+            throw new Error('Points of interest file is invalid');
           }
-
           storyData = payload;
+          renderDots(payload.groups);
           document.dispatchEvent(new CustomEvent('nyc:stories-loaded'));
           return payload;
         })
         .catch((error) => {
-          if (isStale()) {
-            return null;
-          }
           console.error('[story-fetch]', error);
-          setStoryError(`Unable to load points of interest for ${window.__nycEraLabel(era)}.`);
-          storyData = null;
-          removeStoryMarkers();
-          closeCard(false);
+          setStoryError('Points of interest could not load. Check your signal.');
           storyPromise = null;
-          document.dispatchEvent(new CustomEvent('nyc:stories-failed'));
           return null;
         });
     }
-
-    const promise = storyPromise;
-    return promise.then((payload) => {
-      if (promise !== storyPromise || !payload || !Array.isArray(payload.groups)) {
-        return null;
-      }
-
-      if (currentEra() === 'today') {
-        return payload;
-      }
-
-      clearStoryError();
-      renderStoryPins(payload.groups);
-      return payload;
-    });
-  }
-
-  function handleEraChange(newEra) {
-    // Plan 63: every era change starts clean; a request still out for the old era is now stale.
-    storyRequest += 1;
-    storyPromise = null;
-    storyData = null;
-    keptIds = null;
-    quietIds = new Set();
-    clearStoryError();
-    closeCard(false);
-    removeStoryMarkers();
-    if (newEra === 'today') {
-      return;
-    }
-
-    loadStories();
+    return storyPromise;
   }
 
   window.__nycGetStoryGroups = () => (storyData && Array.isArray(storyData.groups) ? storyData.groups : null);
   window.__nycCloseStoryCard = () => closeCard(false);
-  window.__nycLoadStories = loadStories; // Go asks again after a failed load
-  window.__nycShowOnlyStoryPins = (ids, quiet) => {
-    keptIds = Array.isArray(ids) ? new Set(ids) : null;
-    quietIds = new Set(quiet || []); // still on the route, but not what was picked: a paler pin
-    applyKept();
+  window.__nycLoadStories = loadStories;
+  window.__nycDotAt = dotAt;
+  window.__nycShowDots = (states) => {
+    dots = states;
+    drawDots();
   };
   window.__nycPeekStoryPin = (id) => {
     peekId = id;
-    applyKept();
+    drawDots();
   };
   window.__nycOpenStoryGroup = (id, openerEl) => {
     if (!storyData || !Array.isArray(storyData.groups)) {
@@ -522,9 +490,5 @@
     return true;
   };
 
-  window.__nycOnEra(handleEraChange);
-
-  if (currentEra() !== 'today') {
-    loadStories();
-  }
+  loadStories();
 })();

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 const POI_FEED = '**/content/poi.v1.json';
 const TIMEOUT_MS = 3200;
@@ -11,7 +12,7 @@ test.describe('FETCH-GUARD-2a — POI fetch timeout contract', () => {
       await route.abort('timedout');
     });
 
-    await page.goto('/');
+    await openToday(page);
     const errorRegion = page.getByTestId('poi-error');
 
     await expect(errorRegion).toBeVisible({ timeout: ASSERTION_TIMEOUT });
@@ -24,7 +25,7 @@ test.describe('FETCH-GUARD-2a — POI fetch timeout contract', () => {
       await route.abort('timedout');
     });
 
-    await page.goto('/');
+    await openToday(page);
     const errorRegion = page.getByTestId('poi-error');
 
     await expect(errorRegion).toContainText('timeout', { timeout: ASSERTION_TIMEOUT });

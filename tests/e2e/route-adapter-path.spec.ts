@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('ROUTE-ADAPTER-PATH-1a — renders adapter path overlay', async ({ page }) => {
   await page.addInitScript(() => {
@@ -28,7 +29,7 @@ test('ROUTE-ADAPTER-PATH-1a — renders adapter path overlay', async ({ page }) 
     };
   });
 
-  await page.goto('/');
+  await openToday(page);
   const fromInput = page.getByTestId('geo-from');
   await fromInput.fill('Union start');
   await page.locator('#geo-from-list [data-testid="ta-option"]').first().click();

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openToday } from '../helpers/today';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { useRouteFixture } from '../helpers/provider-fixtures';
@@ -12,7 +13,7 @@ const to = { lat: 40.7536, lng: -73.9832 };
 test('ROUTE-ADAPTER-2a — provider payload normalizes path + steps (RED)', async ({ page }) => {
   await page.addInitScript(() => { const w = window as any; w.__nycMock = { ...(w.__nycMock || {}), route: false }; });
   const dispose = await useRouteFixture(page, { payload: provider, once: true });
-  await page.goto('/');
+  await openToday(page);
   const result = await page.evaluate(async ({ from, to }) => {
     const adapters = (window as any).App?.adapters;
     const path = await adapters.route.path(from, to);
@@ -30,7 +31,7 @@ test('ROUTE-ADAPTER-2a — provider payload normalizes path + steps (RED)', asyn
 test.skip('ROUTE-ADAPTER-2a — handles missing polyline and timeout (RED)', async ({ page }) => {
   // DEFERRED: timeout handling — see R-045 cut list item 6
   await page.addInitScript(() => { const w = window as any; w.__nycMock = { ...(w.__nycMock || {}), route: false }; });
-  await page.goto('/');
+  await openToday(page);
   const normalized = await page.evaluate((payload) => (window as any).App.adapters.normalizeRoutePayload(payload), stepsOnly);
   expect(Array.isArray(normalized.path)).toBe(true);
   expect(normalized.path.length).toBe(0);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('GEO-ADAPTER-1a — From typeahead pulls data from GeoAdapter', async ({ page }) => {
   await page.addInitScript(() => {
@@ -21,7 +22,7 @@ test('GEO-ADAPTER-1a — From typeahead pulls data from GeoAdapter', async ({ pa
     };
   });
 
-  await page.goto('/');
+  await openToday(page);
   const fromInput = page.getByTestId('geo-from');
   await fromInput.fill('Union');
   const status = page.getByTestId('geo-status');

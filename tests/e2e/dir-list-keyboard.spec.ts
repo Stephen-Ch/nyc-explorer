@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { useGeoFixture, useRouteFixture } from '../helpers/provider-fixtures';
 import { selectors } from '../helpers/selectors';
+import { openToday } from '../helpers/today';
 
 test('TURN-LIST-1c — directions keyboard nav + aria parity', async ({ page }) => {
   page.on('console', (msg) => console.log('BROWSER:', msg.text()));
@@ -29,7 +30,7 @@ test('TURN-LIST-1c — directions keyboard nav + aria parity', async ({ page }) 
     window.__nycMock = Object.assign({}, window.__nycMock || {}, { route: false, geo: false });
   });
 
-  await page.goto('/');
+  await openToday(page);
   await page.getByTestId('geo-from').fill('Union');
   await page.getByTestId('ta-option').first().click();
   await page.getByTestId('geo-to').fill('Bryant');

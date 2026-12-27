@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openToday } from '../helpers/today';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { useRouteFixture } from '../helpers/provider-fixtures';
@@ -15,7 +16,7 @@ test('P35 — Turn list persists when provider omits path', async ({ page }) => 
     w.__nycMock = { ...(w.__nycMock || {}), route: false };
   });
   const disposeRoute = await useRouteFixture(page, { payload: stepsOnly });
-  await page.goto('/');
+  await openToday(page);
   await page.evaluate(({ from, to }) => {
     const geoFrom = document.querySelector('[data-testid="geo-from"]') as HTMLInputElement | null;
     const geoTo = document.querySelector('[data-testid="geo-to"]') as HTMLInputElement | null;

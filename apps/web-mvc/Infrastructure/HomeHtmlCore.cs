@@ -40,7 +40,11 @@ internal static class HomeHtmlCore
   {
     ("<html>", "<!DOCTYPE html>\n<html lang=\"en\">"),
     ("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"),
-    ("<title>NYC Explorer</title>", "<title>New York City Explorer</title>"),
+    ("<title>NYC Explorer</title>", "<title>New York City Explorer</title>"
+      + "<meta name=\"description\" content=\"Old New York on today's streets: pick a start and an end in Manhattan and see what happened along your route.\">"
+      + "<meta property=\"og:title\" content=\"New York City Explorer\">"
+      + "<meta property=\"og:description\" content=\"Old New York on today's streets: pick a start and an end in Manhattan and see what happened along your route.\">"
+      + "<meta property=\"og:type\" content=\"website\">"),
     ("<h1>NYC Explorer</h1>", "<h1>New York City Explorer</h1>"),
     // Leaflet comes from this app, not from an outside host. The app's own styles load after it.
     ("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css\" />", "/vendor/leaflet/leaflet.css\" />\n  <link rel=\"stylesheet\" href=\"/css/site.css\" />"),

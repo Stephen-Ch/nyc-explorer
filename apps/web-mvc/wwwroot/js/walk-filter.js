@@ -153,8 +153,12 @@
     };
   };
 
+  // The ranges these points fall in: "1815 to 1864, 1890 to 1913".
+  const yearsLabel = (points) => YEAR_RANGES.filter((range) => points.some((point) => inRange(point, range)))
+    .map((range) => range.label).join(', ') || 'Year not known';
+
   const api = {
-    YEAR_RANGES, HEADINGS, selection, toggleYear, toggleInterest, toggleHeading, pointMatches, split, panel, summary,
+    YEAR_RANGES, HEADINGS, selection, toggleYear, toggleInterest, toggleHeading, pointMatches, split, panel, summary, yearsLabel,
   };
   if (typeof window !== 'undefined') {
     window.WalkFilter = api;

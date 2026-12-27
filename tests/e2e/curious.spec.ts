@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { STORIES, items, json, open1877, pickEra, stub, walk } from '../helpers/route-maker';
+import { STORIES, items, json, openMap, POINTS_FILE, stub, walk } from '../helpers/route-maker';
 
 // "What happened next", "Look into something else", "I'm curious" and "My curious list". Sample text only: the app's own
 // content/story-followups.v2.json stays empty until Stephen approves entries (tests/unit/story-followups.spec.ts).
@@ -21,7 +21,7 @@ const firstId = (group: string) => JSON.parse(STORIES).groups.find((g: { id: str
 const open = async (page: Page) => {
   await page.route('**/content/story-followups.v2.json', (route) => route.fulfill(json(
     FOLLOWUPS.replace('fx-cooper-1', firstId('fx-cooper')).replace('fx-hudson-1', firstId('fx-hudson')).replace('fx-grange-1', firstId('fx-grange')))));
-  await open1877(page);
+  await openMap(page);
 };
 const openPin = async (page: Page, id: string) => {
   await page.locator(`[data-testid="story-pin"][data-point-id="${id}"]`).dispatchEvent('click');
@@ -82,7 +82,6 @@ test('save, see the list, open it again after a reload, remove', async ({ page }
   await expect(first(page).getByTestId('curious-said')).toHaveText('Type something to save first.');
 
   await page.reload();
-  await pickEra(page, '1877');
   await expect(listButton(page)).toHaveText('My curious list (3)');
   await listButton(page).click();
   const list = page.getByTestId('curious-list');
@@ -103,28 +102,6 @@ test('save, see the list, open it again after a reload, remove', async ({ page }
   await expect(page.getByTestId('story-card')).toHaveCount(0);
 });
 
-test('something saved in other years changes the years, then opens; Today shows no list button', async ({ page }) => {
-  await page.addInitScript(() => { (window as any).__nycEraListForTest = ['1902']; });
-  const later = JSON.parse(STORIES);
-  later.era = 1902;
-  later.groups = [{ ...later.groups[0], id: 'n02-only', name: 'Only Later', stories: [{ id: 'n02-1', hook: 'Later hook.', text: 't', source: 's', link: null }] }];
-  await page.route('**/content/stories.1902.v1.json', (route) => route.fulfill(json(JSON.stringify(later))));
-  await stub(page);
-  await page.goto('/');
-  await expect(listButton(page)).toBeHidden();
-  await pickEra(page, '1902');
-  await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(1);
-  await openPin(page, 'n02-only');
-  await first(page).getByTestId('curious-save').click();
-  await page.keyboard.press('Escape');
-  await pickEra(page, '1877');
-  await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(12);
-  await listButton(page).click();
-  await page.getByTestId('curious-open').click();
-  await expect(page.getByTestId('story-card-title')).toHaveText('Only Later');
-  await expect(page.getByTestId('era-picker')).toHaveValue('1902');
-});
-
 test('a saved one that is no longer on the map says so and stays on the list', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('nyc-curious-list-v1', JSON.stringify([
     { kind: 'poi', title: 'Gone.', storyId: 'gone-1', groupId: 'gone', place: 'Gone House', era: '1877' }, { kind: 'poi' }, 'junk'])));
@@ -132,7 +109,7 @@ test('a saved one that is no longer on the map says so and stays on the list', a
   await expect(listButton(page)).toHaveText('My curious list (1)');
   await listButton(page).click();
   await page.getByTestId('curious-open').click();
-  await expect(page.getByTestId('curious-list-note')).toHaveText('That one is not on the map right now. It stays on your list.');
+  await expect(page.getByTestId('curious-list-note')).toHaveText('That one is not available right now. It stays on your list.');
   await expect(page.getByTestId('curious-item')).toHaveCount(1);
 });
 
@@ -176,26 +153,9 @@ test('opening from the list keeps a drawn route', async ({ page }) => {
   await expect(page.getByTestId('walk-edit')).toBeFocused();
 });
 
-test('going to Today while a saved one is loading: no list, no error', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('nyc-curious-list-v1', JSON.stringify([
-    { kind: 'poi', title: 'Cooper.', storyId: 'x', groupId: 'fx-cooper', place: 'Cooper Club', era: '1877' }])));
-  let release: () => void = () => {};
-  const gate = new Promise<void>((r) => { release = r; });
-  await stub(page);
-  await page.route('**/content/stories.v1.json', async (route) => { await gate; await route.fulfill(json(STORIES)); });
-  await page.goto('/');
-  await pickEra(page, '1877');
-  await listButton(page).click();
-  await page.getByTestId('curious-open').click();
-  await pickEra(page, 'today');
-  release();
-  await page.waitForTimeout(400);
-  await expect(page.getByTestId('curious-list')).toBeHidden();
-});
-
 test('cards open even if the curious script never arrives', async ({ page }) => {
   await page.route('**/js/curious.js', (route) => route.abort());
-  await open1877(page);
+  await openMap(page);
   await openPin(page, 'fx-cooper');
   await learnMore(page);
   await expect(first(page).getByTestId('story-panel')).toBeVisible();

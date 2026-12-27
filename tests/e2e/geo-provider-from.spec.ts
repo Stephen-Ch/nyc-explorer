@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { useGeoFixture } from '../helpers/provider-fixtures';
+import { openToday } from '../helpers/today';
 
 test('GEO-ADAPTER-2a — geocoder provider From contract (RED)', async ({ page }) => {
   await page.addInitScript(() => {
@@ -14,7 +15,7 @@ test('GEO-ADAPTER-2a — geocoder provider From contract (RED)', async ({ page }
     ],
   });
 
-  await page.goto('/');
+  await openToday(page);
   const fromInput = page.getByTestId('geo-from');
   const status = page.getByTestId('geo-status');
   const list = page.getByTestId('ta-list');

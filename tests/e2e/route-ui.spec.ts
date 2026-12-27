@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { buildRoute } from '../../apps/web-mvc/route';
+import { openToday } from '../helpers/today';
 
 test('route steps render from buildRoute output', async ({ request, page }) => {
   const response = await request.get('/content/poi.v1.json');
@@ -8,7 +9,7 @@ test('route steps render from buildRoute output', async ({ request, page }) => {
   const pois = await response.json();
   const expected = buildRoute(pois, {});
 
-  await page.goto('/');
+  await openToday(page);
 
   const container = page.locator('#route-steps');
   await expect(container).toBeVisible();

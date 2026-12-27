@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 test('ROUTE-ADAPTER-1a — MockRouteEngine contract', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as any;
     w.__nycMock = { ...(w.__nycMock || {}), route: true };
   });
-  await page.goto('/');
+  await openToday(page);
 
   const payloadA = { from: { lat: 40.75057, lng: -73.99352, label: 'Penn Station' }, to: { lat: 40.76162, lng: -73.97539, label: '666 Fifth Avenue' } };
   const payloadB = { from: { ...payloadA.to }, to: { ...payloadA.from } };

@@ -1,8 +1,9 @@
 // tests/e2e/placeholder-encoding.spec.ts
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('search/from/to placeholders render with correct UTF-8 ellipsis', async ({ page }) => {
-  await page.goto('/');
+  await openToday(page);
 
   const search = page.locator('[data-testid="search-input"]');
   const from = page.locator('[data-testid="route-from"]');
