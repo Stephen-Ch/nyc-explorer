@@ -5,7 +5,7 @@ name: House kit test
 on:
   push:
     branches: [ 'claude/project-thread-vu6930', 'claude/project-thread-wjrjbp' ]
-    paths: [ 'tools/house-kit/**', '.github/workflows/house-kit-test.yml', 'tools/render-proof/**' ]
+    paths: [ 'tools/house-kit/**', 'tools/square-unreal/**', '.github/workflows/house-kit-test.yml', 'tools/render-proof/**' ]
 
 permissions:
   contents: read
@@ -72,6 +72,21 @@ jobs:
         run: |
           C:\kit\python\tools\python.exe C:\kit\v-test\tests\practice.py (Get-Item C:\kit\models-s1-*)[0].FullName
           exit $LASTEXITCODE
+      - name: Practice for the whole square with a pretend Unreal
+        shell: powershell
+        run: |
+          Copy-Item -Recurse tools\square-unreal C:\kit\square-unreal
+          C:\kit\python\tools\python.exe C:\kit\v-test\tests\practice_square.py
+          exit $LASTEXITCODE
+      - name: The start line knows the whole square
+        shell: powershell
+        run: |
+          Set-Location C:\
+          & powershell -executionpolicy bypass -file \kit\go.ps1 u1 -PowerOn (Get-Date).AddMinutes(-55).ToString('s') -DeadlineCommand cmd.exe -DeadlineArguments '/c exit'
+          $t = Get-Content C:\kit\go.log -Tail 1
+          $t
+          if ($LASTEXITCODE -ne 1 -or $t -notmatch 'under 10 minutes') { exit 1 }
+          exit 0
       - name: Seven more houses build
         shell: powershell
         run: |

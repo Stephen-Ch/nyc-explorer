@@ -1,11 +1,12 @@
 """One start line does a whole session: build, check, draw, label, pack, copy out, shut down. No Claude, nobody typing.
-python go.py s1|s2|s3|s4|s5|s6 --deadline <seconds since 1970>        (go.ps1 calls it after setting the Windows deadline)
+python go.py s1|s2|s3|s4|s5|s6|u1 --deadline <seconds since 1970>        (go.ps1 calls it after setting the Windows deadline)
 s1  builds the first set and compares every size with the cloud's within 1 mm; copies one small file out; does NOT shut down
 s2  builds and draws the first set, the last house twice (10 and 45 seconds of waiting), then shuts down
 s3  builds and draws the frozen second list until it is done or time runs out, then shuts down
 s4  light test: three houses, each with the six light settings of unreal/batch.py, then shuts down
 s5  a wrong model that must be refused, three houses in two light settings, then half of the 250 houses; then shuts down
-s6  the other half, and the houses s5 missed; then shuts down"""
+s6  the other half, and the houses s5 missed; then shuts down
+u1  one look-around view of the whole square (square.py), then shuts down"""
 import argparse
 import datetime
 import glob
@@ -57,7 +58,7 @@ class Session:
         s.heard = 'start', 0.                         # the last thing Unreal said, and when
         # the deadline is part of the folder name: starting again before it carries on, a later session never sees old pictures
         s.models, s.run = (os.path.join(root, '%s-%s-%.0f' % (q, stage, deadline)) for q in ('models', 'run'))
-        s.table = os.path.join(HERE, SESSION[stage])
+        s.table = os.path.join(HERE, SESSION.get(stage, ''))
         s.editor = editor
         s.t0 = time.time()
         os.makedirs(s.models, exist_ok=True)
@@ -108,17 +109,17 @@ class Session:
         return ok
 
     # ------------------------------------------------------------ Unreal
-    def start_editor(s, lines, until):
+    def start_editor(s, lines, until, script='batch.py', name='House'):
         fw = lambda p: p.replace('\\', '/')
         args = ['--models', fw(s.models), '--run', fw(s.run), '--list', fw(lines), '--until', '%.0f' % until]
         if s.editor:          # practice run with a pretend editor
             return subprocess.Popen(s.editor + args)
-        project = os.path.join(s.root, 'House')
+        project = os.path.join(s.root, name)
         if not os.path.exists(project):
-            shutil.copytree(os.path.join(HERE, 'unreal', 'House'), project)
+            shutil.copytree(os.path.join(HERE, 'unreal', name), project)
         os.makedirs(os.path.join(project, 'Content'), exist_ok=True)
-        cmd = '"%s" "%s/House.uproject" -ExecutePythonScript="%s %s" -unattended -nosplash -ABSLOG="%s/engine-%.0f.log"' % (
-            EDITOR, fw(project), fw(os.path.join(HERE, 'unreal', 'batch.py')), ' '.join(args), fw(s.run), time.time())
+        cmd = '"%s" "%s/%s.uproject" -ExecutePythonScript="%s %s" -unattended -nosplash -ABSLOG="%s/engine-%.0f.log"' % (
+            EDITOR, fw(project), name, fw(os.path.join(HERE, 'unreal', script)), ' '.join(args), fw(s.run), time.time())
         s.log('EDITOR ' + cmd)
         return subprocess.Popen(cmd)
 
@@ -358,6 +359,9 @@ def kit_ok(s):
 def run(s):
     s.log('SESSION %s, deadline %s' % (s.stage, datetime.datetime.fromtimestamp(s.deadline).isoformat(timespec='seconds')))
     kit_ok(s)
+    if s.stage == 'u1':
+        s.work()
+        return
     good = s.build()
     if s.stage in ('s1', 's2') and not s.same_as_cloud():
         raise RuntimeError('sizes differ from the cloud')
@@ -399,11 +403,15 @@ def long_session(s, good):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('stage', choices=sorted(SESSION))
+    ap.add_argument('stage', choices=sorted(SESSION) + ['u1'])
     ap.add_argument('--deadline', type=float, required=True)
     ap.add_argument('--root', default=os.path.dirname(HERE))
     a = ap.parse_args()
-    s = Session(a.stage, a.root, a.deadline)
+    if a.stage == 'u1':
+        import square
+        s = square.Square(a.stage, a.root, a.deadline)
+    else:
+        s = Session(a.stage, a.root, a.deadline)
     code = 0
     try:
         run(s)
