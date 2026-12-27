@@ -22,7 +22,7 @@ test('opens on everything: every place, all years and interests, and none of Tod
 
 test('Today is behind a small link, says its places are samples, and leads back', async ({ page }) => {
   await openMap(page);
-  await page.getByRole('link', { name: 'Today, with sample places' }).click();
+  await page.getByRole('link', { name: 'Test page with sample places' }).click();
   await expect(page.getByTestId('poi-item').first()).toBeVisible();
   await expect(page.getByTestId('today-note')).toContainText('Sample places, for trying things out.');
   for (const sel of TODAY_ONLY) await expect(page.locator(sel)).toBeVisible();

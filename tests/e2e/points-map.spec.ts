@@ -333,3 +333,14 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
   });
 });
 
+
+test('a tap just beside a dot opens it; further off it does not', async ({ page }) => {
+  await stubStories(page);
+  await page.goto('/');
+  const at = (await pin(page, 'fixture-tiffany').boundingBox())!;
+  const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+  await page.mouse.click(x - 30, y - 30);
+  await expect(card(page)).toHaveCount(0);
+  await page.mouse.click(x - 14, y - 14);
+  await expect(card(page).getByTestId('story-card-title')).toHaveText('Tiffany & Co.');
+});

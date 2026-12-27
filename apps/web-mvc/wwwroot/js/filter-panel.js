@@ -1,7 +1,7 @@
 // The line "All years · All interests · Filter" and the panel behind it. The rules (what matches, what is counted) are in
 // walk-filter.js. Ticks change a draft; only Show applies it. Back, Escape and a tap outside leave everything as it was.
-// FilterPanel({ places: () => what is counted now, onOpen, onShow }) -> { line, chosen(), clear() }
-window.FilterPanel = ({ places, onOpen, onShow }) => {
+// FilterPanel({ places: () => what is counted now, onRoute: () => is that a route, onOpen, onShow }) -> { line, chosen(), clear() }
+window.FilterPanel = ({ places, onRoute, onOpen, onShow }) => {
   const F = window.WalkFilter;
   const el = (tag, attrs, ...children) => {
     const node = document.createElement(tag);
@@ -32,6 +32,7 @@ window.FilterPanel = ({ places, onOpen, onShow }) => {
   // ---- the panel
   const yearRows = el('div', { role: 'group', 'aria-labelledby': 'filter-years' });
   const interestRows = el('div', { role: 'group', 'aria-labelledby': 'filter-interests' });
+  const note = el('p', { class: 'filter-note', 'data-testid': 'filter-note' }, 'Only the years and interests found on this route are listed.');
   const show = button('filter-show', '', apply, { class: 'filter-show' });
   const heard = el('p', { class: 'only-read', role: 'status' }); // the new count, for a screen reader
   const dialog = el('dialog', { 'data-testid': 'filter-panel', class: 'filter-panel', 'aria-labelledby': 'filter-title' },
@@ -42,7 +43,7 @@ window.FilterPanel = ({ places, onOpen, onShow }) => {
         button('filter-clear', 'Clear', () => { draft = F.selection(); draw(); })),
       el('div', { class: 'filter-body' },
         el('h3', { id: 'filter-years' }, 'Years'), yearRows,
-        el('h3', { id: 'filter-interests' }, 'Interests'), interestRows),
+        el('h3', { id: 'filter-interests' }, 'Interests'), interestRows, note),
       el('div', { class: 'filter-foot' }, show, heard)));
   dialog.addEventListener('click', (ev) => { if (ev.target === dialog) dialog.close(); }); // the grey part around the sheet
   document.body.appendChild(dialog);
@@ -51,6 +52,7 @@ window.FilterPanel = ({ places, onOpen, onShow }) => {
     onOpen();
     draft = applied;
     opened = new Set(F.panel(places(), draft).headings.filter((h) => h.state === 'some').map((h) => h.id));
+    note.hidden = !onRoute();
     draw();
     dialog.showModal();
     dialog.querySelector('.filter-body').scrollTop = 0;

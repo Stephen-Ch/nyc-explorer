@@ -200,7 +200,14 @@
   }
   async function resolveRaw(text) {
     const places = placeMatches(text, groups());
-    if (places.length) return { status: places.length === 1 ? 'one' : 'choices', items: places.map((g) => ({ label: g.name, kind: 'place', id: g.id })) };
+    if (places.length) {
+      const items = places.map((g) => ({ label: g.name, kind: 'place', id: g.id }));
+      // "Union Square" is the square itself first, then the places whose names start that way.
+      const isName = places.some((g) => g.name.toLowerCase() === text.trim().toLowerCase());
+      const known = isName ? null : await landmark(text).catch(() => null);
+      if (known) items.unshift(...known.items);
+      return { status: items.length === 1 ? 'one' : 'choices', items };
+    }
     const typed = window.StreetNorm.cleanTyped(text);
     const isCorner = !!window.StreetNorm.splitCorner(typed);
     let lm; let c;
@@ -324,7 +331,7 @@
     else if (r.reason === 'number-not-listed') searchSay(NO_NUMBER, true);
     else searchSay(TRY_HINT); // they may still be typing, so this is not a problem yet
     // Well-known names go below what is already on show, so nothing moves under a finger.
-    const known = (await landmarksLike(text).catch(() => [])).filter((k) => !items.some((i) => i.label === k.label));
+    const known = (await landmarksLike(text).catch(() => [])).filter((k) => !items.some((i) => i.label === k.label || i.label === k.short));
     if (gone(my)) return null;
     if (known.length) { showChoices([...items, ...known], r.reason === 'number-not-listed' ? 'That number is not on the list. Did you mean:' : ''); searchSay(''); }
     return found.length;
@@ -514,7 +521,8 @@
     if (stops.length) {
       renderRows(ui.list, matching);
       renderRows(ui.othersList, rest);
-      ui.othersTitle.textContent = `${rest.length} ${rest.length === 1 ? 'other' : 'others'} on this route`;
+      ui.othersTitle.textContent = matching.length ? `${rest.length} ${rest.length === 1 ? 'other' : 'others'} on this route`
+        : `See the ${rest.length === 1 ? 'place' : `${rest.length} places`} on this route anyway`;
       ui.everything.hidden = matching.length > 0;
       ui.count.textContent = !filtered ? `${total} ${total === 1 ? 'place' : 'places'} near this route`
         : matching.length ? `${matching.length} of ${total} places` : 'Nothing on this route matches';
@@ -591,8 +599,10 @@
     drawCard(false);
   }
 
+  const onRoute = () => Boolean(lastResult && lastResult.stops.length);
   const filter = window.FilterPanel({
-    places: () => (lastResult && lastResult.stops.length ? lastResult.stops.map((stop) => stop.place) : groups()),
+    onRoute,
+    places: () => (onRoute() ? lastResult.stops.map((stop) => stop.place) : groups()),
     onOpen: () => { window.__nycCloseStoryCard(); if (pickingFor) cancelPick(); },
     onShow: showPlaces,
   });

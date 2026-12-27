@@ -351,6 +351,8 @@
     storyOverlay.replaceChildren();
   }
 
+  const groupOf = (button) => storyGroups[storyButtons.indexOf(button)];
+
   // Where dots crowd, a button's clear edge can lie over a neighbor's dot: the dot under the finger counts, then the nearest.
   function dotAt(event, button) {
     if (!event.detail) {
@@ -380,7 +382,7 @@
         return; // the end of a drag, not a tap
       }
       const tapped = dotAt(event, button);
-      openStoryCard(storyGroups[storyButtons.indexOf(tapped)], tapped);
+      openStoryCard(groupOf(tapped), tapped);
     });
     button.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -399,6 +401,19 @@
       button.style.top = `${point.y}px`;
     });
   }
+  // A tap just beside a dot is meant for it. (While picking a start or end, walk.js takes the tap.)
+  const NEAR_TAP = 24;
+  map.on('click', (event) => {
+    if (document.body.classList.contains('walk-picking') || storyOverlay.contains(event.originalEvent.target)) {
+      return; // the dot has taken this tap itself
+    }
+    const away = (button) => map.latLngToContainerPoint([groupOf(button).lat, groupOf(button).lng]).distanceTo(event.containerPoint);
+    const near = storyButtons.filter((button) => !button.hidden && away(button) <= NEAR_TAP).sort((a, b) => away(a) - away(b))[0];
+    if (near) {
+      openStoryCard(groupOf(near), near);
+    }
+  });
+
   ['move', 'zoom', 'resize'].forEach((eventName) => map.on(eventName, positionDots));
 
   // Numbered: on the route and fits the filter. Quiet (small, plain): on the route, or anywhere before one, but does not fit.

@@ -43,6 +43,7 @@ test('years, then headings that name what is inside; an arrow opens one to each 
   await expect(page.getByRole('checkbox', { name: /^Arts and nightlife \d+ places$/ })).toBeVisible();
   await expect(page.locator('.filter-row').filter({ has: box(page, 'arts') })).toContainText('Theater, Music');
   await expect(rowCount(page, 'arts')).toHaveText('2');
+  await expect(page.getByTestId('filter-note')).toBeVisible(); // why an interest may not be there
   await expect(show(page)).toHaveText('Show 7 places');
   await expect(arrow(page, 'people')).toHaveAttribute('aria-expanded', 'false');
   await arrow(page, 'people').click();
@@ -142,6 +143,7 @@ test('a new route keeps the choice; nothing on it: say so, and Show everything c
   await setEnd(page, 'to', 'Knickerbocker');
   await expect(count(page)).toHaveText('Nothing on this route matches');
   await expect(show(page)).toBeHidden();
+  await expect(others(page).locator('summary')).toHaveText('See the 3 places on this route anyway');
   await open(page);
   await expect(show(page)).toBeDisabled();
   await expect(show(page)).toHaveText('No places match');
@@ -158,6 +160,7 @@ test('before a route it counts every place, wherever the map is, and pales the o
   await page.evaluate(() => (window as any).__nycMap.setView([40.80, -73.95], 16, { animate: false }));
   await open(page);
   await expect(show(page)).toHaveText('Show 12 places');
+  await expect(page.getByTestId('filter-note')).toBeHidden();
   await arrow(page, 'shops').click();
   await expect(rowCount(page, 'transit')).toHaveText('5');
   await box(page, 'food-drink').check();

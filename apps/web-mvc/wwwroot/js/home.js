@@ -137,7 +137,7 @@ function startPoints() {
   map.invalidateSize({ animate: false });
   const note = document.createElement('p');
   note.className = 'site-note';
-  note.appendChild(siteLink('/?today', 'Today, with sample places'));
+  note.appendChild(siteLink('/?today', 'Test page with sample places'));
   document.body.appendChild(note);
   // Loaded in this order (async = false); each one needs the ones before it.
   ['data-fetch', 'walk-filter', 'curious', 'stories', 'walk-core', 'walk-route', 'street-norm', 'lookup', 'walk-landmarks', 'filter-panel', 'walk'].forEach((name) => {

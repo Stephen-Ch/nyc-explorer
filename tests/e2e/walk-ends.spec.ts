@@ -310,3 +310,18 @@ test('a drag that starts on a pin moves the map and opens no card; a tap still o
   await page.mouse.click(at.x + 52, at.y + 42);
   await expect(page.getByTestId('story-card')).toBeVisible();
 });
+
+test('a well-known name that some places start with: the spot itself first, and no name twice', async ({ page }) => {
+  const data = JSON.parse(STORIES);
+  data.groups[0].name = 'Union Square Hotel';
+  data.groups[1].name = 'Flatiron Building';
+  await page.route(POINTS_FILE, (route) => route.fulfill(json(JSON.stringify(data))));
+  await page.goto('/');
+  await openSearch(page, 'from');
+  await search(page).fill('union square');
+  await expect(choices(page)).toHaveText(['Union Square (Broadway & E 17th St)', 'Union Square Hotel']);
+  await search(page).fill('flatiron');
+  await expect(choices(page).first()).toContainText('Flatiron Building');
+  await search(page).fill('flatiron b');
+  await expect(choices(page)).toHaveText(['Flatiron Building']);
+});

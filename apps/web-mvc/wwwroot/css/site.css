@@ -4,7 +4,7 @@
 .site-text h1 { font-size: 1.4rem; }
 
 /* ---- Place Card */
-[data-testid="story-card"] { position: fixed; top: 1rem; right: 1rem; bottom: auto; z-index: 2000; box-sizing: border-box; width: 380px; max-width: calc(100vw - 2rem); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.1rem 1.1rem 1.3rem; background: #fffdf8; color: #222; border-radius: 14px; box-shadow: 0 10px 30px rgba(40, 30, 10, 0.28); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+[data-testid="story-card"] { position: fixed; top: 1rem; right: 1rem; bottom: auto; z-index: 2000; box-sizing: border-box; width: 380px; max-width: calc(100vw - 2rem); max-height: calc(100vh - 2rem); overflow: auto; overscroll-behavior: contain; padding: 1.1rem 1.1rem 1.3rem; background: #fffdf8; color: #222; border-radius: 14px; box-shadow: 0 10px 30px rgba(40, 30, 10, 0.28); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 @media (max-width: 600px) { [data-testid="story-card"] { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 72vh; padding-top: 1.4rem; border-radius: 16px 16px 0 0; } }
 [data-testid="story-card"] *, [data-testid="story-card"] { box-sizing: border-box; }
 [data-testid="story-card"] button { font: inherit; color: inherit; cursor: pointer; } /* color: iPhone Safari paints button text blue unless told */
@@ -62,7 +62,7 @@ body.all-points.has-route #map { height: 40vh !important; height: 40svh !importa
 [data-testid="walk-panel"] .walk-wide, .walk-results .walk-wide { width: 100%; margin-top: 0.5rem; background: #fff; border: 1px solid #a4570f; border-radius: 8px; font-weight: 600; }
 
 /* Its own screen on a phone, a box on wider ones */
-.end-search { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0.75rem; border: 0; background: #faf8f3; color: #222; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-y: auto; }
+.end-search { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0.75rem; border: 0; background: #faf8f3; color: #222; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-y: auto; }
 @media (min-width: 700px) { .end-search { width: 480px; height: auto; min-height: 24rem; max-height: calc(100vh - 6rem); margin: 3rem auto; padding: 1rem; border-radius: 14px; } }
 .end-search::backdrop { background: rgba(43, 33, 22, 0.5); }
 .search-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.5rem; }
@@ -122,16 +122,18 @@ body.walk-picking #map { cursor: crosshair; }
 .filter-line span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .filter-word { font-weight: 600; color: #a4570f; }
 .filter-line:focus-visible, .filter-panel :focus-visible, .load-again:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
-.filter-panel { box-sizing: border-box; width: 100vw; max-width: none; height: fit-content; max-height: none; margin: auto 0 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: #faf8f3; color: #222; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+body:has(dialog[open]) { overflow: hidden; } /* a swipe in a panel must not move the page behind it */
+.filter-panel { box-sizing: border-box; width: 100%; max-width: none; height: fit-content; max-height: none; margin: auto 0 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: #faf8f3; color: #222; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 .filter-panel::backdrop { background: rgba(43, 33, 22, 0.5); }
 @media (min-width: 700px) { .filter-panel { width: 480px; margin: 3rem auto auto; border-radius: 14px; } }
-.filter-sheet { display: flex; flex-direction: column; max-height: 92vh; max-height: 92dvh; }
+.filter-sheet { display: flex; flex-direction: column; height: 92vh; height: 92dvh; } /* always the same height, so nothing moves when a heading opens */
+@media (min-width: 700px) { .filter-sheet { height: calc(100vh - 6rem); } }
 .filter-panel button { font: inherit; cursor: pointer; }
 .filter-panel [hidden] { display: none; }
 .filter-head { flex: none; display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0.75rem; }
 .filter-head h2 { flex: 1; margin: 0; font-size: 1.15rem; }
 .filter-head button { min-height: 44px; padding: 0 0.95rem; border: 0; border-radius: 22px; background: #efe7d8; color: #3b2f20; font-weight: 600; font-size: 0.9rem; }
-.filter-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 0.75rem 0.5rem; }
+.filter-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.75rem 0.5rem; }
 .filter-body h3 { margin: 0.5rem 0 0.1rem; font-size: 1rem; }
 .filter-row { display: flex; align-items: stretch; }
 .filter-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.7rem; min-height: 44px; padding: 0.2rem 0; cursor: pointer; }
@@ -139,6 +141,7 @@ body.walk-picking #map { cursor: crosshair; }
 .filter-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .filter-words span { display: block; }
 .filter-inside { font-size: 0.85rem; color: #555; }
+.filter-note { margin: 0.6rem 0 0; font-size: 0.88rem; color: #555; }
 .filter-count { flex: none; color: #555; }
 .filter-off { color: #6d6d6d; }
 .filter-row .filter-arrow { flex: none; width: 48px; min-height: 44px; border: 0; background: none; }
