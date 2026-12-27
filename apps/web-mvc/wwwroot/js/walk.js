@@ -506,7 +506,7 @@
     const box = routeLine.getBounds();
     ['from', 'to'].forEach((w) => { const e = ends[w]; if (e.kind === 'point') box.extend([e.lat, e.lng]); });
     shown.storyPlaceIds.forEach((id) => { const g = lastResult.byId.get(id); box.extend([g.lat, g.lng]); });
-    map.fitBounds(box, { padding: [32, 32], maxZoom: 17 });
+    map.fitBounds(box, { padding: [32, 32], maxZoom: 17, animate: false }); // an animated zoom would finish over a Clear or Swap tapped meanwhile
     if (!shown.storyPlaceIds.length) sayNone();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
