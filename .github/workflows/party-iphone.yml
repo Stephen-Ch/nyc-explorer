@@ -1,0 +1,84 @@
+name: Party map iPhone check
+
+# Tests the live party map (public site) in Safari's engine on a Mac:
+# 1) Playwright WebKit with iPhone sizes: the party card, map and route checks plus iPhone-only checks;
+# 2) the real iOS Simulator's Mobile Safari: pictures of the page as an iPhone draws it.
+# Uses only the public site. No keys, no private data.
+on:
+  push:
+    branches: [ 'claude/project-thread-bwsjjy' ]
+    paths:
+      - '.github/workflows/party-iphone.yml'
+      - 'tools/party/webkit/**'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Site to test'
+        default: 'https://nyc-explorer-nye.pages.dev'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: party-iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      URL: ${{ github.event.inputs.url || 'https://nyc-explorer-nye.pages.dev' }}
+      OUT: ${{ github.workspace }}/out
+    defaults:
+      run:
+        working-directory: tools/party
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Install Safari's engine
+        run: |
+          npm init -y > /dev/null
+          npm i --no-save playwright
+          npx playwright install webkit
+          mkdir -p "$OUT"
+      - name: iPhone-only checks (WebKit)
+        run: node webkit/iphone-extras.cjs "$URL/" "$OUT" 2>&1 | tee "$OUT/iphone-extras.txt"; exit ${PIPESTATUS[0]}
+      - name: Card check (WebKit)
+        if: always()
+        run: PW_BROWSER=webkit node p4a/p4c-cards.cjs "$URL" 2>&1 | tee "$OUT/p4c.txt"; exit ${PIPESTATUS[0]}
+      - name: Map lock and messages (WebKit)
+        if: always()
+        run: PW_BROWSER=webkit node p4a/a9/a9.cjs "$URL/" 2>&1 | tee "$OUT/a9.txt"; cp p4a/a9/a9-*.png "$OUT/" 2>/dev/null; exit ${PIPESTATUS[0]}
+      - name: Map-tap route case (WebKit)
+        if: always()
+        run: PW_BROWSER=webkit node p4a/a3/stephen-case.cjs "$URL/" 2>&1 | tee "$OUT/stephen-case.txt"; grep -q "errors \[\]" "$OUT/stephen-case.txt"
+      - name: Real iOS Simulator Safari pictures
+        if: always()
+        run: |
+          set -x
+          xcrun simctl list devices available | grep -i iphone | head -20
+          for want in 'iPhone SE' 'iPhone 1[0-9]$|iPhone [0-9][0-9]$' 'Pro Max'; do
+            phone=$(xcrun simctl list devices available --json | WANT="$want" python3 -c '
+          import json, os, re, sys
+          d = json.load(sys.stdin)["devices"]
+          ps = [x for r in sorted(d) if "iOS" in r for x in d[r] if x["name"].startswith("iPhone") and re.search(os.environ["WANT"], x["name"])]
+          print(ps[-1]["udid"] + "|" + ps[-1]["name"] if ps else "")')
+            [ -z "$phone" ] && continue
+            id=${phone%%|*}; name=${phone#*|}; tag=$(echo "$name" | tr ' ()' '---')
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl openurl "$id" "$URL/?v=$RANDOM"
+            sleep 25
+            xcrun simctl io "$id" screenshot "$OUT/sim-$tag-home.png"
+            xcrun simctl shutdown "$id" || true
+          done
+          ls -la "$OUT"
+      - name: Keep the results and pictures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: party-iphone
+          path: ${{ github.workspace }}/out

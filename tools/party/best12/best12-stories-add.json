@@ -1,0 +1,18 @@
+{
+ "note": "Best 12: story for an existing pin. Same format as sizzle/stories-add.json. | Party build: BV-01 and BV-06 links removed (hosts outside the NYE-1 publication allowlist); source line kept.",
+ "stories": [
+  {
+   "era": "1877",
+   "place_id": "academy-of-music-east-14th-street-irving-place",
+   "story": {
+    "id": "BV-06",
+    "hook": "On February 4, 1887, Native American students at the Academy of Music debated on stage whether Native Americans should be wiped out.",
+    "text": "They came from the Carlisle Indian school in Pennsylvania, which made Native children live like white Americans. One student argued yes, partly because Indians had never invented anything useful. Another answered that if everyone who had not invented something should die, that \"would include a great many besides the Indians.\" The audience roared with laughter. On that trip, a stranger in the street asked one of the boys how long he had been in this country. The school newspaper printed his answer as a word puzzle. Solve it, and it says: \"Ever since I was born.\"",
+    "source": "The Morning Star (Carlisle school newspaper), January and February 1887",
+    "link": "",
+    "source_label": "The Morning Star (Carlisle school newspaper), January and February 1887",
+    "link_label": ""
+   }
+  }
+ ]
+}

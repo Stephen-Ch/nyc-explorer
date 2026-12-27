@@ -1,0 +1,626 @@
+{
+ "version": 1,
+ "rule": "Years run from when the place opened at this spot to when it closed, moved away or was torn down, whichever came first. Only places whose building is gone. 'about' = sources differ or give no exact year. Requested by Stephen Dec 23 2026.",
+ "places": [
+  {
+   "ids": [
+    "clarendon-hotel-fourth-avenue-18th-street"
+   ],
+   "years": "1851–1909",
+   "why": "Completed 1851; plans to tear it down reported September 1909.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/ \"The Lost Clarendon Hotel\""
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "free-academy-lexington-avenue-23rd-street"
+   ],
+   "years": "1849–1926",
+   "why": "Opened January 1849; the college left for good on November 1, 1926; torn down about 1928.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/ \"The Lost 1849 Free Academy Building\""
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "moses-h-grinnell-house-fifth-avenue-14th-street"
+   ],
+   "years": "1850–1876",
+   "why": "House completed 1850; Delmonico's here from 1862 until it moved to 26th Street in September 1876.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/ \"The Lost Moses H. Grinnell Mansion\""
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "peter-cooper-house-9-lexington-avenue"
+   ],
+   "years": "1846–1948",
+   "why": "Built 1846; torn down 1948.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/2022/01/the-lost-cooper-hewitt-house-9.html"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "spingler-institute-union-square"
+   ],
+   "years": "1848–1861",
+   "why": "The school moved in 1848 and left for Fifth Avenue in 1861.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Spingler_Building",
+    "https://14to42.net/15street0.4.html"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "university-medical-college-107-east-14th-street"
+   ],
+   "years": "1851–1866",
+   "why": "Moved here 1851; burned May 1866 with the Academy of Music.",
+   "sources": [
+    "https://archives.med.nyu.edu/taxonomy/term/1852",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "university-place-presbyterian-church-university-place-10th-street"
+   ],
+   "years": "1845–1918",
+   "why": "Dedicated 1845; joined First Presbyterian and moved into its building in 1918. Date the building came down not found.",
+   "sources": [
+    "https://pcusa.org/historical-society/collections/research-tools/guides-archival-collections/rg-413"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "irving-hall-irving-place-15th-street"
+   ],
+   "years": "1860–1888",
+   "why": "Opened 1860; replaced by a new theater in 1888.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Irving_Place_Theatre",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "academy-of-music-east-14th-street-irving-place"
+   ],
+   "years": "1854–1926",
+   "why": "Opened October 1854; burned and rebuilt 1866-68; torn down 1926.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Academy_of_Music_(New_York_City)",
+    "Landmarks report LP-2313"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "all-souls-church-fourth-avenue-east-20th-street"
+   ],
+   "years": "1855–1931",
+   "why": "Completed 1855; empty for two years, then burned August 23, 1931.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/ \"The Lost Church of the Holy Zebra\"",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "booths-theatre-sixth-avenue-23rd-street"
+   ],
+   "years": "1869–1883",
+   "why": "Opened February 3, 1869; became a store in 1883. That building stood until 1965.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Booth%27s_Theatre",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "chickering-hall-130-fifth-avenue"
+   ],
+   "years": "1875–1901",
+   "why": "Opened 1875; torn down 1901, new building begun 1902. (Landmarks report LP-1609 says built 1872.)",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/2025/07/ \"Robert Maynicke's 1903 130-132 Fifth Avenue\"",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "decker-brothers-warerooms-33-union-square-west"
+   ],
+   "years": "1870–1892",
+   "why": "First Decker building, 1869-70; replaced by the present Decker Building, 1892-93.",
+   "sources": [
+    "Landmarks report LP-1538",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "fourteenth-street-theatre-107-west-14th-street"
+   ],
+   "years": "1866–1938",
+   "why": "Opened 1866 under another name; torn down 1938.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Fourteenth_Street_Theatre"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "gilmores-garden-madison-avenue-26th-street"
+   ],
+   "years": "1875–1879",
+   "why": "Gilmore leased the hall in 1875 (Wikipedia says 1876); renamed Madison Square Garden 1879; torn down from August 1889.",
+   "sources": [
+    "https://flatironnomad.nyc/history/madison-square-garden/",
+    "https://daytoninmanhattan.blogspot.com/2016/08/the-lost-original-madison-square-garden.html"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "manhattan-club-96-fifth-avenue"
+   ],
+   "years": "1865–about 1890",
+   "why": "Bought the house 1865; preparing to leave January 1889, in its next home by 1890.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/ \"The Lost Charles Maverick Parker House\"",
+    "https://en.wikipedia.org/wiki/Manhattan_Club_(social_club)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "national-academy-of-design-fourth-avenue-23rd-street"
+   ],
+   "years": "1865–1899",
+   "why": "Opened April 1865; sold June 1899; torn down 1901.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/2012/05/lost-1865-national-academy-of-design.html",
+    "https://geographicguide.com/united-states/nyc/antique/manhattan/park-avenue/national-academy-design/national-academy-design.htm"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "new-york-hospital-8-west-16th-street"
+   ],
+   "years": "1877–1932",
+   "why": "Opened March 16, 1877; the hospital moved to East 68th Street in 1932.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/2022/11/the-lost-new-york-hospital-west-15th.html",
+    "https://en.wikipedia.org/wiki/List_of_hospitals_in_Manhattan"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "new-york-society-library-67-university-place"
+   ],
+   "years": "1856–1937",
+   "why": "Opened 1856; library moved to 79th Street 1937; torn down 1939.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/2022/05/the-lost-society-library-109-university.html",
+    "https://en.wikipedia.org/wiki/New_York_Society_Library"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "r-h-macy-and-co-sixth-avenue-14th-street"
+   ],
+   "years": "1858–1902",
+   "why": "Opened October 1858; closed here November 1902. One later annex still stands.",
+   "sources": [
+    "Landmarks report LP-2474"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "st-denis-hotel-799-broadway"
+   ],
+   "years": "1853–about 1919",
+   "why": "Opened 1853; sources give 1917 to 1919 for the closing; building torn down 2019.",
+   "sources": [
+    "https://geographicguide.com/united-states/nyc/antique/hotels/st-denis/st-denis-hotel.htm",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "steinway-hall-109-east-14th-street"
+   ],
+   "years": "1866–1925",
+   "why": "Hall opened 1866 behind the 1864 showroom; closed 1925.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Steinway_Hall",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "union-club-fifth-avenue-21st-street"
+   ],
+   "years": "1855–1903",
+   "why": "Clubhouse opened 1855; club moved to 51st Street 1903.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Union_Club_of_the_City_of_New_York",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "wallacks-theatre-844-broadway"
+   ],
+   "years": "1861–1881",
+   "why": "Opened September 25, 1861; Wallack left 1881; as the Star Theatre it was torn down 1901.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/ \"The Lost 1861 Wallack's Theatre\"",
+    "https://en.wikipedia.org/wiki/Wallack%27s_Theatre"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "young-mens-christian-association-fourth-avenue-east-23rd-street"
+   ],
+   "years": "1869–1903",
+   "why": "Cornerstone October 1868, finished 1869; YMCA left and the building came down 1903.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/2015/08/ \"The Lost YMCA Bldg, No. 52 E. 23rd Street\"",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "eden-musee-55-west-23rd-street"
+   ],
+   "years": "1884–1915",
+   "why": "Opened 1884; closed 1915; new building on the site 1916-17.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Eden_Mus%C3%A9e",
+    "Landmarks report LP-1609"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "church-of-the-puritans-union-square"
+   ],
+   "years": "1846–about 1869",
+   "why": "Built 1846; Tiffany's store went up on the site 1869-70.",
+   "sources": [
+    "https://hatchingcatnyc.com/?p=2403",
+    "Project lot table all-fronts.csv (rated Known)"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "union-square-theatre-58-east-14th-street"
+   ],
+   "years": "1870–1936",
+   "why": "Opened 1870; rebuilt after an 1888 fire; closed 1936; torn down 1992.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Union_Square_Theatre"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "madison-square-garden-madison-avenue-26th-street"
+   ],
+   "years": "1890–1925",
+   "why": "Second Madison Square Garden: opened June 1890, closed 1925.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Madison_Square_Garden_(1890)",
+    "https://daytoninmanhattan.blogspot.com/2016/08/the-lost-original-madison-square-garden.html"
+   ],
+   "label": "Madison Square Garden",
+   "area": "party"
+  },
+  {
+   "ids": [
+    "tammany-hall-145-east-14th-street"
+   ],
+   "years": "1868–1928",
+   "why": "Completed 1868; sold December 1927; site being rebuilt by September 1928.",
+   "sources": [
+    "Landmarks report LP-2313",
+    "https://en.wikipedia.org/wiki/Tammany_Hall"
+   ],
+   "area": "party"
+  },
+  {
+   "ids": [
+    "astor-house-broadway-vesey-street"
+   ],
+   "years": "1836–1913",
+   "why": "Opened June 1836; south part torn down 1913, the rest 1926.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Astor_House"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "barnums-american-museum-broadway-ann-street"
+   ],
+   "years": "1841–1865",
+   "why": "Barnum took it over 1841, opened January 1, 1842; burned July 13, 1865.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Barnum%27s_American_Museum"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "colored-orphan-asylum-fifth-avenue-43rd-street"
+   ],
+   "years": "1843–1863",
+   "why": "Opened here May 1843; burned in the Draft Riots, July 1863.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/ \"The Lost Colored Orphan Asylum\""
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "croton-distributing-reservoir-fifth-avenue-42nd-street"
+   ],
+   "years": "1842–about 1900",
+   "why": "In use from 1842; torn down around 1899-1900.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Croton_Distributing_Reservoir"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "london-terrace-1845-west-23rd-street"
+   ],
+   "years": "1845–1929",
+   "why": "1845 row houses; torn down from 1929 for the present London Terrace.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/London_Terrace"
+   ],
+   "label": "London Terrace row houses",
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "metropolitan-hall-663-broadway"
+   ],
+   "years": "1850–1854",
+   "why": "Opened 1850; burned January 1854.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Winter_Garden_Theatre_(1850)"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "university-of-the-city-of-new-york-washington-square-east"
+   ],
+   "years": "about 1835–1894",
+   "why": "Sources give 1834 to 1836 for completion; torn down 1894.",
+   "sources": [
+    "https://daytoninmanhattan.blogspot.com/2020/03/the-lost-university-building-washington.html"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "wallacks-theatre-485-broadway"
+   ],
+   "years": "1852–1861",
+   "why": "Opened 1850 as Brougham's Lyceum; Wallack ran it 1852 to 1861.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Wallack%27s_Theatre"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "webb-shipyard-east-river-foot-of-east-6th-street"
+   ],
+   "years": "about 1840–1869",
+   "why": "Webb took over the yard about 1840; closed it 1869.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/William_H._Webb"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "equitable-life-assurance-building-120-broadway"
+   ],
+   "years": "1870–1912",
+   "why": "Opened May 1, 1870; burned January 9, 1912.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Equitable_Life_Building_(Manhattan)"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "grand-central-depot-89-east-42nd-street"
+   ],
+   "years": "1871–about 1900",
+   "why": "Opened 1871; rebuilt and renamed Grand Central Station by 1900.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/History_of_Grand_Central_Terminal"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "grand-opera-house-eighth-avenue-west-23rd-street"
+   ],
+   "years": "1868–1960",
+   "why": "Opened January 1868 as Pike's Opera House; torn down 1960.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Grand_Opera_House_(Manhattan)"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "ludlow-street-jail-70-ludlow-street"
+   ],
+   "years": "1862–1927",
+   "why": "Opened 1862; torn down 1927.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ludlow_Street_Jail"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "new-york-tribune-building-154-nassau-street"
+   ],
+   "years": "1875–1966",
+   "why": "Completed 1875; torn down 1966.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/New_York_Tribune_Building"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "niblos-garden-broadway-prince-street"
+   ],
+   "years": "1823–1895",
+   "why": "Established 1823, rebuilt 1849 and 1872; closed March 23, 1895.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Niblo%27s_Garden"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "st-nicholas-hotel-521-broadway"
+   ],
+   "years": "1853–1884",
+   "why": "Opened January 6, 1853; closed 1884.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/St._Nicholas_Hotel_(New_York_City)"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "temple-emanu-el-fifth-avenue-43rd-street"
+   ],
+   "years": "1868–1927",
+   "why": "Built 1868; sold 1926; torn down 1927.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Congregation_Emanu-El_of_New_York"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "western-union-telegraph-building-195-broadway"
+   ],
+   "years": "1875–1914",
+   "why": "Completed February 1875; torn down 1912-14.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Western_Union_Telegraph_Building"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "empire-theatre-1430-broadway"
+   ],
+   "years": "1893–1953",
+   "why": "Opened 1893; torn down 1953.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Empire_Theatre_(41st_Street)"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "harlem-opera-house-207-west-125th-street"
+   ],
+   "years": "1889–1959",
+   "why": "Opened 1889; torn down December 1959.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Harlem_Opera_House"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "metropolitan-opera-house-1411-broadway"
+   ],
+   "years": "1883–1966",
+   "why": "Opened 1883; opera left 1966; torn down 1967.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Metropolitan_Opera_House_(39th_Street)"
+   ],
+   "label": "Metropolitan Opera House",
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "polo-grounds-155th-street-and-eighth-avenue"
+   ],
+   "years": "1890–1963",
+   "why": "Opened April 1890; closed December 1963; torn down 1964.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Polo_Grounds"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "st-paul-building-220-broadway"
+   ],
+   "years": "1898–1958",
+   "why": "Completed 1898; torn down 1958.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/St._Paul_Building"
+   ],
+   "area": "outside"
+  },
+  {
+   "ids": [
+    "waldorf-astoria-hotel-fifth-avenue-33rd-street"
+   ],
+   "years": "1893–1929",
+   "why": "Opened 1893; closed May 3, 1929.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Waldorf-Astoria_(1893%E2%80%931929)"
+   ],
+   "label": "Waldorf-Astoria Hotel",
+   "area": "outside"
+  }
+ ]
+}

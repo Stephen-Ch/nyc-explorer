@@ -1,0 +1,479 @@
+{
+ "note": "Plan NYE-1 A7: BOX-2 corner stories for the party copy, made by tools/party/a7/convert.py.",
+ "groups": [
+  {
+   "era": "1852",
+   "id": "corner-1852-4thave-10thst",
+   "name": "Corner of Fourth Avenue and 10th Street",
+   "lat": 40.731288,
+   "lng": -73.990388,
+   "approx": false,
+   "interests": [
+    "arts-bohemia"
+   ],
+   "address": "Fourth Avenue and 10th Street",
+   "stories": [
+    {
+     "id": "B2-K41f550",
+     "hook": "An art collection's sale was announced for that evening at the Academy Rooms, corner Tenth-street and Fourth-avenue, reported on 29 February 1860.",
+     "text": "Under the heading Fine Arts, the paper announced that a collection was to be sold that evening at the Academy Rooms, corner Tenth-street and Fourth-avenue. It urged all who wished to secure choice small pictures to be present.",
+     "source": "The New-York Times, 29 February 1860",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1860-02-29_9_2634",
+     "source_label": "The New-York Times, 29 February 1860",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "corner-1852-3rdave-22ndst",
+   "name": "Corner of Third Avenue and 22nd Street",
+   "lat": 40.738171,
+   "lng": -73.983636,
+   "approx": false,
+   "interests": [
+    "politics-civic"
+   ],
+   "address": "Third Avenue and 22nd Street",
+   "stories": [
+    {
+     "id": "B2-K119956",
+     "hook": "Voters crowded the Sixth District polls at the corner of Twenty-second street and Third avenue all day, with seventy-five still in line, reported on 7 November 1860.",
+     "text": "In the Eighteenth Ward election coverage, the Sixth District polling place at the corner of Twenty-second street and Third avenue had not a moment's respite throughout the day. Late in the afternoon, seventy-five persons remained in line, many having waited over two hours, and some forty or fifty had not voted when the polls closed. About 600 were registered and some 550 votes were cast.",
+     "source": "The New-York Times, 7 November 1860",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1860-11-07_10_2849",
+     "source_label": "The New-York Times, 7 November 1860",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "corner-1852-broadway-9thst",
+   "name": "Corner of Broadway and 9th Street",
+   "lat": 40.731183,
+   "lng": -73.991925,
+   "approx": false,
+   "interests": [
+    "arts-bohemia",
+    "commerce-industry"
+   ],
+   "address": "Broadway and 9th Street",
+   "stories": [
+    {
+     "id": "B2-Kc92d15",
+     "hook": "Goupil's, corner of Broadway and Ninth-street, had Church's picture \"The Heart of the Andes\" on exhibition in its gallery, reported on 7 April 1862.",
+     "text": "The Times' Fine Arts column reported that Church's \"The Heart of the Andes\" was on exhibition in the neat little gallery at Goupil's, corner of Broadway and Ninth-street. It announced that in a few days the picture would be withdrawn and forwarded to Boston. A proof impression of the line engraving of the picture could be seen at the gallery, where subscriptions for copies were received.",
+     "source": "The New-York Times, 7 April 1862",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1862-04-07_11_3288",
+     "source_label": "The New-York Times, 7 April 1862",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "corner-1852-parkaves-23rdst",
+   "name": "Corner of Park Avenue South and 23rd Street",
+   "lat": 40.740192,
+   "lng": -73.9863565,
+   "approx": false,
+   "interests": [
+    "architecture",
+    "arts-bohemia"
+   ],
+   "address": "Park Avenue South (then Fourth Avenue) and 23rd Street",
+   "stories": [
+    {
+     "id": "B2-K2cc817",
+     "hook": "The Board of Aldermen gave the National Academy of Design permission for a doorway and pedestals on its new building at the northwest corner of Twenty-third-street and Fourth-avenue, reported on 30 June 1863.",
+     "text": "At a stated session of the Board of Aldermen, Alderman Hardy presented a petition of the National Academy of Design about their new building, northwest corner of Twenty-third-street and Fourth-avenue. His resolution allowing a doorway projecting one foot and two pedestals thirty feet high on the Twenty-third-street front was adopted.",
+     "source": "The New-York Times, 30 June 1863",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1863-06-30_12_3671",
+     "source_label": "The New-York Times, 30 June 1863",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "corner-1852-broadway-23rdst",
+   "name": "Corner of Broadway and 23rd Street",
+   "lat": 40.741364,
+   "lng": -73.989138,
+   "approx": false,
+   "interests": [
+    "politics-civic"
+   ],
+   "address": "Broadway and 23rd Street",
+   "stories": [
+    {
+     "id": "B2-K0a3750",
+     "hook": "On 9 July 1863 a large meeting in the Republican Hall, corner of Broadway and Twenty-third street, took first steps to organize a regiment.",
+     "text": "The meeting was held pursuant to a call by Mayor Opdyke and other prominent gentlemen, to organize an Eighteenth Ward regiment under Gov. Seymour's call for militia. Mayor Opdyke entered the hall and was received with three cheers, then spoke from the platform.",
+     "source": "The New-York Times, 10 July 1863",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1863-07-10_12_3680",
+     "source_label": "The New-York Times, 10 July 1863",
+     "link_label": "See the issue (Internet Archive)"
+    },
+    {
+     "id": "B2-K9193b1",
+     "hook": "On 12 September 1864 the Central Union Lincoln and Johnson Campaign Club rooms, corner Twenty-third street and Broadway, were crowded to endorse the Union nominations.",
+     "text": "The meeting was called to order at 8 o'clock by the club's President. Hon. Ethan Allen spoke first, regretting the absence of Mr. Greeley, which changed the programme.",
+     "source": "The New-York Times, 13 September 1864",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1864-09-13_13_4047",
+     "source_label": "The New-York Times, 13 September 1864",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1852",
+   "id": "corner-1852-5thave-23rdst",
+   "name": "Corner of Fifth Avenue and 23rd Street",
+   "lat": 40.741551,
+   "lng": -73.989597,
+   "approx": false,
+   "interests": [
+    "commerce-industry"
+   ],
+   "address": "Fifth Avenue and 23rd Street",
+   "stories": [
+    {
+     "id": "B2-K2aa422",
+     "hook": "The Second National Bank of New-York was in successful operation on the corner of Twenty-third-street and Fifth-avenue, reported on 9 November 1863.",
+     "text": "The Second National Bank of New-York was in successful operation on the corner of Twenty-third-street and Fifth-avenue and had already been made one of the depositories of the Treasury.",
+     "source": "The New-York Times, 9 November 1863",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1863-11-09_13_3784",
+     "source_label": "The New-York Times, 9 November 1863",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-6thave-21stst",
+   "name": "Corner of Sixth Avenue and 21st Street",
+   "lat": 40.741629,
+   "lng": -73.993732,
+   "approx": false,
+   "interests": [
+    "african-american-history",
+    "charity-welfare"
+   ],
+   "address": "Sixth Avenue and 21st Street",
+   "stories": [
+    {
+     "id": "B2-K7d50a5",
+     "hook": "On 21 February 1892 a policeman on the corner of Twenty-first Street and Sixth Avenue took a wandering party of homeless emigrants in tow.",
+     "text": "A party of colored emigrants, turned out of the Western Union Hotel, wandered the streets for several hours. A policeman on the corner of Twenty-first Street and Sixth Avenue took the crowd in tow and conducted them to the Twentieth Street station, and they were then taken to the Home for Homeless Men.",
+     "source": "The New-York Times, 22 February 1892",
+     "link": "https://archive.org/details/sim_new-york-times_1892-02-22_41_12634",
+     "source_label": "The New-York Times, 22 February 1892",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-parkaves-23rdst",
+   "name": "Corner of Park Avenue South and 23rd Street",
+   "lat": 40.740192,
+   "lng": -73.9863565,
+   "approx": false,
+   "interests": [
+    "charity-welfare",
+    "architecture"
+   ],
+   "address": "Park Avenue South (then Fourth Avenue) and 23rd Street",
+   "stories": [
+    {
+     "id": "B2-Kd507cc",
+     "hook": "On 29 April 1892 the Twenty-third Street Branch of the Y.M.C.A. held its sixth annual commencement in the hall at Twenty-third Street and Fourth Avenue.",
+     "text": "The Educational Department of the Twenty-third Street Branch of the Young Men's Christian Association held its sixth annual commencement in the hall at Twenty-third Street and Fourth Avenue. Hamilton W. Mabie of the Christian Union gave an address on \"Books and Business,\" and certificates of scholarship were awarded to fifty-six graduates.",
+     "source": "The New-York Times, 30 April 1892",
+     "link": "https://archive.org/details/sim_new-york-times_1892-04-30_41_12693",
+     "source_label": "The New-York Times, 30 April 1892",
+     "link_label": "See the issue (Internet Archive)"
+    },
+    {
+     "id": "B2-K6203ce",
+     "hook": "The eight-story home of the New-York Society for the Prevention of Cruelty to Children at Fourth Avenue and Twenty-third Street was nearly completed, reported on 30 March 1893.",
+     "text": "The eight-story structure at Fourth Avenue and Twenty-third Street, destined to be the home of the New-York Society for the Prevention of Cruelty to Children, was nearly completed, with a formal opening announced for the following Monday afternoon. The first two stories were of finished Indiana limestone, the upper floors of buff brick, and the main entrance was in Fourth Avenue.",
+     "source": "The New-York Times, 30 March 1893",
+     "link": "https://archive.org/details/sim_new-york-times_1893-03-30_42_12979",
+     "source_label": "The New-York Times, 30 March 1893",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-lexingtonave-23rdst",
+   "name": "Corner of Lexington Avenue and 23rd Street",
+   "lat": 40.739514,
+   "lng": -73.984752,
+   "approx": false,
+   "interests": [
+    "architecture",
+    "commerce-industry"
+   ],
+   "address": "Lexington Avenue and 23rd Street",
+   "stories": [
+    {
+     "id": "B2-K3a4e8e",
+     "hook": "A bill before the Legislature provided that the college's building at the corner of Lexington Avenue and Twenty-third Street be sold, reported on 25 January 1893.",
+     "text": "The bill, introduced by Senator Cantor, would let the Controller issue bonds to buy a new site and erect new college buildings. The present site and building at the corner of Lexington Avenue and Twenty-third Street were to be sold once the new buildings were erected, with the proceeds turned into the City Treasury.",
+     "source": "The New-York Times, 25 January 1893",
+     "link": "https://archive.org/details/sim_new-york-times_1893-01-25_42_12924",
+     "source_label": "The New-York Times, 25 January 1893",
+     "link_label": "See the issue (Internet Archive)"
+    },
+    {
+     "id": "B2-Ke9592a",
+     "hook": "A sixteen-story office building was announced for the northwest corner of Lexington Avenue and Twenty-third Street, with the Fifth National Bank on the ground floor, reported on 4 May 1911.",
+     "text": null,
+     "source": "The New York Times, 4 May 1911",
+     "link": "https://archive.org/details/sim_new-york-times_1911-05-04_60_19458_0",
+     "source_label": "The New York Times, 4 May 1911",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-5thave-14thst",
+   "name": "Corner of Fifth Avenue and 14th Street",
+   "lat": 40.736007,
+   "lng": -73.993632,
+   "approx": false,
+   "interests": [
+    "arts-bohemia"
+   ],
+   "address": "Fifth Avenue and 14th Street",
+   "stories": [
+    {
+     "id": "B2-K8415ba",
+     "hook": "A fire destroyed the Old Guard's relics in the regiment's rooms at the corner of Fifth Avenue and Fourteenth Street, reported on 7 September 1893.",
+     "text": "A fire in the rooms of the Old Guard at the corner of Fifth Avenue and Fourteenth Street destroyed the regiment's relics. It also damaged paintings stored there by several artists, among them Alexander Harrison, W. L. Dodge, and Ben Foster.",
+     "source": "The New-York Times, 7 September 1893",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1893-09-07_42_13117",
+     "source_label": "The New-York Times, 7 September 1893",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-6thave-10thst",
+   "name": "Corner of Sixth Avenue and 10th Street",
+   "lat": 40.734787,
+   "lng": -73.998713,
+   "approx": false,
+   "interests": [
+    "commerce-industry",
+    "food-drink"
+   ],
+   "address": "Sixth Avenue and 10th Street",
+   "stories": [
+    {
+     "id": "B2-K886433",
+     "hook": "On 22 December 1896 an attachment for $22,739 was obtained against Solomon Sayles, the wholesale butcher at 126 and 128 Sixth Avenue, corner of Tenth Street.",
+     "text": "The attachment was obtained for J. J. Harrington & Co., for lamb, mutton, and veal sold to him and money loaned to him. Articles of incorporation of the Sol. Sayles Company, with a capital stock of $100,000, were also filed the same day.",
+     "source": "The New York Times, 23 December 1896",
+     "link": "https://archive.org/details/sim_new-york-times_1896-12-23_46_14148",
+     "source_label": "The New York Times, 23 December 1896",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-broadway-23rdst",
+   "name": "Corner of Broadway and 23rd Street",
+   "lat": 40.741364,
+   "lng": -73.989138,
+   "approx": false,
+   "interests": [
+    "architecture",
+    "politics-civic"
+   ],
+   "address": "Broadway and 23rd Street",
+   "stories": [
+    {
+     "id": "B2-Kf8aad2",
+     "hook": "Lawyers charged that the 'flat iron' building, under construction at Broadway and Twenty-third Street, got an illegal Building Code exemption, reported on 28 November 1901.",
+     "text": "The Board of Building Commissioners on Oct. 14 granted the builders of the skyscrapers at Broadway and Maiden Lane and at Broadway and Twenty-third Street exemption from Section 105 of the Building Code, which requires fireproof materials in structures over 150 feet high. The law firm Gilbert & Mayer investigated, and A. S. Gilbert said the Board had no right to grant such exemptions.",
+     "source": "The New York Times, 28 November 1901",
+     "link": "https://archive.org/details/sim_new-york-times_1901-11-28_51_16191",
+     "source_label": "The New York Times, 28 November 1901",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-universitypl-12thst",
+   "name": "Corner of University Place and 12th Street",
+   "lat": 40.733922,
+   "lng": -73.992792,
+   "approx": false,
+   "interests": [
+    "womens-history"
+   ],
+   "address": "University Place and 12th Street",
+   "stories": [
+    {
+     "id": "B2-Kc73b91",
+     "hook": "Wadleigh High School stood at Twelfth Street and University Place, where Miss Gertrude T. Weil taught German and French, reported on 11 July 1902.",
+     "text": "The item reports the wedding of Bridge Commissioner Gustav Lindenthal and Miss Gertrude T. Weil. It notes that Miss Weil had taught German and French at the Wadleigh High School, at Twelfth Street and University Place, for the last two years.",
+     "source": "The New York Times, 11 July 1902",
+     "link": "https://archive.org/details/sim_new-york-times_1902-07-11_51_16384",
+     "source_label": "The New York Times, 11 July 1902",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-parkaves-19thst",
+   "name": "Corner of Park Avenue South and 19th Street",
+   "lat": 40.7377345,
+   "lng": -73.98816149999999,
+   "approx": false,
+   "interests": [
+    "arts-bohemia"
+   ],
+   "address": "Park Avenue South (then Fourth Avenue) and 19th Street",
+   "stories": [
+    {
+     "id": "B2-K67e31d",
+     "hook": "On 22 July 1902, nineteen large cases of the Massaranti collection were taken to the top floor of the Parker Building, at Fourth Avenue and Nineteenth Street.",
+     "text": "The removal of the Massaranti collection of paintings, statuary, and bronzes from the Italian Line pier at the foot of West Thirty-fourth Street was completed on the afternoon of 22 July. Nineteen large cases were taken to the top floor of the Parker Building, at Fourth Avenue and Nineteenth Street, where a number of other cases were; more than half the collection was at the Roussel studio in West Fiftieth Street.",
+     "source": "The New York Times, 23 July 1902",
+     "link": "https://archive.org/details/sim_new-york-times_1902-07-23_51_16394",
+     "source_label": "The New York Times, 23 July 1902",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-6thave-23rdst",
+   "name": "Corner of Sixth Avenue and 23rd Street",
+   "lat": 40.74291,
+   "lng": -73.992798,
+   "approx": false,
+   "interests": [
+    "charity-welfare"
+   ],
+   "address": "Sixth Avenue and 23rd Street",
+   "stories": [
+    {
+     "id": "B2-K47aa91",
+     "hook": "The Masonic Hall, at Sixth Avenue and Twenty-third Street, had been shown to have reached the maximum of its earning power, reported on 2 May 1904.",
+     "text": "Ahead of the Masonic Grand Lodge session, the Times reported that the Masonic Hall at Sixth Avenue and Twenty-third Street had reached the maximum of its earning power. Its rental revenues, with the lodges' tax on each initiate, were barely sufficient to pay the running expenses of the Masonic Home and Asylum at Utica.",
+     "source": "The New York Times, 2 May 1904",
+     "link": "https://archive.org/details/sim_new-york-times_1904-05-02_53_16950",
+     "source_label": "The New York Times, 2 May 1904",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-broadway-21stst",
+   "name": "Corner of Broadway and 21st Street",
+   "lat": 40.739872,
+   "lng": -73.989564,
+   "approx": false,
+   "interests": [
+    "architecture",
+    "commerce-industry"
+   ],
+   "address": "Broadway and 21st Street",
+   "stories": [
+    {
+     "id": "B2-K467c53",
+     "hook": "A twelve-story building was announced as planned for the Stephenson estate's northeast corner of Broadway and Twenty-first Street, reported on 23 August 1904.",
+     "text": "The plot, about 80 by 100, was then covered by an old four-story building, formerly the Bancroft House. A petition in the Supreme Court said parties were ready to take the site under a twenty years' ground lease and erect a twelve-story building, at an annual ground rental of $17,500 for the first year and $35,000 for each succeeding year. The petition did not name the prospective lessees.",
+     "source": "The New York Times, 23 August 1904",
+     "link": "https://archive.org/details/sim_new-york-times_1904-08-23_53_17047",
+     "source_label": "The New York Times, 23 August 1904",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-6thave-15thst",
+   "name": "Corner of Sixth Avenue and 15th Street",
+   "lat": 40.738044,
+   "lng": -73.996337,
+   "approx": false,
+   "interests": [
+    "politics-civic",
+    "commerce-industry"
+   ],
+   "address": "Sixth Avenue and 15th Street",
+   "stories": [
+    {
+     "id": "B2-Kf139a1",
+     "hook": "J. H. Little, Tammany chairman for the Seventh District, had a large furniture store at Sixth Avenue and Fifteenth Street, reported on 30 January 1906.",
+     "text": "Bridge Commissioner Stevenson said he expected to appoint J. H. Little as his deputy in place of Frank Ulrich. Mr. Little had a large furniture store at Sixth Avenue and Fifteenth Street and was Chairman of the Tammany General Committee of the Seventh District.",
+     "source": "The New York Times, 30 January 1906",
+     "link": "https://archive.org/details/sim_new-york-times_1906-01-30_55_17538",
+     "source_label": "The New York Times, 30 January 1906",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-6thave-9thst",
+   "name": "Corner of Sixth Avenue and 9th Street",
+   "lat": 40.734146,
+   "lng": -73.999182,
+   "approx": false,
+   "interests": [
+    "transit"
+   ],
+   "address": "Sixth Avenue and 9th Street",
+   "stories": [
+    {
+     "id": "B2-K6df0ea",
+     "hook": "On 14 July 1908 a storm overwhelmed the sewers at Sixth Avenue and Ninth Street, where workmen were building a McAdoo tunnel station.",
+     "text": "A rain and hail storm struck the city on the afternoon of 14 July. At the height of the rain the sewers at Sixth Avenue and Ninth Street failed to carry off the water, which backed up in great pools at the northwest corner, where workmen were building a station for the McAdoo tunnel. The street had been opened and was not protected, and the water poured down into the tunnel.",
+     "source": "The New York Times, 15 July 1908",
+     "link": "https://archive.org/details/sim_new-york-times_1908-07-15_57_18435",
+     "source_label": "The New York Times, 15 July 1908",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  },
+  {
+   "era": "1902",
+   "id": "corner-1902-parkaves-22ndst",
+   "name": "Corner of Park Avenue South and 22nd Street",
+   "lat": 40.7395265,
+   "lng": -73.986856,
+   "approx": false,
+   "interests": [
+    "religion",
+    "commerce-industry"
+   ],
+   "address": "Park Avenue South (then Fourth Avenue) and 22nd Street",
+   "stories": [
+    {
+     "id": "B2-K1b058b",
+     "hook": "On 14 December 1909 the Fourth Avenue Presbyterian Church, at the northwest corner of Fourth Avenue and Twenty-second Street, was sold to Mills & Gibb for $660,000.",
+     "text": "The church, familiarly known as Dr. Crosby's church, was sold to the dry goods importing firm of Mills & Gibb. The sale was to be ratified by the congregation at a meeting on Dec. 29.",
+     "source": "The New York Times, 15 December 1909",
+     "link": "https://archive.org/details/sim_new-york-times_the-new-york-times_1909-12-15_59_18953",
+     "source_label": "The New York Times, 15 December 1909",
+     "link_label": "See the issue (Internet Archive)"
+    }
+   ]
+  }
+ ]
+}
