@@ -32,42 +32,72 @@ body.story-years #route-inputs, body.story-years #geo-typeahead, body.story-year
 body.story-years > h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
 body.story-years #era-select { font: inherit; min-width: 8rem; min-height: 44px; }
 body.story-years #map-wrap { margin-top: 0.6rem; }
-body.story-years #map { height: 55vh !important; min-height: 260px; border-radius: 6px; }
+body.story-years #map { height: calc(100vh - 17rem) !important; height: calc(100svh - 17rem) !important; min-height: 260px; border-radius: 6px; } /* the rest of the first screen */
+body.story-years.has-route #map { height: 40vh !important; height: 40svh !important; }
 
-[data-testid="walk-panel"], [data-testid="walk-panel"] *, .walk-results, .walk-results * { box-sizing: border-box; }
-[data-testid="walk-panel"] h2 { font-size: 1.1rem; margin: 0.5rem 0 0.25rem; }
+/* ---- The route maker: the Start and End card, its search screen, the interests and the list */
+[data-testid="walk-panel"], [data-testid="walk-panel"] *, .walk-results, .walk-results *, .end-search, .end-search * { box-sizing: border-box; }
 [data-testid="walk-panel"] [hidden], .walk-results [hidden] { display: none; }
-[data-testid="walk-panel"] button, .walk-results button { font: inherit; color: inherit; min-height: 44px; cursor: pointer; } /* color: iPhone Safari paints button text blue unless told */
-[data-testid="walk-panel"] label { display: block; font-weight: 600; }
-[data-testid="walk-panel"] input { font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 0.3rem 0.5rem; border: 1px solid #767676; border-radius: 6px; }
-[data-testid="walk-panel"] :focus-visible, .walk-results :focus-visible { outline: 2px solid #222; outline-offset: 2px; }
-.end-block { margin-top: 0.6rem; padding: 0.4rem; border: 1px solid #ddd; border-radius: 6px; background: #fff; }
-.end-buttons { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
-.end-buttons button { flex: 1; background: #fff; border: 1px solid #b5651d; border-radius: 6px; }
-#route-inputs { flex-wrap: wrap; } /* Today, on a phone: wrap instead of running off the screen */
-.end-status { font-size: 0.9rem; color: #2e5d1e; min-height: 1.2em; margin-top: 0.2rem; }
+[data-testid="walk-panel"] button, .walk-results button, .end-search button, .pick-hint button { font: inherit; color: inherit; min-height: 44px; cursor: pointer; } /* color: iPhone Safari paints button text blue unless told */
+[data-testid="walk-panel"] :focus-visible, .walk-results :focus-visible, .end-search button:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+.only-read { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* for screen readers */
+.ends-card { display: flex; align-items: center; margin-top: 0.6rem; background: #fff; border: 1px solid #cfc8ba; border-radius: 14px; box-shadow: 0 2px 8px rgba(40, 30, 10, 0.13); }
+.ends-lines { flex: 1; min-width: 0; }
+[data-testid="walk-panel"] .end-line { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 48px; padding: 0.5rem 0.8rem; border: 0; background: none; border-radius: 14px; text-align: left; }
+.end-line::before { content: ""; flex: none; width: 14px; height: 14px; border: 3px solid #2e7d32; border-radius: 50%; }
+.end-line.end-to::before { border-color: #b71c1c; }
+[data-testid="walk-panel"] .end-line.end-to { border-top: 1px solid #e6e1d6; border-radius: 0 0 0 14px; }
+[data-testid="walk-panel"] .end-line.line-empty { color: #5f594d; }
+[data-testid="walk-panel"] .end-swap { flex: none; width: 48px; min-height: 48px; border: 0; background: none; color: #a4570f; font-size: 1.4rem; }
+[data-testid="walk-panel"] .end-swap:disabled { color: #b9b2a4; cursor: default; }
+.ends-fold { padding-left: 0.8rem; }
+.ends-fold span { flex: 1; min-width: 0; padding: 0.5rem 0; overflow-wrap: anywhere; }
+[data-testid="walk-panel"] .ends-fold button { flex: none; padding: 0 0.9rem; border: 0; background: none; color: #a4570f; font-weight: 600; }
+[data-testid="walk-message"] { margin: 0.5rem 0 0; font-weight: 600; }
+.walk-slow { font-size: 0.9rem; color: #555; }
+[data-testid="walk-panel"] .walk-wide, .walk-results .walk-wide { width: 100%; margin-top: 0.5rem; background: #fff; border: 1px solid #a4570f; border-radius: 8px; font-weight: 600; }
+
+/* Its own screen on a phone, a box on wider ones */
+.end-search { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0.75rem; border: 0; background: #faf8f3; color: #222; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-y: auto; }
+@media (min-width: 700px) { .end-search { width: 480px; height: auto; min-height: 24rem; max-height: calc(100vh - 6rem); margin: 3rem auto; padding: 1rem; border-radius: 14px; } }
+.end-search::backdrop { background: rgba(43, 33, 22, 0.5); }
+.search-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.5rem; }
+.search-head label { font-size: 1.1rem; font-weight: 600; }
+.end-search .search-head button { padding: 0 0.95rem; border: 0; border-radius: 22px; background: #efe7d8; color: #3b2f20; font-weight: 600; font-size: 0.9rem; }
+.end-search input { font: inherit; font-size: 16px; width: 100%; min-height: 50px; padding: 0.3rem 0.8rem; border: 2px solid #a4570f; border-radius: 12px; background: #fff; color: inherit; }
+.end-search input:focus { outline: 2px solid #222; outline-offset: 1px; }
+.end-status { margin: 0.4rem 0.2rem; font-size: 0.95rem; color: #555; }
+.end-status:empty { display: none; }
 .end-status.end-problem { color: #9b1c1c; }
-.choices { display: flex; flex-direction: column; gap: 0.3rem; max-height: 21rem; overflow-y: auto; }
-.choices button { flex: none; }
-.choices-head { margin: 0.3rem 0 0; font-size: 0.9rem; font-weight: 600; }
-.choices button { text-align: left; background: #f3efe6; border: 1px solid #ccc; border-radius: 6px; padding: 0.3rem 0.6rem; }
-/* Fixed height, so Go never moves as buttons come and go; the shadows show there is more to scroll to. */
-.interest-box { margin-top: 0.6rem; height: 11rem; overflow-y: auto; border: 1px solid #e3dccd; border-radius: 6px; padding: 0 0.4rem; background: linear-gradient(#fff 30%, rgba(255,255,255,0)) top / 100% 1.6rem no-repeat local, linear-gradient(rgba(255,255,255,0), #fff 70%) bottom / 100% 1.6rem no-repeat local, radial-gradient(farthest-side at 50% 0, rgba(0,0,0,0.35), rgba(0,0,0,0)) top / 100% 0.7rem no-repeat scroll, radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,0.35), rgba(0,0,0,0)) bottom / 100% 0.7rem no-repeat scroll; background-color: #fff; }
-.interest-note { margin: 0.2rem 0; font-size: 0.9rem; color: #555; }
-.interest-list { display: flex; flex-wrap: wrap; gap: 0.3rem; padding-bottom: 0.4rem; }
-[data-testid="walk-panel"] [data-testid="walk-interest"] { min-height: 44px; border: 1px solid #b5651d; background: #fff; border-radius: 20px; padding: 0 0.7rem; }
-[data-testid="walk-panel"] [data-testid="walk-interest"][aria-pressed="true"] { background: #a4570f; color: #fff; }
-.privacy { font-size: 0.72rem; font-style: italic; color: #555; margin: 0.6rem 0 0.2rem; }
-[data-testid="walk-panel"] [data-testid="walk-go"] { width: 100%; margin-top: 0.5rem; background: #a4570f; color: #fff; border: 0; border-radius: 6px; font-weight: 600; }
-[data-testid="walk-panel"] [data-testid="walk-confirm"] { width: 100%; margin-top: 0.4rem; background: #fff; border: 2px solid #b5651d; border-radius: 6px; font-weight: 600; }
-[data-testid="walk-message"] { margin: 0.4rem 0; font-weight: 600; }
+.choices-head { margin: 0.5rem 0.2rem 0.2rem; font-size: 0.95rem; font-weight: 600; }
+.choices, .search-ways { display: flex; flex-direction: column; }
+.end-search .choices button, .end-search .search-ways button { min-height: 50px; padding: 0.4rem 0.3rem; border: 0; border-bottom: 1px solid #e3dccd; background: none; text-align: left; }
+.end-search .search-ways button { display: flex; align-items: center; gap: 0.7rem; font-weight: 600; color: #8a4710; }
+.search-ways button::before { flex: none; width: 1.4rem; text-align: center; font-size: 1.2rem; }
+.way-locate::before { content: "\25CE"; }
+.way-pick::before { content: "\2316"; }
+.privacy { font-size: 0.72rem; font-style: italic; color: #555; margin: 0.9rem 0.2rem 0.2rem; }
+
+.walk-results h3 { margin: 0.7rem 0 0.4rem; font-size: 1rem; }
+.interest-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.walk-results .interest-list button { padding: 0 0.75rem; font-size: 0.92rem; border: 1px solid #a4570f; border-radius: 22px; background: #fff; }
+.walk-results .interest-list button[aria-pressed="true"] { background: #a4570f; color: #fff; }
+.walk-results .interest-list [data-testid="walk-interest-more"] { border-style: dashed; }
+.interest-n { font-size: 0.85em; opacity: 0.85; }
+.walk-count { margin: 0.7rem 0 0; font-weight: 600; }
+.walk-count:empty { display: none; }
+#route-inputs { flex-wrap: wrap; } /* Today, on a phone: wrap instead of running off the screen */
 .walk-results [data-testid="walk-list"] { padding-left: 1.9rem; margin: 0.6rem 0; }
 .walk-results [data-testid="walk-item"] { display: block; width: 100%; text-align: left; background: none; border: 0; color: #0b5394; text-decoration: underline; padding: 0.2rem 0; }
 .walk-results .walk-match { background: #f7ead8; border-radius: 6px; font-weight: 600; }
 .walk-results .walk-quiet { font-size: 0.92rem; }
 .walk-results .walk-quiet [data-testid="walk-item"] { color: #4d6272; }
-.walk-results [data-testid="walk-show-all"] { width: 100%; background: #fff; border: 1px solid #767676; border-radius: 6px; }
-.pick-hint { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 1rem); background: #2b2116; color: #fff; padding: 0.45rem 0.9rem; border-radius: 18px; font-weight: 600; font-size: 0.95rem; box-shadow: 0 2px 8px rgba(0,0,0,0.3); pointer-events: none; }
+.pick-hint { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.6rem; padding: 0.6rem 0.6rem 0.6rem 0.9rem; border-radius: 14px; background: #2b2116; color: #fff; font-weight: 600; }
+.pick-hint span { flex: 1; min-width: 0; }
+[data-testid="walk-panel"] .pick-hint button { flex: none; padding: 0 0.9rem; border: 1px solid #cbb994; border-radius: 22px; background: none; color: #fff; }
+[data-testid="walk-panel"] .pick-hint button:focus-visible { outline-color: #fff; }
+body.walk-picking [data-testid="walk-panel"] > :not(.pick-hint), body.walk-picking .walk-results { display: none; }
+body.walk-picking #curious-list-button { visibility: hidden; }
 body.walk-picking #map { cursor: crosshair; }
 
 /* ---- Curious cards and My curious list */

@@ -21,15 +21,32 @@ export const open1877 = async (page: Page, stories = STORIES) => {
   await pickEra(page, '1877');
   await expect(pins(page)).toHaveCount(JSON.parse(stories).groups.length);
 };
-export const setEnds = async (page: Page, from: string, to: string) => {
-  await page.getByTestId('walk-from').fill(from);
-  await page.getByTestId('walk-to').fill(to);
+export type Side = 'from' | 'to';
+export const openSearch = async (page: Page, which: Side) => {
+  const edit = page.getByTestId('walk-edit');
+  if (await edit.isVisible()) await edit.click();
+  await end(page, which).click();
+  await expect(search(page)).toBeFocused();
 };
-export const go = (page: Page) => page.getByTestId('walk-go').click();
+// Types into the search screen and takes the first thing it offers.
+export const setEnd = async (page: Page, which: Side, text: string) => {
+  await openSearch(page, which);
+  await search(page).fill(text);
+  await choices(page).first().click();
+  await expect(search(page)).toBeHidden();
+};
+// Start, then End: the route draws itself. A route already there is cleared first.
 export const walk = async (page: Page, from: string, to: string) => {
-  await setEnds(page, from, to);
-  await go(page);
+  const clear = page.getByTestId('walk-show-all');
+  if (await clear.isVisible()) await clear.click();
+  await setEnd(page, 'from', from);
+  await setEnd(page, 'to', to);
 };
+export const end = (page: Page, which: Side) => page.getByTestId(`walk-${which}`);
+export const search = (page: Page) => page.getByTestId('walk-search-input');
+export const searchStatus = (page: Page) => page.getByTestId('walk-search-status');
+export const choices = (page: Page) => page.getByTestId('walk-choice');
+export const count = (page: Page) => page.getByTestId('walk-count');
 export const pins = (page: Page) => page.locator('[data-testid="story-pin"]');
 export const shownPins = (page: Page) => page.locator('[data-testid="story-pin"]:not([hidden])');
 export const pinIcons = (page: Page) => page.locator('.leaflet-marker-icon');

@@ -91,7 +91,7 @@
       // Back to what opened the card; if that has gone (filtered out, off the route), the nearest thing still there.
       const usable = (node) => node && node.isConnected && !node.hidden;
       const sameId = (testId) => [...document.querySelectorAll(`[data-testid="${testId}"]`)].find((n) => n.getAttribute('data-point-id') === wasGroup);
-      const target = [activePin, sameId('walk-item'), sameId('story-pin'), document.querySelector('[data-testid="walk-go"]')].find(usable);
+      const target = [activePin, sameId('walk-item'), sameId('story-pin'), document.querySelector('[data-testid="walk-edit"]'), document.querySelector('[data-testid="walk-from"]')].find(usable);
       if (target) {
         target.focus();
       }
@@ -99,6 +99,7 @@
 
     activePin = null;
     setStatusText('');
+    if (groupClosed) document.dispatchEvent(new CustomEvent('nyc:card-closed'));
   }
 
   function getFocusableElements(cardElement) {

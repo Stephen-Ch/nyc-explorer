@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { chip, go, item, items, line, message, open1877, pickEra, setEnds, shownPins, walk } from '../helpers/route-maker';
+import { chip, count, item, items, line, open1877, pickEra, setEnd, shownPins, walk } from '../helpers/route-maker';
 
-// Interest buttons on the route maker: offered from the route between From and To, before Go (party amendment A3.1), and
-// used to sort a short route or filter a long one (Stephen, Dec 23 2026; the rule itself: tests/unit/walk-route.spec.ts).
+// Interest buttons: the ones on the drawn route, between the map and the list (Stephen, Dec 27 2026: no Go button). They
+// sort a short route and filter a long one (Stephen, Dec 23 2026; the rule itself: tests/unit/walk-route.spec.ts).
 // Part 1 uses the walk fixture with interests added here, so lists are known by hand. Part 2 uses the real files.
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = (() => {
   const extra = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'stories-export', 'interests-extra.json'), 'utf8'));
   return { ...db, ...extra };
 })();
-const chipText = (slug: string, n: number) => `${LABELS[slug]} (${n} ${n === 1 ? 'place' : 'places'})`;
+const chipText = (slug: string, n: number) => `${LABELS[slug]} ${n} ${n === 1 ? 'place' : 'places'}`;
 
 // Astor Hall to Bowery Bank passes Cooper, Delmonico, Grange, Echo, Fable. fx-knick has no interests key at all.
 const TAGS: Record<string, string[] | undefined> = {
@@ -54,59 +54,72 @@ const numbers = (page: import('@playwright/test').Page) => page.getByTestId('wal
 const WALKING_ORDER = ['fx-astor', 'fx-cooper', 'fx-delmonico', 'fx-grange', 'fx-echo', 'fx-fable', 'fx-bowery'];
 
 test.describe('interest buttons (fixture)', () => {
-  test('one button per interest on the route, with its count, by label, none pressed, between To and Go', async ({ page }) => {
+  test('one button per interest on the route, most places first, none pressed, between the map and the list', async ({ page }) => {
     await open(page);
-    await expect(page.getByTestId('walk-interest')).toHaveCount(0);
-    await setEnds(page, 'Astor Hall', 'Bowery Bank');
-    await expect(page.getByTestId('walk-interest')).toHaveText([chipText('food-drink', 3), chipText('religion', 4), chipText('theater-entertainment', 1)]);
+    await expect(page.getByTestId('walk-interests')).toBeHidden();
+    await walk(page, 'Astor Hall', 'Bowery Bank');
+    await expect(page.getByRole('heading', { name: 'Show first' })).toBeVisible();
+    await expect(page.getByTestId('walk-interest')).toHaveText([chipText('religion', 4), chipText('food-drink', 3), chipText('theater-entertainment', 1)]);
     for (const slug of ['food-drink', 'religion', 'theater-entertainment']) await expect(chip(page, slug)).toHaveAttribute('aria-pressed', 'false');
-    const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-    expect(await y('walk-to')).toBeLessThan(await y('walk-interests'));
-    expect(await y('walk-interests')).toBeLessThan(await y('walk-go'));
+    const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
+    expect(await y('#map')).toBeLessThan(await y('[data-testid="walk-interests"]'));
+    expect(await y('[data-testid="walk-interests"]')).toBeLessThan(await y('[data-testid="walk-list"]'));
   });
 
-  test('before Go a button is only a pick; Go then puts the picks first', async ({ page }) => {
+  test('a tap sorts at once: picks first, the rest paler but still there', async ({ page }) => {
     await open(page);
-    await setEnds(page, 'Astor Hall', 'Bowery Bank');
+    await walk(page, 'Astor Hall', 'Bowery Bank');
+    await expect(items(page)).toHaveCount(7);
+    expect(await ids(page)).toEqual(WALKING_ORDER);
     await chip(page, 'religion').click();
     await expect(chip(page, 'religion')).toHaveAttribute('aria-pressed', 'true');
-    await expect(items(page)).toHaveCount(0);
-    await expect(shownPins(page)).toHaveCount(12);
-    await go(page);
-    await expect(items(page)).toHaveCount(7);
     expect(await ids(page)).toEqual(['fx-astor', 'fx-cooper', 'fx-echo', 'fx-fable', 'fx-delmonico', 'fx-grange', 'fx-bowery']);
     expect(await numbers(page)).toEqual([1, 2, 5, 6, 3, 4, 7]);
-    await expect(message(page)).toHaveText('4 of 7 places on this route match and come first. The numbers show walking order.');
+    await expect(count(page)).toHaveText('4 of 7 places on this route match and come first. The numbers show walking order.');
     await expect(shownPins(page)).toHaveCount(7); // sorted, not hidden
     const pale = await page.locator('.leaflet-marker-icon').evaluateAll((els) => els.filter((e) => getComputedStyle(e).opacity !== '1').length);
     expect(pale).toBe(3);
   });
 
-  test('after Go: any of the picks counts, and unpicking all gives the walking order back', async ({ page }) => {
+  test('any of the picks counts, and unpicking all gives the walking order back', async ({ page }) => {
     await open(page);
-    await setEnds(page, 'Astor Hall', 'Bowery Bank');
-    await expect(chip(page, 'religion')).toBeVisible();
-    await go(page);
-    await expect(items(page)).toHaveCount(7);
-    expect(await ids(page)).toEqual(WALKING_ORDER);
+    await walk(page, 'Astor Hall', 'Bowery Bank');
     await chip(page, 'theater-entertainment').click();
     expect(await ids(page)).toEqual(WALKING_ORDER); // only the Start matches, and it is already first
-    await expect(message(page)).toHaveText(/^1 of 7 places/);
+    await expect(count(page)).toHaveText(/^1 of 7 places/);
     await chip(page, 'food-drink').click();
     expect(await ids(page)).toEqual(['fx-astor', 'fx-delmonico', 'fx-grange', 'fx-fable', 'fx-cooper', 'fx-echo', 'fx-bowery']);
     await chip(page, 'food-drink').click();
     await chip(page, 'theater-entertainment').click();
     expect(await ids(page)).toEqual(WALKING_ORDER);
-    await expect(message(page)).toHaveText('7 places near this route');
+    await expect(count(page)).toHaveText('7 places near this route');
     await expect(line(page)).toHaveCount(1);
   });
 
-  test('a new From or To drops the picks', async ({ page }) => {
+  test('a new End keeps the picks the new route still has, and drops the others', async ({ page }) => {
     await open(page);
-    await setEnds(page, 'Astor Hall', 'Bowery Bank');
+    await walk(page, 'Astor Hall', 'Bowery Bank');
     await chip(page, 'religion').click();
-    await page.getByTestId('walk-to').fill('Hudson Hotel');
-    await expect(chip(page, 'religion')).toHaveAttribute('aria-pressed', 'false');
+    await chip(page, 'food-drink').click();
+    await setEnd(page, 'to', 'Cooper Club');
+    await expect(chip(page, 'religion')).toHaveAttribute('aria-pressed', 'true');
+    await setEnd(page, 'from', 'Hudson Hotel');
+    await setEnd(page, 'to', 'Knickerbocker');
+    await expect(page.getByTestId('walk-interests')).toBeHidden();
+    await expect(count(page)).toHaveText('3 places near this route');
+  });
+
+  test('more than five: four on show, the rest behind one button', async ({ page }) => {
+    const data = JSON.parse(STORIES);
+    data.groups.find((g: { id: string }) => g.id === 'fx-cooper').interests = ['religion', 'food-drink', 'theater-entertainment', 'transit', 'music-nightlife', 'womens-history', 'public-art'];
+    await open1877(page, JSON.stringify(data));
+    await walk(page, 'Astor Hall', 'Bowery Bank');
+    const shown = page.locator('[data-testid="walk-interest"]:not([hidden])');
+    await expect(shown).toHaveCount(4);
+    await page.getByTestId('walk-interest-more').click();
+    await expect(shown).toHaveCount(7);
+    await expect(shown.nth(4)).toBeFocused();
+    await expect(page.getByTestId('walk-interest-more')).toHaveCount(0);
   });
 
   test('pressing a button keeps focus on it and the open card open; closing the card goes back to its list item', async ({ page }) => {
@@ -129,11 +142,10 @@ test.describe('interest buttons (fixture)', () => {
 test('real files: buttons are labelled, and a pick on a real route sorts it without losing a place', async ({ page }) => {
   await page.goto('/');
   await pickEra(page, '1877');
-  await setEnds(page, 'Washington Square', 'Flatiron');
+  await walk(page, 'Washington Square', 'Flatiron');
   await expect(page.getByTestId('walk-interest').first()).toBeVisible();
   const tags = await page.getByTestId('walk-interest').evaluateAll((els) => els.map((e) => [e.getAttribute('data-tag')!, e.textContent!]));
-  for (const [tag, text] of tags) expect(text.startsWith(`${LABELS[tag]} (`)).toBe(true);
-  await go(page);
+  for (const [tag, text] of tags) expect(text.startsWith(`${LABELS[tag]} `)).toBe(true);
   await expect(line(page)).toHaveCount(1);
   const before = await ids(page);
   expect(before.length).toBeGreaterThan(1);

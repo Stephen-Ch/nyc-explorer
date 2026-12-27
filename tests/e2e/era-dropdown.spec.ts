@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { setEnd, walk } from '../helpers/route-maker';
 
 // Plan 63 (project doc plans/plan-63-era-dropdown-draft4.md): one era drop-down; pins and the walk panel follow the era.
 // 1852 and 1902 are not on main yet: the test hook adds them, and their files are mocked here.
@@ -132,7 +133,7 @@ test.describe('PLAN-63 era drop-down', () => {
     expect(await page.locator('[data-testid="poi-marker"]').count()).toBeGreaterThan(0);
   });
 
-  test('P2: the walk panel follows the era (title, From/To, chips, no walk)', async ({ page }) => {
+  test('P2: the walk panel follows the era (title, Start and End, interests, the route)', async ({ page }) => {
     await withTestEras(page);
     await stubStory(page, '1877');
     await stubStory(page, '1902');
@@ -141,21 +142,15 @@ test.describe('PLAN-63 era drop-down', () => {
 
     await pickEra(page, '1877');
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(G1877.length);
-    await page.getByTestId('walk-from').fill(G1877[0].name);
-    await page.getByTestId('walk-to').fill(G1877[1].name);
-    await page.getByTestId('walk-go').click();
+    await walk(page, G1877[0].name, G1877[1].name);
     await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(1);
 
     await pickEra(page, '1902');
     await expect(page.locator('#walk-title')).toHaveText('Make a route, 1890 to 1913');
-    // From and To are kept. A place the new years do not have stays as its spot on the map.
-    await expect(page.getByTestId('walk-from')).toHaveValue(G1877[0].name);
-    await expect(page.getByTestId('walk-from-status')).toHaveText(`Using: ${G1877[0].name} (map point)`);
-    await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(0);
-    await expect(page.getByTestId('walk-message')).toHaveText('Press Go to see this route in 1890 to 1913.');
-    await expect.poll(async () => (await page.getByTestId('walk-interest').evaluateAll((els) => els.map((e) => e.getAttribute('data-tag')))).sort()).toEqual(['food-drink', 'transit']);
-    await page.getByTestId('walk-go').click();
+    // Start and End are kept, and the route is drawn again. A place the new years do not have stays as its spot on the map.
     await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(1);
+    await expect(page.getByTestId('walk-from')).toHaveText(`${G1877[0].name} (map point)`);
+    await expect.poll(async () => (await page.getByTestId('walk-interest').evaluateAll((els) => els.map((e) => e.getAttribute('data-tag')))).sort()).toEqual(['food-drink', 'transit']);
   });
 
   test('P2: an open card and hidden pins are cleared when the era changes', async ({ page }) => {
@@ -195,9 +190,7 @@ test.describe('PLAN-63 era drop-down', () => {
     await settle(page);
 
     // Positive signal first: a 1877 walk draws after the late answer was handled.
-    await page.getByTestId('walk-from').fill(G1877[0].name);
-    await page.getByTestId('walk-to').fill(G1877[1].name);
-    await page.getByTestId('walk-go').click();
+    await walk(page, G1877[0].name, G1877[1].name);
     await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(1);
 
     expect(await pinIds(page)).toEqual(ids(G1877));
@@ -234,7 +227,7 @@ test.describe('PLAN-63 era drop-down', () => {
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(0);
   });
 
-  test('P3c: a Go waiting for the walk file does not draw after 1877 -> 1902 -> 1877', async ({ page }) => {
+  test('P3c: a route waiting for the street map is drawn once after 1877 -> 1902 -> 1877', async ({ page }) => {
     await withTestEras(page);
     await stubStory(page, '1877');
     await stubStory(page, '1902');
@@ -243,25 +236,21 @@ test.describe('PLAN-63 era drop-down', () => {
 
     await pickEra(page, '1877');
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(G1877.length);
-    await page.getByTestId('walk-from').fill(G1877[0].name);
-    await page.getByTestId('walk-to').fill(G1877[1].name);
-    await page.getByTestId('walk-go').click();
-    await graph.seen; // the graph request (started when 1877 opened) is still open, so Go is waiting on it
+    await walk(page, G1877[0].name, G1877[1].name);
+    await graph.seen; // the graph request (started when 1877 opened) is still open, so the route is waiting on it
     await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(0);
     await expect(page.getByTestId('walk-message')).toHaveText('Making your route...');
 
     await pickEra(page, '1902');
     await expect(page.locator('#walk-title')).toHaveText('Make a route, 1890 to 1913');
     await pickEra(page, '1877');
-    await page.getByTestId('walk-from').fill(G1877[0].name);
-    await page.getByTestId('walk-to').fill(G1877[1].name);
 
     const done = page.waitForResponse('**/content/walk-graph.v1.json');
     graph.release();
     await done;
     await settle(page);
 
-    await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="walk-line"]')).toHaveCount(1);
     await expect(page.getByTestId('walk-message')).toHaveText('');
   });
 
@@ -271,9 +260,9 @@ test.describe('PLAN-63 era drop-down', () => {
     await open(page);
     await pickEra(page, '1877');
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(G1877.length);
-    await page.getByTestId('walk-from').fill(G1877[0].name);
+    await setEnd(page, 'from', G1877[0].name);
     await page.evaluate(() => (window as unknown as { __nycSetEra: (e: string) => void }).__nycSetEra('1877'));
-    await expect(page.getByTestId('walk-from')).toHaveValue(G1877[0].name);
+    await expect(page.getByTestId('walk-from')).toHaveText(G1877[0].name);
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(G1877.length);
   });
 });

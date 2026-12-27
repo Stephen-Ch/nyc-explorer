@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { walk } from '../helpers/route-maker';
 
 // Full-site panel plan 3: item 3 (Find Route uses what is in From and To, and only the newest Find) and
 // item 5 (the Today line and dots show only in Today, and are there on return).
@@ -211,9 +212,7 @@ test.describe('Panel plan 3 — the Today line shows only in Today', () => {
     await expect(page.locator('[data-testid="story-pin"]')).toHaveCount(12);
     await expect(line(page)).toHaveCount(0);
     await expect(dots(page)).toHaveCount(0);
-    await page.getByTestId('walk-from').fill('Astor Hall');
-    await page.getByTestId('walk-to').fill('Knickerbocker');
-    await page.getByTestId('walk-go').click();
+    await walk(page, 'Astor Hall', 'Knickerbocker');
     await expect(page.getByTestId('walk-item').first()).toBeVisible();
     await page.evaluate(() => {
       const m = (window as any).__nycMap;

@@ -173,7 +173,7 @@ test('opening from the list keeps a drawn route', async ({ page }) => {
   expect(at.y + at.height).toBeLessThanOrEqual(card.y);
   await page.keyboard.press('Escape');
   await expect(pin).toBeHidden();
-  await expect(page.getByTestId('walk-go')).toBeFocused();
+  await expect(page.getByTestId('walk-edit')).toBeFocused();
 });
 
 test('going to Today while a saved one is loading: no list, no error', async ({ page }) => {
