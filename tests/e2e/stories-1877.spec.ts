@@ -78,10 +78,19 @@ test.describe('PLAN-41 slice 1a — 1877 stories', () => {
     const items = c.getByTestId('story-item');
     await expect(items).toHaveCount(2);
     await expect(items.nth(0).getByTestId('story-hook')).toHaveText('A crowd filled the square for the fixture parade.');
+    // Everything after the hook is closed until tapped.
+    await expect(items.nth(0).getByTestId('story-panel')).toBeHidden();
+    const more = items.nth(0).getByTestId('story-more');
+    await expect(more).toHaveText('Learn more ›');
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(items.nth(0).getByTestId('story-panel')).toBeVisible();
+    await expect(items.nth(1).getByTestId('story-panel')).toBeHidden();
     await expect(items.nth(0).getByTestId('story-text')).toHaveText('Fixture text one. It is plain text.');
     await expect(items.nth(0).getByTestId('story-source')).toHaveText('The Sun (New York), 1877-05-01, page 2');
-    // D3: no text = hook only, with a note
-    await expect(items.nth(1).getByTestId('story-text')).toHaveText('Full story coming.');
+    // No text: the button says what is behind it, the source.
+    await expect(items.nth(1).getByTestId('story-more')).toHaveText('Source ›');
+    await expect(items.nth(1).getByTestId('story-text')).toHaveCount(0);
     await expect(items.nth(1).getByTestId('story-link')).toHaveCount(0);
 
     await expect(c.getByTestId('story-attribution')).toContainText('OpenStreetMap');
@@ -126,7 +135,7 @@ test.describe('PLAN-41 slice 1a — 1877 stories', () => {
     await expect(card(page)).toBeVisible();
     await expect(page.getByTestId('story-card-close')).toBeFocused();
     await expect(page.getByTestId('story-status')).toHaveAttribute('aria-live', 'polite');
-    await expect(page.getByTestId('story-status')).toHaveText('Showing 2 stories at Union Square');
+    await expect(page.getByTestId('story-status')).toHaveText('Showing 2 points of interest at Union Square');
 
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
@@ -239,7 +248,7 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
     await expect(pin(page, 'fixture-union-square')).toBeFocused();
   });
 
-  test('phone width: card sits at the bottom, at most 60% of the screen high', async ({ page }) => {
+  test('phone width: card sits at the bottom, at most 72% of the screen high', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await stubStories(page);
     await page.goto('/');
@@ -250,11 +259,11 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
     const box = await card(page).boundingBox();
     expect(box).not.toBeNull();
     expect(Math.round(box!.y + box!.height)).toBe(844);
-    expect(box!.height).toBeLessThanOrEqual(844 * 0.6 + 1);
+    expect(box!.height).toBeLessThanOrEqual(844 * 0.72 + 1);
     expect(box!.width).toBeGreaterThanOrEqual(389);
   });
 
-  test('opening cards adds only one stylesheet', async ({ page }) => {
+  test('opening cards adds no stylesheet (card styles are in site.css)', async ({ page }) => {
     await stubStories(page);
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -266,7 +275,7 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
     const styles = await page.evaluate(
       () => Array.from(document.querySelectorAll('style')).filter((s) => (s.textContent || '').includes('story-card')).length,
     );
-    expect(styles).toBe(1);
+    expect(styles).toBe(0);
   });
 
   test('a failed stories load is retried the next time 1877 is picked', async ({ page }) => {
@@ -358,6 +367,13 @@ test.describe('PLAN-41 slice 1a — review fixes', () => {
     const wrong: string[] = [];
     const icons = page.locator('.leaflet-marker-icon');
     for (let i = 0; i < count; i += 1) {
+      // Bring the pin inside the map first: a pin past the map's edge is not visible and must not take taps.
+      await page.evaluate((k) => {
+        const map = (window as any).__nycMap;
+        const m = map.getContainer().getBoundingClientRect();
+        const r = document.querySelectorAll('.leaflet-marker-icon')[k].getBoundingClientRect();
+        map.panBy([0, r.top + r.height / 2 - (m.top + m.height / 2)], { animate: false });
+      }, i);
       const b = (await icons.nth(i).boundingBox())!;
       const x = b.x + b.width / 2;
       const y = b.y + b.height * 0.35;

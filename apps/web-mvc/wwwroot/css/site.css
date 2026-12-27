@@ -2,3 +2,25 @@
 .site-note { font: italic 0.72rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #555; }
 .site-text { max-width: 900px; margin: 0 auto; padding: 0.75rem; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; background: #faf8f3; }
 .site-text h1 { font-size: 1.4rem; }
+
+/* ---- Place Card */
+[data-testid="story-card"] { position: fixed; top: 1rem; right: 1rem; bottom: auto; z-index: 2000; box-sizing: border-box; width: 380px; max-width: calc(100vw - 2rem); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.1rem 1.1rem 1.3rem; background: #fffdf8; color: #222; border-radius: 14px; box-shadow: 0 10px 30px rgba(40, 30, 10, 0.28); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@media (max-width: 600px) { [data-testid="story-card"] { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-width: none; max-height: 72vh; padding-top: 1.4rem; border-radius: 16px 16px 0 0; } }
+[data-testid="story-card"] *, [data-testid="story-card"] { box-sizing: border-box; }
+[data-testid="story-card"] button { font: inherit; color: inherit; cursor: pointer; } /* color: iPhone Safari paints button text blue unless told */
+[data-testid="story-pin"]:focus-visible, [data-testid="story-card"] button:focus-visible, [data-testid="story-card"] a:focus-visible, #era-select:focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+[data-testid="story-card-title"] { font-family: Georgia, "Times New Roman", serif; font-size: 1.35rem; line-height: 1.25; margin: 0 0 0.35rem; color: #2b2116; }
+[data-testid="story-card"] .story-address { font-weight: 500; font-size: 0.95rem; color: #6b5a3e; margin: 0 0 0.4rem; }
+[data-testid="story-approx"] { display: inline-block; font-size: 0.72rem; color: #6b5a3e; background: #f3ecdf; border-radius: 10px; padding: 0.1rem 0.55rem; margin-bottom: 0.4rem; }
+[data-testid="story-approx"]::after { content: " location"; }
+[data-testid="story-card"] [data-testid="story-card-close"] { position: sticky; top: 0; float: right; z-index: 1; min-height: 44px; margin: -0.6rem -0.3rem 0 0.5rem; padding: 0 0.95rem; border: 0; border-radius: 22px; background: #efe7d8; color: #3b2f20; font-weight: 600; font-size: 0.9rem; box-shadow: 0 0 0 6px #fffdf8, 0 2px 6px rgba(0, 0, 0, 0.15); }
+[data-testid="story-item"] { border-top: 1px solid #eadfcb; padding: 0.85rem 0 0.15rem; margin-top: 0.5rem; }
+[data-testid="story-item"] + [data-testid="story-item"] { margin-top: 0.2rem; }
+[data-testid="story-hook"] { margin: 0 0 0.1rem; line-height: 1.45; }
+[data-testid="story-card"] .story-actions { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+[data-testid="story-card"] .story-more { min-height: 44px; padding: 0; border: 0; background: none; color: #a85a16; font-weight: 600; font-size: 0.92rem; }
+[data-testid="story-card"] .story-panel { margin: 0.2rem 0 0.6rem; padding-left: 0.6rem; border-left: 3px solid #e5c9a6; color: #333; font-size: 0.95rem; }
+.story-source { font-size: 0.85rem; color: #555; margin: 0.3rem 0; }
+.story-clip { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; margin: 0.3rem 0; }
+[data-testid="story-link"] { color: #0b5394; font-size: 0.9rem; font-weight: 600; }
+[data-testid="story-attribution"] { font-size: 0.72rem; font-style: italic; color: #6b6b6b; border-top: 1px solid #eadfcb; margin-top: 0.8rem; padding-top: 0.6rem; }

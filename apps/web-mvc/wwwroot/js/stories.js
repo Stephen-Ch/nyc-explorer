@@ -8,7 +8,6 @@
   const storyError = ensureNode('stories-error', 'div', 'aria-live', 'polite');
   const storyStatus = ensureNode('story-status', 'div', 'aria-live', 'polite');
   const storyOverlay = ensureStoryOverlay();
-  injectStoryStyles();
   let storyGroups = [];
   let storyMarkers = [];
   let storyButtons = [];
@@ -44,24 +43,10 @@
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'story-overlay';
-      overlay.setAttribute('style', 'position:absolute; inset:0; z-index:651; pointer-events:none;');
+      overlay.setAttribute('style', 'position:absolute; inset:0; z-index:651; pointer-events:none; overflow:clip;');
       mapWrap.appendChild(overlay);
     }
     return overlay;
-  }
-
-  function injectStoryStyles() {
-    if (document.getElementById('story-styles')) {
-      return;
-    }
-    const style = document.createElement('style');
-    style.id = 'story-styles';
-    style.textContent = [
-      '[data-testid="story-card"] { position:fixed; top:1rem; right:1rem; bottom:1rem; width:360px; max-width:calc(100vw - 2rem); background:#fff; padding:1rem; box-shadow:0 8px 16px rgba(0,0,0,0.2); overflow:auto; z-index:1000; box-sizing:border-box; }',
-      '@media (max-width: 600px) { [data-testid="story-card"] { left:0; right:0; bottom:0; top:auto; width:auto; max-width:none; max-height:60vh; } }',
-      '[data-testid="story-pin"]:focus-visible, [data-testid="story-card"] button:focus-visible, [data-testid="story-card"] a:focus-visible, #era-select:focus-visible { outline:2px solid #222; outline-offset:2px; }',
-    ].join('\n');
-    document.head.appendChild(style);
   }
 
   function setStoryError(message) {
@@ -79,8 +64,12 @@
   }
 
   function getStoryCountLabel(count) {
-    return count === 1 ? '1 story' : `${count} stories`;
+    return count === 1 ? '1 point of interest' : `${count} points of interest`;
   }
+
+  // Places that are gone carry their years: "Clarendon Hotel, 1851–1909". The stored name never changes (typing a place
+  // matches on it); `label` is the name to show where the stored one already carries dates.
+  const shownName = (group) => (group.years ? `${group.label || group.name}, ${group.years}` : group.name);
 
   function closeCard(restoreFocus) {
     if (activeCard && activeCard.parentNode) {
@@ -103,7 +92,7 @@
     return Array.from(cardElement.querySelectorAll(selector)).filter((element) => {
       const tabIndex = element.getAttribute('tabindex');
       const disabled = element.disabled || element.getAttribute('aria-disabled') === 'true';
-      return !disabled && !(tabIndex === '-1') && !element.hasAttribute('hidden');
+      return !disabled && !(tabIndex === '-1') && !element.closest('[hidden]');
     });
   }
 
@@ -143,6 +132,76 @@
     }
   }
 
+  // One point of interest: its hook, then everything else behind "Learn more", closed until tapped.
+  // All text goes in with textContent; a clipping is only ever a file of this app's own.
+  function fillStory(item, story, group) {
+    const hook = document.createElement('p');
+    hook.setAttribute('data-testid', 'story-hook');
+    hook.textContent = story.hook || '';
+    item.appendChild(hook);
+
+    const hasText = Boolean(story.text && String(story.text).trim());
+    const sourceLabel = story.source_label || story.source || '';
+    const panelId = `story-more-${group.id}-${story.id}`.replace(/[^A-Za-z0-9_-]/g, '-');
+
+    const actions = document.createElement('div');
+    actions.className = 'story-actions';
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'story-more';
+    more.setAttribute('data-testid', 'story-more');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-controls', panelId);
+    more.textContent = hasText ? 'Learn more ›' : 'Source ›';
+    actions.appendChild(more);
+    item.appendChild(actions);
+
+    const panel = document.createElement('div');
+    panel.id = panelId;
+    panel.className = 'story-panel';
+    panel.setAttribute('data-testid', 'story-panel');
+    panel.hidden = true;
+
+    if (hasText) {
+      const text = document.createElement('p');
+      text.setAttribute('data-testid', 'story-text');
+      text.textContent = story.text;
+      panel.appendChild(text);
+    }
+
+    const source = document.createElement('p');
+    source.setAttribute('data-testid', 'story-source');
+    source.className = 'story-source';
+    source.textContent = sourceLabel;
+    panel.appendChild(source);
+
+    if (typeof story.link === 'string' && story.link.startsWith('https://')) {
+      const link = document.createElement('a');
+      link.setAttribute('data-testid', 'story-link');
+      link.href = story.link;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = `${story.link_label || 'See the original'} ›`;
+      panel.appendChild(link);
+    }
+
+    const clipPath = typeof story.clip === 'string' && /^clips\/[a-z0-9-]+\.jpg$/.test(story.clip) ? story.clip : '';
+    more.addEventListener('click', () => {
+      const open = more.getAttribute('aria-expanded') !== 'true';
+      if (open && clipPath && !panel.querySelector('img')) {
+        const img = document.createElement('img');
+        img.setAttribute('data-testid', 'story-clip');
+        img.className = 'story-clip';
+        img.alt = `Clipping from ${sourceLabel || 'the original newspaper'}`;
+        img.src = `/${clipPath}`;
+        panel.insertBefore(img, source);
+      }
+      more.setAttribute('aria-expanded', open ? 'true' : 'false');
+      panel.hidden = !open;
+    });
+    item.appendChild(panel);
+  }
+
   function buildCard(group) {
     const card = document.createElement('div');
     card.setAttribute('data-testid', 'story-card');
@@ -153,8 +212,16 @@
     const title = document.createElement('h2');
     title.setAttribute('data-testid', 'story-card-title');
     title.id = titleId;
-    title.textContent = group.name;
+    title.textContent = shownName(group);
     card.appendChild(title);
+
+    if (typeof group.address === 'string' && group.address.trim()) {
+      const address = document.createElement('p');
+      address.setAttribute('data-testid', 'story-address');
+      address.className = 'story-address';
+      address.textContent = group.address;
+      card.appendChild(address);
+    }
 
     if (group.approx) {
       const approx = document.createElement('div');
@@ -177,31 +244,7 @@
       const item = document.createElement('article');
       item.setAttribute('data-testid', 'story-item');
 
-      const hook = document.createElement('p');
-      hook.setAttribute('data-testid', 'story-hook');
-      hook.textContent = story.hook || '';
-      item.appendChild(hook);
-
-      const text = document.createElement('p');
-      text.setAttribute('data-testid', 'story-text');
-      text.textContent = story.text && String(story.text).trim().length > 0 ? story.text : 'Full story coming.';
-      item.appendChild(text);
-
-      const source = document.createElement('p');
-      source.setAttribute('data-testid', 'story-source');
-      source.textContent = story.source || '';
-      item.appendChild(source);
-
-      if (typeof story.link === 'string' && story.link.startsWith('https://')) {
-        const link = document.createElement('a');
-        link.setAttribute('data-testid', 'story-link');
-        link.href = story.link;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = 'Read the page';
-        item.appendChild(link);
-      }
-
+      fillStory(item, story, group);
       card.appendChild(item);
     });
 
@@ -224,7 +267,7 @@
 
     activeCard = card;
     document.addEventListener('keydown', handleCardKeydown);
-    setStatusText(`Showing ${getStoryCountLabel(group.stories.length)} at ${group.name}`);
+    setStatusText(`Showing ${getStoryCountLabel(group.stories.length)} at ${shownName(group)}`);
     closeButton.focus();
     return card;
   }
@@ -263,7 +306,7 @@
     button.type = 'button';
     button.setAttribute('data-testid', 'story-pin');
     button.setAttribute('data-point-id', group.id);
-    button.setAttribute('aria-label', `${group.name}, ${getStoryCountLabel(group.stories.length)}`);
+    button.setAttribute('aria-label', `${shownName(group)}, ${getStoryCountLabel(group.stories.length)}`);
     button.setAttribute('tabindex', '0');
     button.style.cssText = 'position:absolute; width:25px; height:41px; border:none; border-radius:12px; background:transparent; pointer-events:auto; cursor:pointer; z-index:651;';
     button.addEventListener('click', () => openStoryCard(group, button));
