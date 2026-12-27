@@ -14,6 +14,8 @@ const print = async key => [...new Uint8Array(await crypto.subtle.digest('SHA-25
 const read = async env => {
   const q = () => env.DB.prepare('SELECT rev, on_at FROM party WHERE id = 1').first();
   let row; try { row = await q(); } catch { row = await q(); }
+  const ok = n => Number.isSafeInteger(n) && n >= 0;
+  if (!row || !ok(row.rev) || !ok(row.on_at)) throw new Error('bad row');   // a missing or odd row means closed (ChatGPT r3)
   return row;
 };
 // on_at is when it was switched on, by the server's clock. A time still to come never counts as on.
@@ -33,7 +35,7 @@ const readCapped = async (request, cap) => {
   const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.byteLength; }
   try { return new TextDecoder('utf-8', { fatal: true }).decode(all); } catch { return null; }
 };
-// The table is made once by hand in the D1 console (plan step 3): CREATE TABLE party (id INTEGER PRIMARY KEY CHECK (id = 1), rev INTEGER NOT NULL, on_at INTEGER NOT NULL); INSERT INTO party VALUES (1, 0, 0);
+// The table is made once by hand in the D1 console (plan step 3): CREATE TABLE party (id INTEGER PRIMARY KEY CHECK (id = 1), rev INTEGER NOT NULL CHECK (rev >= 0), on_at INTEGER NOT NULL CHECK (on_at >= 0)) STRICT; INSERT INTO party VALUES (1, 0, 0);
 const change = async (request, env) => {
   const no = status => send('{"ok":false}', 'application/json', status);
   if (request.method !== 'POST' || request.headers.get('origin') !== 'https://' + HOST) return no(405);
@@ -45,6 +47,7 @@ const change = async (request, env) => {
   let ask; try { ask = JSON.parse(text); } catch { return no(400); }
   if (typeof ask?.key !== 'string' || !/^[0-9a-f]{64}$/.test(ask.key) || !['on', 'off', 'look'].includes(ask.want) || !Number.isSafeInteger(ask.rev) || ask.rev < 0) return no(400);
   if (KEY_PRINTS.includes(ask.key) || !KEY_PRINTS.includes(await print(ask.key))) return no(403);   // a fingerprint is never a key
+  await read(env);                                            // refuses to switch on an odd row
   let done = true;
   if (ask.want === 'on' || ask.want === 'off') {             // a late or repeated tap carries an old number and does nothing
     const r = await env.DB.prepare('UPDATE party SET rev = rev + 1, on_at = ? WHERE id = 1 AND rev = ?').bind(ask.want === 'on' ? Date.now() : 0, ask.rev).run();

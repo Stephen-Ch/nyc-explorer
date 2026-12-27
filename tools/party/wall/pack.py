@@ -14,13 +14,14 @@ need(re.fullmatch('[a-z0-9-]{1,40}',name),'output name: letters, digits, dashes'
 ROOT=pathlib.Path('/home/user/party-work/packs');ROOT.mkdir(parents=True,exist_ok=True)
 out=ROOT/name;need(not out.exists(),f'{out} exists: pick a new name (nothing is deleted)')
 if site:
-    s=pathlib.Path(site).resolve();need(s.is_dir() and not s.is_symlink(),'site folder')
+    raw=pathlib.Path(site);need(not raw.is_symlink() and not ROOT.is_symlink(),'site folder and pack folder must not be links')
+    s=raw.resolve();need(s.is_dir(),'site folder')
     need(ROOT.resolve() not in s.parents and s!=ROOT.resolve() and s not in ROOT.resolve().parents,'site folder must not overlap the pack folder')
     need(not any(f.is_symlink() for f in s.rglob('*')),'no links in the site')
 h=pathlib.Path(__file__).parent
 party={}
 if site:
-    shutil.copytree(site,out)
+    shutil.copytree(s,out)
     hd=(out/'_headers').read_text().splitlines()
     rules=[l for l in hd if l.strip() and not l.startswith(' ')]
     need(rules==['/*'], f'_headers must hold only the /* rule: {rules}')
