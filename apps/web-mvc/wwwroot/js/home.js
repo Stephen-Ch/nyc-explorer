@@ -7,83 +7,13 @@ const CFG_ROUTE = { BLOCK_CAP: 3 };
 
 let pois = [];
 let poiMarkers = [];
-let currentEra = 'today';
 const overlay = document.getElementById('poi-overlay');
 const routeSteps = document.getElementById('route-steps');
-const eraListeners = [];
 
-// Plan 63: one era drop-down. ERAS lists the story eras, oldest first; install (step 4) adds '1852' and '1902'.
-const ERAS = ['1877'];
-// Test-only hook: tests may add four-digit eras before this script runs (Playwright addInitScript).
-if (Array.isArray(window.__nycEraListForTest)) {
-  window.__nycEraListForTest.forEach((era) => {
-    if (typeof era === 'string' && /^\d{4}$/.test(era) && !ERAS.includes(era)) {
-      ERAS.push(era);
-    }
-  });
-}
-ERAS.sort(); // oldest first, whatever order the list is written in
-
-const eraTitleEl = document.querySelector('h1');
-let eraSelect = null;
-if (eraTitleEl) {
-  const eraRow = document.createElement('div');
-  eraRow.setAttribute('style', 'display:flex; align-items:center; gap:0.5rem; margin:0.5rem 0 1rem;');
-  const eraLabel = document.createElement('label');
-  eraLabel.htmlFor = 'era-select';
-  eraLabel.textContent = 'Era';
-  eraRow.appendChild(eraLabel);
-
-  eraSelect = document.createElement('select');
-  eraSelect.id = 'era-select';
-  eraSelect.setAttribute('data-testid', 'era-picker');
-  ['today', ...ERAS].forEach((era) => {
-    const option = document.createElement('option');
-    option.value = era;
-    option.textContent = era === 'today' ? 'Today' : era;
-    eraSelect.appendChild(option);
-  });
-  eraSelect.value = currentEra;
-  eraSelect.addEventListener('change', () => window.__nycSetEra(eraSelect.value));
-  eraRow.appendChild(eraSelect);
-  eraTitleEl.insertAdjacentElement('afterend', eraRow);
-}
-
+// The page opens on every point of interest. Today (sample places, with the older controls) has its own address, /?today,
+// and the older share links still open it.
+const TODAY = ['today', 'from', 'to', 'gfrom', 'gto', 'gfl', 'gtl'].some((key) => new URLSearchParams(window.location.search).has(key));
 window.__nycMap = map;
-window.__nycGetEra = () => currentEra;
-window.__nycOnEra = (fn) => {
-  eraListeners.push(fn);
-  return () => {
-    const index = eraListeners.indexOf(fn);
-    if (index >= 0) {
-      eraListeners.splice(index, 1);
-    }
-  };
-};
-let eraStarted = false;
-window.__nycSetEra = (era) => {
-  const nextEra = ERAS.includes(era) ? era : 'today';
-  if (eraStarted && nextEra === currentEra) {
-    return; // plan 63: picking the same era again does nothing
-  }
-  eraStarted = true;
-  currentEra = nextEra;
-
-  if (eraSelect && eraSelect.value !== currentEra) {
-    eraSelect.value = currentEra;
-  }
-
-  erasForMarkers();
-  placeButtons();
-
-  eraListeners.forEach((listener) => {
-    try {
-      listener(currentEra);
-    } catch (error) {
-      console.error('[era-listener]', error);
-    }
-  });
-};
 
 const buildRoute = (list) => {
   const seen = new Map();
@@ -120,29 +50,12 @@ const renderRoute = (list) => {
   });
 };
 
-const erasForMarkers = () => {
-  poiMarkers.forEach((marker) => {
-    if (currentEra !== 'today') {
-      map.removeLayer(marker);
-      return;
-    }
-
-    if (!map.hasLayer(marker)) {
-      marker.addTo(map);
-    }
-  });
-};
-
 function placeButtons() {
   if (!overlay) {
     return;
   }
 
   overlay.innerHTML = '';
-
-  if (currentEra !== 'today') {
-    return;
-  }
 
   pois.forEach((poi) => {
     const point = map.latLngToContainerPoint([poi.coords.lat, poi.coords.lng]);
@@ -180,39 +93,70 @@ function render(listData) {
 
 const poiErrorEl = document.querySelector('[data-testid="poi-error"]');
 
-fetch('/content/poi.v1.json')
-  .then((res) => res.json())
-  .then((data) => {
-    pois = data;
-    render(pois);
+function startToday() {
+  const note = document.createElement('p');
+  note.className = 'site-note';
+  note.setAttribute('data-testid', 'today-note');
+  note.append('Sample places, for trying things out. ');
+  note.appendChild(siteLink('/', 'Back to the points of interest'));
+  document.querySelector('h1').insertAdjacentElement('afterend', note);
 
-    poiMarkers = pois.map((poi) => {
-      return L.marker([poi.coords.lat, poi.coords.lng]).bindPopup(poi.name);
+  fetch('/content/poi.v1.json')
+    .then((res) => res.json())
+    .then((data) => {
+      pois = data;
+      render(pois);
+
+      poiMarkers = pois.map((poi) => {
+        return L.marker([poi.coords.lat, poi.coords.lng]).bindPopup(poi.name).addTo(map);
+      });
+
+      placeButtons();
+      ['move', 'zoom', 'resize'].forEach((evt) => map.on(evt, placeButtons));
+      renderRoute(buildRoute(pois));
+
+      document.getElementById('search-input')?.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase();
+        const filtered = pois.filter((p) => p.name.toLowerCase().includes(q));
+        render(filtered);
+        renderRoute(buildRoute(filtered));
+      });
+    })
+    .catch((error) => {
+      console.error('[poi-fetch]', error);
+      if (poiErrorEl) {
+        poiErrorEl.textContent = 'Unable to load POIs.';
+        poiErrorEl.style.removeProperty('display');
+      }
     });
+}
 
-    erasForMarkers();
-    placeButtons();
-    ['move', 'zoom', 'resize'].forEach((evt) => map.on(evt, placeButtons));
-    renderRoute(buildRoute(pois));
-
-    document.getElementById('search-input')?.addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase();
-      const filtered = pois.filter((p) => p.name.toLowerCase().includes(q));
-      render(filtered);
-      renderRoute(buildRoute(filtered));
-    });
-  })
-  .catch((error) => {
-    console.error('[poi-fetch]', error);
-    if (poiErrorEl) {
-      poiErrorEl.textContent = 'Unable to load POIs.';
-      poiErrorEl.style.removeProperty('display');
-    }
+function startPoints() {
+  document.body.classList.add('all-points'); // site.css: Today's controls step aside and the map is taller
+  map.setView(map.getCenter(), 14, { animate: false });
+  map.invalidateSize({ animate: false });
+  const note = document.createElement('p');
+  note.className = 'site-note';
+  note.appendChild(siteLink('/?today', 'Test page with sample places'));
+  document.body.appendChild(note);
+  // Loaded in this order (async = false); each one needs the ones before it.
+  ['data-fetch', 'walk-filter', 'curious', 'stories', 'walk-core', 'walk-route', 'street-norm', 'lookup', 'walk-landmarks', 'filter-panel', 'walk'].forEach((name) => {
+    const script = document.createElement('script');
+    script.src = `/js/${name}.js`;
+    script.async = false;
+    document.body.appendChild(script);
   });
+}
 
-const storyScript = document.createElement('script');
-storyScript.src = '/js/stories.js';
-storyScript.async = false;
-document.body.appendChild(storyScript);
+function siteLink(href, text) {
+  const link = document.createElement('a');
+  link.href = href;
+  link.textContent = text;
+  return link;
+}
 
-window.__nycSetEra(currentEra);
+if (TODAY) {
+  startToday();
+} else {
+  startPoints();
+}

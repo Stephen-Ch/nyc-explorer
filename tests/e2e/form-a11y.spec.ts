@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('inputs have accessible labels: Search, From, To', async ({ page }) => {
-  await page.goto('/');
+  await openToday(page);
 
   // These will pass only when <label for="..."> exists and is bound to the inputs.
   await expect(page.getByLabel('Search')).toBeVisible();

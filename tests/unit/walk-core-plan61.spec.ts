@@ -41,7 +41,12 @@ const distToSeg = (p: { x: number; y: number }, a: { x: number; y: number }, b: 
 };
 
 // Every drawn segment is a graph edge, or part of an edge at either end (no straight jump across a block).
-function checkContinuous(json: { nodes: number[][]; edges: number[][] }, line: number[][]): string | null {
+type GraphJson = { nodes: number[][]; edges: number[][] };
+type GraphLookup = { byKey: Map<string, number>; pos: Map<number, { x: number; y: number }>; edgeSet: Set<string>; incident: Map<number, number[][]> };
+const lookups = new WeakMap<GraphJson, GraphLookup>(); // made once per file: the full Manhattan map is big
+function lookupOf(json: GraphJson): GraphLookup {
+  const made = lookups.get(json);
+  if (made) return made;
   const byKey = new Map<string, number>();
   const pos = new Map<number, { x: number; y: number }>();
   for (const [id, lat, lng] of json.nodes) {
@@ -55,6 +60,12 @@ function checkContinuous(json: { nodes: number[][]; edges: number[][] }, line: n
     incident.set(a, [...(incident.get(a) || []), [a, b]]);
     incident.set(b, [...(incident.get(b) || []), [a, b]]);
   }
+  const lookup = { byKey, pos, edgeSet, incident };
+  lookups.set(json, lookup);
+  return lookup;
+}
+function checkContinuous(json: { nodes: number[][]; edges: number[][] }, line: number[][]): string | null {
+  const { byKey, pos, edgeSet, incident } = lookupOf(json);
   const onEdgeOf = (p: number[], node: number) => (incident.get(node) || [])
     .some(([a, b]) => distToSeg(xy(p), pos.get(a)!, pos.get(b)!) < 0.05);
   if (line.length < 2) return 'line shorter than 2 points';

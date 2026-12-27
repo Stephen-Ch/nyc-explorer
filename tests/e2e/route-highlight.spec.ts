@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 const SELECTOR = {
   from: '[data-testid="route-from"]',
@@ -43,7 +44,7 @@ test('highlights active markers for each segment', async ({ page }) => {
   const segmentOne = segmentIds(target[0].id, target[2].id, pois);
   const segmentTwo = segmentIds(target[1].id, target[3].id, pois);
 
-  await page.goto('/');
+  await openToday(page);
   await page.fill(SELECTOR.from, target[0].id);
   await page.fill(SELECTOR.to, target[2].id);
   await page.click(SELECTOR.find);

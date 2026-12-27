@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test.describe('GEO-UI-2a — typeahead To input', () => {
   test('shows options and updates value when an option is selected', async ({ page }) => {
@@ -12,7 +13,7 @@ test.describe('GEO-UI-2a — typeahead To input', () => {
       };
     });
 
-    await page.goto('./');
+    await openToday(page);
 
     const toInput = page.locator('[data-testid="geo-to"]');
     await toInput.fill('Uni');

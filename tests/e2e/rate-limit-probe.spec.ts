@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { useGeoFixture } from '../helpers/provider-fixtures';
 import { selectors } from '../helpers/selectors';
+import { openToday } from '../helpers/today';
 
 const providerUrl = 'https://fake-provider.example/directions';
 const geoOptions = {
@@ -47,7 +48,7 @@ test('P36 — RATE-LIMIT-OPS-1b — provider fallback after 429 (RED)', async ({
   };
   await page.route(providerUrl, handler);
 
-  await page.goto('/');
+  await openToday(page);
   await page.getByTestId('geo-from').fill('Union');
   await expect(page.getByTestId('ta-option').first()).toBeVisible();
   await page.getByTestId('ta-option').first().click();

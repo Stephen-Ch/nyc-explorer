@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('route steps update when POIs are filtered', async ({ request, page }) => {
   const response = await request.get('/content/poi.v1.json');
@@ -8,7 +9,7 @@ test('route steps update when POIs are filtered', async ({ request, page }) => {
   const first = pois[0];
   const query = first.name.slice(0, 6);
 
-  await page.goto('/');
+  await openToday(page);
 
   const search = page.locator('[data-testid="search-input"]');
   await search.fill(query);

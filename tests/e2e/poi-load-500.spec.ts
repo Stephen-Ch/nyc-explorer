@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 const POI_FEED = '**/content/poi.v1.json';
 
@@ -8,7 +9,7 @@ test.describe('ERR-LOG-POI-1c — POI load 500 contract', () => {
       await route.fulfill({ status: 500, body: 'boom' });
     });
 
-    await page.goto('/');
+    await openToday(page);
     await page.waitForLoadState('networkidle');
 
     const errorRegion = page.getByTestId('poi-error');

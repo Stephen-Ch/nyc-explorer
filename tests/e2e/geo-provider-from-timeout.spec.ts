@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { useGeoFixture } from '../helpers/provider-fixtures';
+import { openToday } from '../helpers/today';
 
 test('GEO-ADAPTER-2c-a — geocoder timeout contract (RED)', async ({ page }) => {
   const removeGeo = await useGeoFixture(page, {
@@ -14,7 +15,7 @@ test('GEO-ADAPTER-2c-a — geocoder timeout contract (RED)', async ({ page }) =>
     await route.fallback();
   });
 
-  await page.goto('/');
+  await openToday(page);
   const fromInput = page.getByTestId('geo-from');
   const status = page.getByTestId('geo-status');
   const list = page.getByTestId('ta-list');

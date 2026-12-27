@@ -30,3 +30,7 @@ PR-CHECK-REPORT.md
 
 # Python bytecode (tools/queue tests)
 __pycache__/
+
+# approved texts with all years, built by tools/points-all: this repository is public, so not committed before the go-live yes
+content/points-all.v1.json
+content/points-all.v1.json.gz

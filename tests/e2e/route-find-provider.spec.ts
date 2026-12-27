@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { useGeoFixture, useRouteFixture } from '../helpers/provider-fixtures';
+import { openToday } from '../helpers/today';
 
 const selectGeoSuggestion = async (page: Page, field: 'geo-from' | 'geo-to', query: string) => {
   const input = page.getByTestId(field);
@@ -40,7 +41,7 @@ test.describe('ROUTE-FIND-4b — provider wiring (GREEN)', () => {
       },
     });
 
-    await page.goto('/');
+    await openToday(page);
     await selectGeoSuggestion(page, 'geo-from', 'Union');
     await selectGeoSuggestion(page, 'geo-to', 'Bryant');
     await page.getByTestId('route-find').click();
@@ -73,7 +74,7 @@ test.describe('ROUTE-FIND-4b — provider wiring (GREEN)', () => {
       },
     });
 
-    await page.goto('/');
+    await openToday(page);
     await selectGeoSuggestion(page, 'geo-from', 'Union');
     await selectGeoSuggestion(page, 'geo-to', 'Bryant');
     await page.getByTestId('route-find').click();
@@ -97,7 +98,7 @@ test.describe('ROUTE-FIND-4b — provider wiring (GREEN)', () => {
 
     await page.route('**/directions**', (route) => route.abort('failed'));
 
-    await page.goto('/');
+    await openToday(page);
     await selectGeoSuggestion(page, 'geo-from', 'Union');
     await selectGeoSuggestion(page, 'geo-to', 'Bryant');
     await page.getByTestId('route-find').click();

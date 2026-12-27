@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('marker button shows visible focus outline', async ({ request, page }) => {
   const response = await request.get('/content/poi.v1.json');
@@ -8,7 +9,7 @@ test('marker button shows visible focus outline', async ({ request, page }) => {
   expect(Array.isArray(pois)).toBeTruthy();
   expect(pois.length).toBeGreaterThan(0);
 
-  await page.goto('/');
+  await openToday(page);
 
   const markers = page.locator('[data-testid="poi-marker"]');
   await expect(markers).toHaveCount(pois.length);

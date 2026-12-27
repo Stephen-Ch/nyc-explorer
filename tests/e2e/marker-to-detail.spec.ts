@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('clicking marker navigates to detail page showing POI title', async ({ request, page }) => {
   // Fetch POI data
@@ -12,7 +13,7 @@ test('clicking marker navigates to detail page showing POI title', async ({ requ
   const first = pois[0];
   
   // Navigate to home page
-  await page.goto('/');
+  await openToday(page);
   
   // Wait for markers to load using deterministic selector
   const markers = page.locator('[data-testid="poi-marker"]');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('GEO-UI-Perf-2a — To typeahead debounce ignores stale results', async ({ page }) => {
   await page.addInitScript(() => {
@@ -25,7 +26,7 @@ test('GEO-UI-Perf-2a — To typeahead debounce ignores stale results', async ({ 
     w.App.adapters.geo.reverse = async () => null;
   });
 
-  await page.goto('/');
+  await openToday(page);
   const input = page.getByTestId('geo-to');
   const status = page.getByTestId('geo-status');
   await input.fill('Sta');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test.describe('FETCH-GUARD-1a — POI load error contract', () => {
   test('shows error UI when the POI feed fails to load', async ({ page }) => {
@@ -6,7 +7,7 @@ test.describe('FETCH-GUARD-1a — POI load error contract', () => {
       await route.fulfill({ status: 500, body: 'server error' });
     });
 
-    await page.goto('/');
+    await openToday(page);
     await page.waitForLoadState('networkidle');
 
     const errorRegion = page.getByTestId('poi-error');

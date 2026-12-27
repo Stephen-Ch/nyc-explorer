@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('GEO-UI-4a — To typeahead pulls from GeoAdapter', async ({ page }) => {
   await page.addInitScript(() => {
@@ -23,7 +24,7 @@ test('GEO-UI-4a — To typeahead pulls from GeoAdapter', async ({ page }) => {
     };
   });
 
-  await page.goto('/');
+  await openToday(page);
   const toInput = page.getByTestId('geo-to');
   const status = page.getByTestId('geo-status');
   const list = page.getByTestId('ta-list');

@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('route controls appear on home page', async ({ page }) => {
-  await page.goto('/');
+  await openToday(page);
 
   const fromInput = page.locator('[data-testid="route-from"]');
   const toInput = page.locator('[data-testid="route-to"]');

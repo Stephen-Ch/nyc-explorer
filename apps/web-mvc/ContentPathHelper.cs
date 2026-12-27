@@ -35,4 +35,14 @@ public static class ContentPathHelper
 
         return Path.Combine(env.ContentRootPath, "..", "..", "content", "walk-graph.v1.json");
     }
+
+    public static string GetContentFilePath(IWebHostEnvironment env, string fileName)
+    {
+        if (env is null)
+        {
+            throw new ArgumentNullException(nameof(env));
+        }
+
+        return Path.Combine(env.ContentRootPath, "..", "..", "content", fileName);
+    }
 }

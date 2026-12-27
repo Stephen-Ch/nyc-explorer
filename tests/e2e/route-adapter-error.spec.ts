@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 const SELECTOR = { from: '[data-testid="geo-from"]', to: '[data-testid="geo-to"]', option: '[data-testid="ta-option"],[data-testid="ta-option-active"]', find: '[data-testid="route-find"]', steps: '#route-steps [data-testid="route-step"]', active: '[data-testid="poi-marker-active"]', path: '[data-testid="route-path"]', node: '[data-testid="route-node"]', message: '[data-testid="route-msg"]' };
 
@@ -35,7 +36,7 @@ test.describe('ROUTE-ADAPTER-ERR-UX-1a — adapter failure UX', () => {
       const w = window as any;
       w.__nycMock = { ...(w.__nycMock || {}), route: true };
     });
-    await page.goto('/');
+    await openToday(page);
   await enterLocation(page, SELECTOR.from, 'Penn Station', 'Penn Station');
   await enterLocation(page, SELECTOR.to, '666 Fifth Avenue', '666 Fifth Avenue');
   });

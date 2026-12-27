@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('marker receives keyboard activation to navigate to detail page', async ({ request, page }) => {
   const response = await request.get('/content/poi.v1.json');
@@ -10,7 +11,7 @@ test('marker receives keyboard activation to navigate to detail page', async ({ 
 
   const first = pois[0];
 
-  await page.goto('/');
+  await openToday(page);
 
   const markers = page.locator('[data-testid="poi-marker"]');
   await expect(markers).toHaveCount(pois.length);

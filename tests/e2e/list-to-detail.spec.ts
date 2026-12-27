@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('list item links to detail page showing POI title', async ({ request, page }) => {
   // Fetch POI data
@@ -12,7 +13,7 @@ test('list item links to detail page showing POI title', async ({ request, page 
   const { id, name } = pois[0];
   
   // Navigate to home page
-  await page.goto('/');
+  await openToday(page);
   
   // Find the POI list item by name
   const item = page.locator('[data-testid="poi-item"]', { hasText: name });

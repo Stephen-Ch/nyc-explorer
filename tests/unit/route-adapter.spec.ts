@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test('ROUTE-ADAPTER-1a — RouteAdapter contract', async ({ page }) => {
-  await page.goto('/');
+  await openToday(page);
 
   const adapterPresent = await page.evaluate(() => Boolean((window as any)?.App?.adapters?.route));
   expect(adapterPresent, 'RouteAdapter not implemented').toBe(true);

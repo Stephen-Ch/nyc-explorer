@@ -16,6 +16,16 @@ public class StoriesController : Controller
         _logger = logger;
     }
 
+    // "What happened next": holds only entries Stephen has approved.
+    [HttpGet("/content/story-followups.v2.json")]
+    public Task<IActionResult> GetFollowups() =>
+        GzipJsonFile.SendAsync(this, _logger, "story-followups.file", ContentPathHelper.GetContentFilePath(_environment, "story-followups.v2.json"));
+
+    // All years in one file (tools/points-all). Not in git until its texts are cleared to be public; missing = 404.
+    [HttpGet("/content/points-all.v1.json")]
+    public Task<IActionResult> GetAllPoints() =>
+        GzipJsonFile.SendAsync(this, _logger, "points-all.file", ContentPathHelper.GetContentFilePath(_environment, "points-all.v1.json"));
+
     [HttpGet("/content/stories.v1.json")]
     public async Task<IActionResult> GetStories()
     {

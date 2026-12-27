@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openToday } from '../helpers/today';
 
 test.describe('GEO-UI-5a — current location affordance', () => {
   test.beforeEach(async ({ page }) => {
@@ -22,7 +23,7 @@ test.describe('GEO-UI-5a — current location affordance', () => {
   });
 
   test('fills From input with adapter result and hides list', async ({ page }) => {
-    await page.goto('./');
+    await openToday(page);
     await page.evaluate(() => (window as any).__geoCurrentQueue.push({ ok: true, delay: 100, value: { lat: 40.735, lng: -73.991, label: 'My location' } }));
     const button = page.locator('[data-testid="geo-current"][data-target="from"]');
     const status = page.locator('[data-testid="geo-status"]');
@@ -38,7 +39,7 @@ test.describe('GEO-UI-5a — current location affordance', () => {
   });
 
   test('announces error when adapter rejects', async ({ page }) => {
-    await page.goto('./');
+    await openToday(page);
     await page.evaluate(() => (window as any).__geoCurrentQueue.push({ ok: false, error: new Error('Location unavailable.') }));
     const button = page.locator('[data-testid="geo-current"][data-target="from"]');
     const status = page.locator('[data-testid="geo-status"]');

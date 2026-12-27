@@ -297,7 +297,6 @@
       if (!overlayContainer || filtered.length < 2 || !mapInstance || typeof mapInstance.latLngToContainerPoint !== 'function') { lastSegment = []; return; }
       if (!mapEventsBound && typeof mapInstance.on === 'function') { ['move', 'zoom', 'resize'].forEach((evt) => mapInstance.on(evt, () => lastSegment.length >= 2 && drawRouteGraphics(lastSegment))); mapEventsBound = true; }
       lastSegment = filtered.map((poi) => poi);
-      if (typeof window.__nycGetEra === 'function' && window.__nycGetEra() !== 'today') return; // kept, drawn again on return to Today
       const bounds = overlayContainer.getBoundingClientRect();
       const viewport = {
         width: bounds.width || overlayContainer.clientWidth || 1,
@@ -658,14 +657,6 @@
   toInput.addEventListener('input', () => { clearGeoInputValues(geoToInput); hideGeoToList(true); });
   // An answer still on its way was for the ends as they were before this edit.
   [fromInput, toInput, geoFromInput, geoToInput].forEach((input) => input.addEventListener('input', () => { findNumber += 1; }));
-  if (typeof window.__nycOnEra === 'function') {
-    window.__nycOnEra(() => {
-      const kept = lastSegment;
-      if (kept.length < 2) return;
-      clearRouteGraphics();
-      drawRouteGraphics(kept);
-    });
-  }
   
   findButton.addEventListener('click', async (event) => {
     event.preventDefault();
