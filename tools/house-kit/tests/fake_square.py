@@ -58,6 +58,11 @@ u.Vector, u.Rotator, u.StaticMesh, u.TextureCube = V, R, StaticMesh, TextureCube
 u.MaterialInstanceConstant = u.PostProcessVolume = type('Never', (), {})
 
 
+def picture_of(j, m):
+    t = m['pbrMetallicRoughness'].get('baseColorTexture')
+    return 'T_' + j['images'][j['textures'][t['index']]['source']]['name'] if t else ''
+
+
 def parts(folder, path, par=None):
     b = open(path, 'rb').read(20)
     n = struct.unpack('<I', b[12:16])[0]
@@ -67,7 +72,7 @@ def parts(folder, path, par=None):
         P = j['meshes'][q['mesh']]['primitives']
         box = [j['accessors'][p['attributes']['POSITION']] for p in P]
         lo, hi = ([f(a[k][i] for a in box) for i in range(3)] for f, k in ((min, 'min'), (max, 'max')))
-        ms = [Surface(j['materials'][p['material']]['name'], 'baseColorTexture' in j['materials'][p['material']]['pbrMetallicRoughness']) for p in P]
+        ms = [Surface(j['materials'][p['material']]['name'], picture_of(j, j['materials'][p['material']])) for p in P]
         k = 100. + (5. if BAD == 'moved' and path.endswith('models.glb') else 0.)
         if BAD == 'missing' and path.endswith('models.glb'):
             continue
@@ -81,7 +86,7 @@ u.EditorAssetLibrary.list_assets.side_effect = lambda f, **k: ['/sky'] if 'Sky_'
 u.load_asset.side_effect = lambda p: TextureCube() if p == '/sky' else st['assets'][p]
 u.EditorAssetLibrary.save_directory.side_effect = lambda *a, **k: False      # nothing is really kept, so a second start imports again
 u.AssetToolsHelpers.get_asset_tools.return_value.create_asset.side_effect = lambda name, *a: MagicMock(get_name=lambda: name)
-u.MaterialEditingLibrary.get_material_used_textures.side_effect = lambda m: [MagicMock(get_name=lambda: 'm_MAN_c b')] if getattr(m, 'pic', True) else []
+u.MaterialEditingLibrary.get_material_used_textures.side_effect = lambda m: [MagicMock(get_name=lambda: getattr(m, 'pic', '') or 'made')] if getattr(m, 'pic', True) else []
 u.SystemLibrary.quit_editor.side_effect = lambda: st.update(quit=True)
 u.register_slate_post_tick_callback.side_effect = lambda f: st.update(cb=f) or 1
 

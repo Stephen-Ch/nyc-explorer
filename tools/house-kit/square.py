@@ -20,7 +20,7 @@ START = 1500.                                                   # ray tracing ma
 LIMIT = {'import': 1200., 'first': 900., 'next': 420.}          # seconds for one import, for a way's first pictures (shaders are built then), for the others
 
 WAIT = 180.                                                    # seconds for the file to appear on the Vagon Files drive after the computer is switched on
-ROOM = 12e9                                                   # bytes that must be free: unpacked files, what Unreal makes of them, pictures
+ROOM = 6e9                                                    # bytes that must be free: unpacked files, what Unreal makes of them, pictures
 
 
 def read(path):

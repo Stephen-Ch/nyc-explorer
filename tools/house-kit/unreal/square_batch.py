@@ -84,6 +84,21 @@ def stand(parts, places):
     B.log('STANDING %d, worst %.3f' % (n, worst))
 
 
+def pictured():
+    """Part and surface of everything that has a picture, read from the files themselves: one surface name can be plain in one file and pictured in the other"""
+    r = set()
+    for f in ('models', 'static'):
+        with open('%s/%s.glb' % (B.A['models'], f), 'rb') as h:
+            size = int.from_bytes(h.read(20)[12:16], 'little')
+            j = json.loads(h.read(size))
+        for n in j['nodes']:
+            for p in j['meshes'][n['mesh']]['primitives']:
+                m = j['materials'][p['material']]
+                if 'baseColorTexture' in m['pbrMetallicRoughness']:
+                    r.add((n['name'], m['name']))
+    return r
+
+
 def surfaces(parts, pictured):
     bare = []
     for n, m in parts.items():
@@ -91,7 +106,7 @@ def surfaces(parts, pictured):
             q = m.get_material(i)
             if q is None or q.get_name().startswith(('WorldGrid', 'Default')):
                 raise RuntimeError('no surface on ' + n)
-            if re.sub(r'^MI?_', '', q.get_name()) in pictured and not B.pictures_of(q):
+            if (n, re.sub(r'^MI?_', '', q.get_name())) in pictured and not B.pictures_of(q):
                 bare.append(q.get_name())
     if bare:
         raise RuntimeError('surfaces without their picture: %s' % sorted(set(bare))[:8])
@@ -374,7 +389,7 @@ def work():
     B.log('SIZES %d parts, worst %.2f cm (%s)' % (len(parts), *check(parts, J['sizes'])))
     if fresh:
         full_parts(parts, J)
-        surfaces(parts, set(J['pictured']))
+        surfaces(parts, pictured())
         B.log('SURFACES all with their pictures')
         leaves(parts, J['leaves'])
         yield

@@ -46,7 +46,7 @@ def tiny(folder):
     M.save(folder + '/models.glb')
     b = lambda q: [float(x) for x in (*q[..., :3].reshape(-1, 3).min(0), *q[..., :3].reshape(-1, 3).max(0))]
     m = [1, 0, 0, 5, 0, 1, 0, 5, 0, 0, 1, 3, 0, 0, 0, 1]
-    json.dump(dict(test=dict(t_ball=b(c)), test_at=[0, -4, 1], at=[0, 0, 1.8], middle=80.3, pictured=['brick', 'MAN'], leaves=dict(MAN=dict(pic='m_MAN_c', rough=.7, shine=.07), brick=dict(pic='b', front=[.5] * 3, through=[.5] * 3)), sizes=dict(s_wall=b(c), s_plain=b(c + 3), m_MAN=b(c * 2)), places=dict(m_MAN=[[1, 2, 0, 30, 1], [4, 2, 0, -90, 1]]),
+    json.dump(dict(test=dict(t_ball=b(c)), test_at=[0, -4, 1], at=[0, 0, 1.8], middle=80.3, pictured=['brick', 'MAN'], leaves=dict(MAN=dict(pic='b', rough=.7, shine=.07), brick=dict(pic='b', front=[.5] * 3, through=[.5] * 3)), sizes=dict(s_wall=b(c), s_plain=b(c + 3), m_MAN=b(c * 2)), places=dict(m_MAN=[[1, 2, 0, 30, 1], [4, 2, 0, -90, 1]]),
                    lamps=[dict(name='l', watts=100, color=[1, 1, 1], size=[1, 1], matrix=m)], sun=dict(power=5.2, color=[1, .9, .8], angle=.05, to=[.6, -.5, .6245]), sky=dict(power=.75)), open(folder + '/scene.json', 'w'))
     open(folder + '/sky.hdr', 'w').write('x')
 
