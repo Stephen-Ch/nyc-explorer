@@ -128,17 +128,17 @@ test('committed content/walk-graph.v1.json: ends exist, one piece, all 34 places
   const ids = new Set(out.nodes.map((n: number[]) => n[0]));
   expect(ids.size).toBe(out.nodes.length);
   const seen = new Set<string>();
+  const bad: string[] = [];
   const adj = new Map<number, number[]>();
   for (const [a, b, m] of out.edges as number[][]) {
-    expect(ids.has(a) && ids.has(b)).toBe(true);
-    expect(a).not.toBe(b);
-    expect(m).toBeGreaterThan(0);
     const key = `${Math.min(a, b)}-${Math.max(a, b)}`;
-    expect(seen.has(key)).toBe(false);
+    // Collected, not one expect per edge: the full Manhattan file has 34,000 edges.
+    if (!ids.has(a) || !ids.has(b) || a === b || !(m > 0) || seen.has(key)) bad.push(key);
     seen.add(key);
     adj.set(a, [...(adj.get(a) || []), b]);
     adj.set(b, [...(adj.get(b) || []), a]);
   }
+  expect(bad).toEqual([]);
   const start = out.nodes[0][0];
   const reached = new Set<number>([start]);
   const queue = [start];

@@ -17,8 +17,8 @@ test('GET /content/walk-graph.v1.json returns the street network file unchanged'
   const body = JSON.parse(text);
   expect(body.version).toBe(1);
   expect(String(body.attribution)).toContain('OpenStreetMap');
-  expect(body.nodes.length).toBe(1568);
-  expect(body.edges.length).toBe(1713);
+  expect(body.nodes.length).toBe(30841);
+  expect(body.edges.length).toBe(34086);
   expect(body.nodes.some((n: number[]) => n[0] > 2147483647)).toBe(true);
 });
 

@@ -1,0 +1,4 @@
+/* Styles for the whole app. Today's page keeps its plain look: everything else is scoped to the part it belongs to. */
+.site-note { font: italic 0.72rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #555; }
+.site-text { max-width: 900px; margin: 0 auto; padding: 0.75rem; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; background: #faf8f3; }
+.site-text h1 { font-size: 1.4rem; }
