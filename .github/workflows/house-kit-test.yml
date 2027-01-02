@@ -139,6 +139,61 @@ jobs:
           }
           exit 0
 
+  files-drive:
+    # the start without GitHub: everything comes from Vagon's Files page
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the kit where the rented computer has it
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Path C:\kit | Out-Null
+          Copy-Item -Recurse tools\house-kit C:\kit\v-test
+          Copy-Item C:\kit\v-test\go.ps1 C:\kit\go.ps1
+          Set-Content C:\kit\version.txt 'v-test' -Encoding ascii
+      - name: Session 1 line (a harmless deadline command)
+        shell: powershell
+        run: |
+          Set-Location C:\      # the rented computer's Run box starts on C:
+          & powershell -executionpolicy bypass -file \kit\go.ps1 s1 -DeadlineCommand cmd.exe -DeadlineArguments '/c echo fired > C:\kit\fired.txt' -PowerOn (Get-Date).ToString('s')
+          "exit $LASTEXITCODE"
+          exit $LASTEXITCODE
+      - name: Start from the Files drive, with GitHub and the download sites out of reach
+        shell: powershell
+        run: |
+          C:\kit\python\tools\python.exe tools\render-proof\offline.py C:\files
+          Add-Content C:\Windows\System32\drivers\etc\hosts "`r`n127.0.0.1 raw.githubusercontent.com github.com codeload.github.com api.nuget.org pypi.org files.pythonhosted.org"
+          Clear-DnsClientCache
+          try { Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/ -TimeoutSec 10 | Out-Null; 'still reachable'; exit 1 } catch { 'out of reach: ' + $_.Exception.Message }
+          $env:KIT_QUIET = '1'
+          New-Item -ItemType Directory C:\broken | Out-Null
+          Copy-Item C:\files\start-square.cmd C:\broken
+          Copy-Item C:\kit\python.zip C:\broken\house-kit.zip
+          $v = Get-Content C:\kit\version.txt
+          & cmd.exe /c C:\broken\start-square.cmd
+          "a wrong zip ends with $LASTEXITCODE"
+          & shutdown.exe /a
+          "its timer was there: $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0 -or (Get-Content C:\kit\version.txt) -ne $v) { exit 1 }
+          # houses: stops at the gate for the time limit. The square: runs to the point where its 346 MB file is missing
+          $env:KIT_POWERON = (Get-Date).AddMinutes(-67).ToString('s')
+          & cmd.exe /c C:\files\start-houses.cmd
+          $t = Get-Content C:\kit\go.log -Tail 1
+          & shutdown.exe /a
+          if ($t -notmatch 'under 10 minutes') { $t; exit 1 }
+          Unregister-ScheduledTask -TaskName kit-deadline -Confirm:$false -ErrorAction SilentlyContinue
+          $env:KIT_POWERON = (Get-Date).ToString('s')
+          & cmd.exe /c C:\files\start-square.cmd
+          & shutdown.exe /a
+          "shutdown was ordered: $LASTEXITCODE"
+          $off = $LASTEXITCODE
+          Unregister-ScheduledTask -TaskName kit-deadline -Confirm:$false
+          $t = Get-Content C:\kit\run-u1-*\session.log -Raw
+          $t
+          if ($off -ne 0 -or $t -notmatch 'KIT OK: 89 files' -or $t -notmatch 'not on Vagon Files') { exit 1 }
+          exit 0
+
   start-line:
     # the real first line: the starter that is already on the rented computer fetches the bootstrap, which fetches the kit
     runs-on: windows-2025
